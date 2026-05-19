@@ -1,0 +1,2 @@
+apache-flink==1.17.0
+langdetect==1.0.9
