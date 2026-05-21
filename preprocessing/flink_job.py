@@ -19,13 +19,13 @@ GROUP = "group.preprocessing"
 def clean_comment(raw):
     body = raw.get("body", "")
     
-    # TODO p3 - add real tokenizer here, this is just temporary
+    # add real tokenizer here, this is just temporary
     tokens = body.split()
     
-    # TODO p3 - use langdetect library here
+    # use langdetect library here
     lang = "en"
     
-    # TODO p3 - add stemming, stopword removal, emoji handling
+    # add stemming, stopword removal, emoji handling
     
     return {
         "id": raw.get("id", ""),
@@ -50,14 +50,12 @@ def process(msg):
 def main():
     env = StreamExecutionEnvironment.get_execution_environment()
     
-    # 3 because we have 3 partitions in kafka for this topic
     env.set_parallelism(3)
     
     # need this jar for kafka connector, make sure its in /jars folder
     env.add_jars("file:///jars/flink-sql-connector-kafka-1.17.0.jar")
 
     # connect to kafka and read from raw topic
-    # earliest means start from beginning, not just new messages
     source = (
         KafkaSource.builder()
         .set_bootstrap_servers(BROKER)
@@ -96,4 +94,4 @@ def main():
 
 
 if __name__ == "__main__":
-    main()# preprocessing job
+    main()
