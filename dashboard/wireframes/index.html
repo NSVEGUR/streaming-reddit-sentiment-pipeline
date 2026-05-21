@@ -1,0 +1,1002 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Sentiment Analysis Dashboard — Wireframes Deck</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500;600&display=swap"
+      rel="stylesheet"
+    />
+    <script src="deck-stage.js"></script>
+    <style>
+      :root {
+        --paper: #f5f1e6;
+        --paper-2: #ffffff;
+        --ink: #18181b;
+        --ink-2: #3f3f46;
+        --muted: #6b6b6b;
+        --muted-2: #a3a3a3;
+        --line: #18181b;
+        --accent: #18181b;
+        --fill: #e7e7e4;
+      }
+      html,
+      body {
+        background: #1a1a1a;
+        margin: 0;
+      }
+      deck-stage {
+        background: #1a1a1a;
+      }
+
+      /* Slide canvas */
+      section {
+        background: var(--paper);
+        color: var(--ink);
+        font-family: "Geist", ui-sans-serif, system-ui, sans-serif;
+        font-feature-settings: "cv11", "ss01";
+        padding: 90px 110px;
+        box-sizing: border-box;
+        position: relative;
+        display: flex;
+        flex-direction: column;
+      }
+      .mono {
+        font-family: "Geist Mono", ui-monospace, monospace;
+      }
+
+      /* Top strip */
+      .kicker {
+        display: flex;
+        align-items: center;
+        gap: 16px;
+        font-family: "Geist Mono", monospace;
+        font-size: 18px;
+        color: var(--muted);
+        letter-spacing: 0.06em;
+        text-transform: uppercase;
+        padding-bottom: 18px;
+        border-bottom: 1.5px solid var(--ink);
+      }
+      .kicker .num {
+        font-weight: 600;
+        color: var(--ink);
+      }
+      .kicker .spacer {
+        flex: 1;
+      }
+      .kicker .right {
+        color: var(--ink-2);
+      }
+
+      /* Hero block */
+      .hero {
+        display: flex;
+        align-items: flex-end;
+        gap: 40px;
+        padding: 40px 0 32px;
+        border-bottom: 1.5px dashed var(--muted-2);
+      }
+      .hero .big {
+        font-family: "Geist Mono", monospace;
+        font-size: 200px;
+        line-height: 0.85;
+        font-weight: 600;
+        letter-spacing: -0.04em;
+      }
+      .hero .name {
+        flex: 1;
+        padding-bottom: 12px;
+      }
+      .hero .name .label {
+        font-family: "Geist Mono", monospace;
+        font-size: 18px;
+        letter-spacing: 0.1em;
+        text-transform: uppercase;
+        color: var(--muted);
+        margin-bottom: 8px;
+      }
+      .hero .name h1 {
+        font-size: 96px;
+        font-weight: 600;
+        line-height: 0.95;
+        letter-spacing: -0.02em;
+        margin: 0;
+      }
+      .hero .lead {
+        width: 540px;
+        font-size: 24px;
+        line-height: 1.4;
+        color: var(--ink-2);
+        padding-bottom: 20px;
+      }
+
+      /* Body — two columns */
+      .body {
+        flex: 1;
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 64px;
+        padding-top: 40px;
+      }
+      .col-label {
+        font-family: "Geist Mono", monospace;
+        font-size: 16px;
+        letter-spacing: 0.1em;
+        text-transform: uppercase;
+        color: var(--muted);
+        margin-bottom: 22px;
+      }
+      ul.contains {
+        list-style: none;
+        padding: 0;
+        margin: 0;
+        display: flex;
+        flex-direction: column;
+        gap: 14px;
+      }
+      ul.contains li {
+        display: grid;
+        grid-template-columns: 28px 1fr auto;
+        gap: 14px;
+        align-items: baseline;
+        padding-bottom: 12px;
+        border-bottom: 1px dotted var(--muted-2);
+        font-size: 24px;
+        line-height: 1.3;
+      }
+      ul.contains li .idx {
+        font-family: "Geist Mono", monospace;
+        font-size: 14px;
+        color: var(--muted);
+      }
+      ul.contains li .tag {
+        font-family: "Geist Mono", monospace;
+        font-size: 14px;
+        color: var(--muted);
+        border: 1px solid var(--muted-2);
+        padding: 2px 8px;
+        border-radius: 3px;
+      }
+
+      /* Sketch layout (right column) */
+      .sketch {
+        background: var(--paper-2);
+        border: 1.5px solid var(--ink);
+        padding: 24px;
+        display: grid;
+        gap: 12px;
+        align-content: start;
+      }
+      .sketch .head {
+        font-family: "Geist Mono", monospace;
+        font-size: 14px;
+        color: var(--muted);
+        margin-bottom: 4px;
+        letter-spacing: 0.06em;
+      }
+      .sk-grid {
+        display: grid;
+        gap: 10px;
+      }
+      .sk-block {
+        border: 1.25px dashed var(--ink);
+        background: var(--fill);
+        padding: 14px 16px;
+        font-family: "Geist Mono", monospace;
+        font-size: 16px;
+        color: var(--ink-2);
+        min-height: 44px;
+        display: flex;
+        align-items: center;
+        line-height: 1.3;
+      }
+      .sk-block.solid {
+        border-style: solid;
+        background: var(--paper-2);
+      }
+      .sk-block.dark {
+        background: var(--ink);
+        color: var(--paper);
+        border-color: var(--ink);
+      }
+      .sk-block.tiny {
+        font-size: 14px;
+        padding: 8px 12px;
+        min-height: 34px;
+      }
+
+      /* Bottom strip */
+      .footstrip {
+        margin-top: 28px;
+        display: flex;
+        align-items: center;
+        gap: 24px;
+        font-family: "Geist Mono", monospace;
+        font-size: 16px;
+        color: var(--muted);
+        border-top: 1px dotted var(--muted-2);
+        padding-top: 18px;
+      }
+      .footstrip .pill {
+        border: 1px solid var(--ink);
+        padding: 4px 12px;
+        color: var(--ink);
+        background: var(--paper-2);
+        border-radius: 2px;
+      }
+      .footstrip .pill.dark {
+        background: var(--ink);
+        color: var(--paper);
+      }
+      .footstrip .spacer {
+        flex: 1;
+      }
+
+      /* Title slide */
+      section.title-slide {
+        padding: 110px 110px;
+        background: var(--paper);
+      }
+      .title-slide .toplabel {
+        font-family: "Geist Mono", monospace;
+        font-size: 22px;
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+        color: var(--muted);
+      }
+      .title-slide h1 {
+        font-size: 168px;
+        font-weight: 600;
+        line-height: 0.92;
+        letter-spacing: -0.03em;
+        margin: 60px 0 32px;
+        max-width: 1500px;
+      }
+      .title-slide .deck-sub {
+        font-size: 40px;
+        color: var(--ink-2);
+        line-height: 1.25;
+        max-width: 1300px;
+      }
+      .title-slide .meta-row {
+        margin-top: 10px;
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 32px;
+        padding-top: 28px;
+        border-top: 1.5px solid var(--ink);
+      }
+      .title-slide .meta-row .cell .k {
+        font-family: "Geist Mono", monospace;
+        font-size: 16px;
+        letter-spacing: 0.1em;
+        text-transform: uppercase;
+        color: var(--muted);
+      }
+      .title-slide .meta-row .cell .v {
+        font-size: 28px;
+        margin-top: 8px;
+        line-height: 1.2;
+      }
+      .title-slide .toc {
+        margin-top: 60px;
+        display: grid;
+        grid-template-columns: repeat(2, 1fr);
+        gap: 18px 80px;
+      }
+      .title-slide .toc-row {
+        display: flex;
+        align-items: baseline;
+        gap: 18px;
+        font-size: 24px;
+        padding-bottom: 10px;
+        border-bottom: 1px dotted var(--muted-2);
+      }
+      .title-slide .toc-row .n {
+        font-family: "Geist Mono", monospace;
+        font-size: 20px;
+        color: var(--muted);
+        min-width: 36px;
+      }
+      .title-slide .toc-row .sub {
+        margin-left: auto;
+        color: var(--muted);
+        font-size: 18px;
+      }
+
+      /* End slide */
+      section.end-slide {
+        padding: 110px 110px;
+      }
+      .end-slide h2 {
+        font-size: 120px;
+        font-weight: 600;
+        line-height: 0.95;
+        letter-spacing: -0.03em;
+        margin: 60px 0 40px;
+        max-width: 1600px;
+      }
+      .end-slide .lead {
+        font-size: 32px;
+        color: var(--ink-2);
+        max-width: 1400px;
+        line-height: 1.35;
+      }
+      .end-slide .steps {
+        margin-top: 80px;
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 32px;
+      }
+      .end-slide .steps .step {
+        border-top: 1.5px solid var(--ink);
+        padding-top: 20px;
+      }
+      .end-slide .steps .step .k {
+        font-family: "Geist Mono", monospace;
+        font-size: 16px;
+        letter-spacing: 0.1em;
+        text-transform: uppercase;
+        color: var(--muted);
+        margin-bottom: 12px;
+      }
+      .end-slide .steps .step .v {
+        font-size: 22px;
+        line-height: 1.35;
+        color: var(--ink-2);
+      }
+    </style>
+  </head>
+  <body>
+    <deck-stage>
+      <!-- Slide 1 — Title -->
+      <section class="title-slide" data-screen-label="01 Title">
+        <div class="toplabel">Big Data</div>
+        <h1>
+          Sentiment Analysis Dashboard<br /><span style="color: var(--ink-2)"
+            >Wireframes</span
+          >
+        </h1>
+        <div class="meta-row">
+          <div class="cell">
+            <div class="k">scope</div>
+            <div class="v">6 screens · 1 dashboard</div>
+          </div>
+          <div class="cell">
+            <div class="k">surface</div>
+            <div class="v">Next.js · FastAPI · WS</div>
+          </div>
+          <div class="cell">
+            <div class="k">data</div>
+            <div class="v">Kafka · Flink · /models</div>
+          </div>
+        </div>
+        <div class="toc">
+          <div class="toc-row">
+            <span class="n">01</span><span>Overview</span
+            ><span class="sub">watchlist + movers + manage</span>
+          </div>
+          <div class="toc-row">
+            <span class="n">04</span><span>Live stream</span
+            ><span class="sub">raw feed + sources</span>
+          </div>
+          <div class="toc-row">
+            <span class="n">02</span><span>Compare keywords</span
+            ><span class="sub">the demo screen</span>
+          </div>
+          <div class="toc-row">
+            <span class="n">05</span><span>Ops &amp; alerts</span
+            ><span class="sub">pipeline + rules</span>
+          </div>
+          <div class="toc-row">
+            <span class="n">03</span><span>Keyword deep-dive</span
+            ><span class="sub">one kw, 30 days</span>
+          </div>
+          <div class="toc-row">
+            <span class="n">06</span><span>Model registry</span
+            ><span class="sub">versions · A/B · drift</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- Slide 2 — Overview -->
+      <section data-screen-label="02 Overview">
+        <div class="kicker">
+          <span class="num">01 / 06</span>
+          <span>Wireframe</span>
+          <span class="spacer"></span>
+          <span class="right">route /</span>
+        </div>
+        <div class="hero">
+          <div class="big">01</div>
+          <div class="name">
+            <div class="label">screen</div>
+            <h1>Overview</h1>
+          </div>
+          <div class="lead">
+            The "what changed today" landing. First read in five seconds —
+            movers, watchlist, then a manager to add or drop keywords.
+          </div>
+        </div>
+        <div class="body">
+          <div>
+            <div class="col-label">contains</div>
+            <ul class="contains">
+              <li>
+                <span class="idx">01</span
+                ><span>KPI strip · 4 global numbers</span
+                ><span class="tag">band</span>
+              </li>
+              <li>
+                <span class="idx">02</span
+                ><span>Today's movers · 4 cards, biggest 24h shifts</span
+                ><span class="tag">row</span>
+              </li>
+              <li>
+                <span class="idx">03</span
+                ><span>Watchlist table · 6 keywords, sortable</span
+                ><span class="tag">2/3</span>
+              </li>
+              <li>
+                <span class="idx">04</span><span>Recent activity feed</span
+                ><span class="tag">1/3</span>
+              </li>
+              <li>
+                <span class="idx">05</span
+                ><span>Keyword manager · chips, add, archive, quota</span
+                ><span class="tag">band</span>
+              </li>
+            </ul>
+          </div>
+          <div class="sketch">
+            <div class="head">layout · 1280 ×</div>
+            <div class="sk-grid" style="grid-template-columns: repeat(4, 1fr)">
+              <div class="sk-block tiny">kpi</div>
+              <div class="sk-block tiny">kpi</div>
+              <div class="sk-block tiny">kpi</div>
+              <div class="sk-block tiny">kpi</div>
+            </div>
+            <div class="sk-grid" style="grid-template-columns: repeat(4, 1fr)">
+              <div class="sk-block">mover ▲</div>
+              <div class="sk-block">mover ▲</div>
+              <div class="sk-block">mover ▼</div>
+              <div class="sk-block">mover ▼</div>
+            </div>
+            <div class="sk-grid" style="grid-template-columns: 2fr 1fr">
+              <div
+                class="sk-block"
+                style="min-height: 120px; align-items: flex-start"
+              >
+                watchlist table · 6 rows
+              </div>
+              <div
+                class="sk-block"
+                style="min-height: 120px; align-items: flex-start"
+              >
+                activity feed
+              </div>
+            </div>
+            <div class="sk-block solid">
+              keyword manager · chips + input + archive
+            </div>
+          </div>
+        </div>
+        <div class="footstrip">
+          <span class="pill">first read · 5s</span>
+          <span class="pill">click any row → deep-dive</span>
+          <span class="spacer"></span>
+          <span
+            >publishes →
+            <span class="mono" style="color: var(--ink)"
+              >sentiment.keyword.requests</span
+            ></span
+          >
+        </div>
+      </section>
+
+      <!-- Slide 3 — Compare keywords -->
+      <section data-screen-label="03 Compare keywords">
+        <div class="kicker">
+          <span class="num">02 / 06</span>
+          <span>Wireframe</span>
+          <span class="spacer"></span>
+          <span class="right">route /compare?kw=…</span>
+        </div>
+        <div class="hero">
+          <div class="big">02</div>
+          <div class="name">
+            <div class="label">screen · the demo</div>
+            <h1>Compare keywords</h1>
+          </div>
+          <div class="lead">
+            The marquee screen — two or more keywords side by side. This is what
+            the cloud URL opens to during the grading demo.
+          </div>
+        </div>
+        <div class="body">
+          <div>
+            <div class="col-label">contains</div>
+            <ul class="contains">
+              <li>
+                <span class="idx">01</span
+                ><span>Header · keyword pills, +add, range selector</span
+                ><span class="tag">band</span>
+              </li>
+              <li>
+                <span class="idx">02</span
+                ><span
+                  >KPI strip · 4 cards (comments, avg pos × 2, latency)</span
+                ><span class="tag">band</span>
+              </li>
+              <li>
+                <span class="idx">03</span
+                ><span>Positive sentiment over time · big line chart</span
+                ><span class="tag">hero</span>
+              </li>
+              <li>
+                <span class="idx">04</span
+                ><span>Pos vs neg composition · two stacked areas</span
+                ><span class="tag">2-up</span>
+              </li>
+              <li>
+                <span class="idx">05</span
+                ><span>Comment volume per window · bars</span
+                ><span class="tag">2/3</span>
+              </li>
+              <li>
+                <span class="idx">06</span
+                ><span>Top subreddits · split bars</span
+                ><span class="tag">1/3</span>
+              </li>
+            </ul>
+          </div>
+          <div class="sketch">
+            <div class="head">layout · 1280 ×</div>
+            <div class="sk-block tiny">
+              [ Android × ] [ Apple × ] [ + ] 1h 6h 24h 7d 30d
+            </div>
+            <div class="sk-grid" style="grid-template-columns: repeat(4, 1fr)">
+              <div class="sk-block tiny">kpi</div>
+              <div class="sk-block tiny">kpi</div>
+              <div class="sk-block tiny">kpi</div>
+              <div class="sk-block tiny">kpi</div>
+            </div>
+            <div
+              class="sk-block dark"
+              style="min-height: 140px; align-items: flex-start"
+            >
+              positive % over time · two-line chart
+            </div>
+            <div class="sk-grid" style="grid-template-columns: 1fr 1fr">
+              <div class="sk-block" style="min-height: 80px">
+                Android · stacked area
+              </div>
+              <div class="sk-block" style="min-height: 80px">
+                Apple · stacked area
+              </div>
+            </div>
+            <div class="sk-grid" style="grid-template-columns: 2fr 1fr">
+              <div class="sk-block" style="min-height: 80px">
+                volume per window · bars
+              </div>
+              <div class="sk-block" style="min-height: 80px">
+                top subs · split
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="footstrip">
+          <span class="pill dark">demo screen</span>
+          <span class="pill">auto-refresh 30s</span>
+          <span class="spacer"></span>
+          <span
+            >reads ←
+            <span class="mono" style="color: var(--ink)"
+              >sentiment.results</span
+            ></span
+          >
+        </div>
+      </section>
+
+      <!-- Slide 4 — Keyword deep-dive -->
+      <section data-screen-label="04 Keyword deep-dive">
+        <div class="kicker">
+          <span class="num">03 / 06</span>
+          <span>Wireframe</span>
+          <span class="spacer"></span>
+          <span class="right">route /keyword/[name]</span>
+        </div>
+        <div class="hero">
+          <div class="big">03</div>
+          <div class="name">
+            <div class="label">screen</div>
+            <h1>Keyword deep-dive</h1>
+          </div>
+          <div class="lead">
+            Single-keyword focus over 30 days. Event-annotated timeline,
+            co-mentioned tokens, sample comments, subreddit flow.
+          </div>
+        </div>
+        <div class="body">
+          <div>
+            <div class="col-label">contains</div>
+            <ul class="contains">
+              <li>
+                <span class="idx">01</span
+                ><span>Hero header · keyword + tracking meta + actions</span
+                ><span class="tag">band</span>
+              </li>
+              <li>
+                <span class="idx">02</span
+                ><span
+                  >KPI strip · 5 cards (all-time, 7d, spikes, author,
+                  lang)</span
+                ><span class="tag">band</span>
+              </li>
+              <li>
+                <span class="idx">03</span
+                ><span>30-day timeline · event markers on the line</span
+                ><span class="tag">hero</span>
+              </li>
+              <li>
+                <span class="idx">04</span
+                ><span>Co-mentioned tokens cloud + sentiment donut</span
+                ><span class="tag">2/3 + 1/3</span>
+              </li>
+              <li>
+                <span class="idx">05</span
+                ><span>Subreddit sankey + sample comments table</span
+                ><span class="tag">2-up</span>
+              </li>
+            </ul>
+          </div>
+          <div class="sketch">
+            <div class="head">layout · 1280 ×</div>
+            <div class="sk-block solid">
+              Android · tracking since 02 May · v3 · + pin · permalink · alert
+            </div>
+            <div class="sk-grid" style="grid-template-columns: repeat(5, 1fr)">
+              <div class="sk-block tiny">kpi</div>
+              <div class="sk-block tiny">kpi</div>
+              <div class="sk-block tiny">kpi</div>
+              <div class="sk-block tiny">kpi</div>
+              <div class="sk-block tiny">kpi</div>
+            </div>
+            <div
+              class="sk-block dark"
+              style="min-height: 140px; align-items: flex-start"
+            >
+              30-day timeline · ┃ event ┃ event ┃ event
+            </div>
+            <div class="sk-grid" style="grid-template-columns: 2fr 1fr">
+              <div class="sk-block" style="min-height: 90px">
+                word cloud · cooccurring tokens
+              </div>
+              <div class="sk-block" style="min-height: 90px">
+                donut · pos / neg
+              </div>
+            </div>
+            <div class="sk-grid" style="grid-template-columns: 1fr 1fr">
+              <div class="sk-block" style="min-height: 80px">
+                subreddit sankey
+              </div>
+              <div class="sk-block" style="min-height: 80px">
+                sample comments · sortable
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="footstrip">
+          <span class="pill">+ add to alert</span>
+          <span class="pill">shareable permalink</span>
+          <span class="spacer"></span>
+          <span>opened from Overview, Compare, or any row click</span>
+        </div>
+      </section>
+
+      <!-- Slide 5 — Live stream -->
+      <section data-screen-label="05 Live stream">
+        <div class="kicker">
+          <span class="num">04 / 06</span>
+          <span>Wireframe</span>
+          <span class="spacer"></span>
+          <span class="right">route /stream · websocket</span>
+        </div>
+        <div class="hero">
+          <div class="big">04</div>
+          <div class="name">
+            <div class="label">screen</div>
+            <h1>Live stream</h1>
+          </div>
+          <div class="lead">
+            Proof of life. Raw classified comments straight off the inference
+            operator, plus a ranked rail of where they're coming from.
+          </div>
+        </div>
+        <div class="body">
+          <div>
+            <div class="col-label">contains</div>
+            <ul class="contains">
+              <li>
+                <span class="idx">01</span
+                ><span>KPI strip · msg/s, classified/s, lag, active subs</span
+                ><span class="tag">band</span>
+              </li>
+              <li>
+                <span class="idx">02</span
+                ><span>Feed list · sticky to latest, filter chips</span
+                ><span class="tag">2/3</span>
+              </li>
+              <li>
+                <span class="idx">03</span
+                ><span>Subreddit source rail · ranked, click to filter</span
+                ><span class="tag">1/3</span>
+              </li>
+              <li>
+                <span class="idx">04</span
+                ><span>Throughput sparkline · last 5 min</span
+                ><span class="tag">rail</span>
+              </li>
+              <li>
+                <span class="idx">05</span
+                ><span>Filters panel · sentiment, kw, sub, lang</span
+                ><span class="tag">rail</span>
+              </li>
+              <li>
+                <span class="idx">06</span
+                ><span>Raw Kafka peek · JSON block</span
+                ><span class="tag">rail</span>
+              </li>
+            </ul>
+          </div>
+          <div class="sketch">
+            <div class="head">layout · 1280 ×</div>
+            <div class="sk-grid" style="grid-template-columns: repeat(4, 1fr)">
+              <div class="sk-block tiny">kpi</div>
+              <div class="sk-block tiny">kpi</div>
+              <div class="sk-block tiny">kpi</div>
+              <div class="sk-block tiny">kpi</div>
+            </div>
+            <div class="sk-grid" style="grid-template-columns: 2fr 1fr">
+              <div
+                class="sk-block"
+                style="min-height: 240px; align-items: flex-start"
+              >
+                feed · 10+ comments · [+] [−] · sub · kw · time · text
+              </div>
+              <div style="display: grid; gap: 10px">
+                <div class="sk-block tiny">sources · ranked</div>
+                <div class="sk-block tiny">throughput · 5m</div>
+                <div class="sk-block tiny">filters</div>
+                <div class="sk-block tiny">kafka peek · json</div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="footstrip">
+          <span class="pill">⏸ pause</span>
+          <span class="pill">subreddit drill = filter</span>
+          <span class="spacer"></span>
+          <span
+            >subscribes ←
+            <span class="mono" style="color: var(--ink)"
+              >reddit.comments.clean</span
+            ></span
+          >
+        </div>
+      </section>
+
+      <!-- Slide 6 — Ops & alerts -->
+      <section data-screen-label="06 Ops & alerts">
+        <div class="kicker">
+          <span class="num">05 / 06</span>
+          <span>Wireframe</span>
+          <span class="spacer"></span>
+          <span class="right">route /ops</span>
+        </div>
+        <div class="hero">
+          <div class="big">05</div>
+          <div class="name">
+            <div class="label">screen · merged</div>
+            <h1>Ops &amp; alerts</h1>
+          </div>
+          <div class="lead">
+            Pipeline state + alert rules + anomaly history in one screen. For
+            crew on-call, and for graders curious how the back-end is doing.
+          </div>
+        </div>
+        <div class="body">
+          <div>
+            <div class="col-label">contains</div>
+            <ul class="contains">
+              <li>
+                <span class="idx">01</span
+                ><span>KPI strip · 5 (services, lag, firing, signals, cpu)</span
+                ><span class="tag">band</span>
+              </li>
+              <li>
+                <span class="idx">02</span
+                ><span>Services strip · 6 cards · rate + uptime</span
+                ><span class="tag">row</span>
+              </li>
+              <li>
+                <span class="idx">03</span
+                ><span>Kafka topics · partitions / in / out / lag</span
+                ><span class="tag">2/3</span>
+              </li>
+              <li>
+                <span class="idx">04</span
+                ><span>Flink job graph + recent deploys</span
+                ><span class="tag">1/3</span>
+              </li>
+              <li>
+                <span class="idx">05</span
+                ><span>Active alerts list + rule editor + channels</span
+                ><span class="tag">2-up</span>
+              </li>
+              <li>
+                <span class="idx">06</span
+                ><span>Signal feed · z-score timeline, anomalies annotated</span
+                ><span class="tag">band</span>
+              </li>
+            </ul>
+          </div>
+          <div class="sketch">
+            <div class="head">layout · 1280 ×</div>
+            <div class="sk-grid" style="grid-template-columns: repeat(5, 1fr)">
+              <div class="sk-block tiny">kpi</div>
+              <div class="sk-block tiny">kpi</div>
+              <div class="sk-block tiny">kpi</div>
+              <div class="sk-block tiny">kpi</div>
+              <div class="sk-block tiny">kpi</div>
+            </div>
+            <div class="sk-grid" style="grid-template-columns: repeat(6, 1fr)">
+              <div class="sk-block tiny">P1</div>
+              <div class="sk-block tiny">P2</div>
+              <div class="sk-block tiny">P3</div>
+              <div class="sk-block tiny">P5</div>
+              <div class="sk-block tiny">P6.api</div>
+              <div class="sk-block tiny">P6.fe</div>
+            </div>
+            <div class="sk-grid" style="grid-template-columns: 2fr 1fr">
+              <div class="sk-block" style="min-height: 90px">
+                kafka topics table
+              </div>
+              <div class="sk-block" style="min-height: 90px">
+                flink graph + deploys
+              </div>
+            </div>
+            <div class="sk-grid" style="grid-template-columns: 2fr 1fr">
+              <div class="sk-block" style="min-height: 80px">active alerts</div>
+              <div class="sk-block" style="min-height: 80px">
+                create rule + channels
+              </div>
+            </div>
+            <div class="sk-block dark">
+              z-score signal feed · annotated anomalies
+            </div>
+          </div>
+        </div>
+        <div class="footstrip">
+          <span class="pill">on-call view</span>
+          <span class="pill">grader view</span>
+          <span class="spacer"></span>
+          <span
+            >thresholds + z-score on
+            <span class="mono" style="color: var(--ink)"
+              >sentiment.results</span
+            ></span
+          >
+        </div>
+      </section>
+
+      <!-- Slide 7 — Model registry -->
+      <section data-screen-label="07 Model registry">
+        <div class="kicker">
+          <span class="num">06 / 06</span>
+          <span>Wireframe</span>
+          <span class="spacer"></span>
+          <span class="right">route /models</span>
+        </div>
+        <div class="hero">
+          <div class="big">06</div>
+          <div class="name">
+            <div class="label">screen</div>
+            <h1>Model registry</h1>
+          </div>
+          <div class="lead">
+            P4's output surfaced as a first-class screen. Versions, accuracy,
+            confusion matrix, drift index, canary routing.
+          </div>
+        </div>
+        <div class="body">
+          <div>
+            <div class="col-label">contains</div>
+            <ul class="contains">
+              <li>
+                <span class="idx">01</span
+                ><span>KPI strip · versions, prod, canary, drift, retrain</span
+                ><span class="tag">band</span>
+              </li>
+              <li>
+                <span class="idx">02</span
+                ><span
+                  >Versions table · trained, samples, embedding, acc, f1,
+                  status</span
+                ><span class="tag">2/3</span>
+              </li>
+              <li>
+                <span class="idx">03</span
+                ><span>Confusion matrix · v3 holdout</span
+                ><span class="tag">1/3</span>
+              </li>
+              <li>
+                <span class="idx">04</span
+                ><span>Accuracy over versions · bars</span
+                ><span class="tag">1/3</span>
+              </li>
+              <li>
+                <span class="idx">05</span
+                ><span>A/B router · positive % v3 vs v4-rc1</span
+                ><span class="tag">1/3</span>
+              </li>
+              <li>
+                <span class="idx">06</span
+                ><span>Drift · token distribution histogram</span
+                ><span class="tag">1/3</span>
+              </li>
+              <li>
+                <span class="idx">07</span
+                ><span>/models · filesystem mount preview</span
+                ><span class="tag">band</span>
+              </li>
+            </ul>
+          </div>
+          <div class="sketch">
+            <div class="head">layout · 1280 ×</div>
+            <div class="sk-grid" style="grid-template-columns: repeat(5, 1fr)">
+              <div class="sk-block tiny">kpi</div>
+              <div class="sk-block tiny">kpi</div>
+              <div class="sk-block tiny">kpi</div>
+              <div class="sk-block tiny">kpi</div>
+              <div class="sk-block tiny">kpi</div>
+            </div>
+            <div class="sk-grid" style="grid-template-columns: 2fr 1fr">
+              <div
+                class="sk-block"
+                style="min-height: 130px; align-items: flex-start"
+              >
+                versions table · v1 · v2 · v3 ★ · v4-rc1
+              </div>
+              <div class="sk-block" style="min-height: 130px">
+                confusion matrix
+              </div>
+            </div>
+            <div class="sk-grid" style="grid-template-columns: repeat(3, 1fr)">
+              <div class="sk-block" style="min-height: 80px">accuracy bars</div>
+              <div class="sk-block" style="min-height: 80px">A/B lines</div>
+              <div class="sk-block" style="min-height: 80px">
+                drift histogram
+              </div>
+            </div>
+            <div class="sk-block dark">/models · filesystem mount</div>
+          </div>
+        </div>
+        <div class="footstrip">
+          <span class="pill">prod = v3</span>
+          <span class="pill">canary 10% → v4-rc1</span>
+          <span class="spacer"></span>
+          <span
+            >artifacts in
+            <span class="mono" style="color: var(--ink)">/models/</span> ·
+            weekly retrain</span
+          >
+        </div>
+      </section>
+    </deck-stage>
+  </body>
+</html>
