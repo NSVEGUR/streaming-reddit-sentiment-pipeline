@@ -74,7 +74,7 @@ def replay():
     current_batch = []
     total_sent    = 0
 
-    for raw in stream_comments(DATASET_PATH):
+    for raw in stream_comments("C:/Users/Johannes/Desktop/Johanna"+DATASET_PATH):
         comment = filter_comment(raw)
         if comment is None:
             continue
@@ -95,7 +95,10 @@ def replay():
                 total_sent += len(current_batch)
 
                 if total_sent % 1000 == 0:
-                    print(f"Sent {total_sent} comments to Kafka...")
+                    print(f"Sent {total_sent} comments to Kafka...") #problem here is that the length of current batch varies, thus it can occur that its never divisible by 1000
+
+
+
 
                 # Sleep between timestamp groups
                 if current_ts is not None:
@@ -108,6 +111,10 @@ def replay():
             current_batch = []
 
         current_batch.append(comment)
+
+        # Break if at least 2.000.000 have been sent + can be easily taken out
+        if total_sent >= 2000000:
+            break
 
     # Send last batch
     if current_batch:
