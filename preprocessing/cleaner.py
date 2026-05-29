@@ -1,4 +1,5 @@
-import json
+# importing required libraries 
+import json 
 import re
 from pathlib import Path
 
@@ -10,9 +11,10 @@ except ImportError:
     detect = None
     LangDetectException = Exception
 
-
+# path to stopword list 
 STOPWORDS_FILE = Path(__file__).with_name("stopwords_en.txt")
 
+# defining unicode ranges for common emojis 
 EMOJI_PATTERN = re.compile(
     "["
     "\U0001F300-\U0001F5FF"
@@ -26,14 +28,17 @@ EMOJI_PATTERN = re.compile(
 
 
 def load_stopwords(path=STOPWORDS_FILE):
+    # loads english stopwords from text file 
     with open(path, "r", encoding="utf-8") as file:
+        # returning lowercased stopwords 
         return {line.strip().lower() for line in file if line.strip()}
 
 
 STOPWORDS = load_stopwords()
 
-
+# function to detect language of Reddit comment 
 def detect_language(text):
+    # returns ISO language code (e.g. 'en', 'de') or 'unknown' if detection fails 
     if not text.strip() or detect is None:
         return "unknown"
 
@@ -41,19 +46,29 @@ def detect_language(text):
         return detect(text)
     except LangDetectException:
         return "unknown"
+    
+# checking whether Reddit comment body is a placeholder instead of real text
+def is_placeholder_comment(text):
+    # [removed] and [deleted] are Reddit placeholders and should not become sentiment tokens
+    return text.strip().lower() in {"[removed]", "[deleted]"}
 
-
+# function to tokenize comment 
 def tokenize(text):
     emoji_tokens = []
 
+    # replacing emojis with temporary placeholders so that they are not removed during tokenization
     def protect_emoji(match):
         placeholder = "__EMOJI_{}__".format(len(emoji_tokens))
         emoji_tokens.append(match.group(0))
         return " {} ".format(placeholder)
-
+    
+    # protect emojis before splitting text into tokens 
     text = EMOJI_PATTERN.sub(protect_emoji, text)
+
+    # separate punctuation marks so that they become individual tokens 
     text = re.sub(r"([!?]+)", r" \1 ", text)
 
+    # split text on white space and common punctuation characters 
     raw_tokens = re.split(r"[\s,;:\"'()\[\]{}<>|\\/@#$%^&*+=~`.-]+", text)
 
     tokens = []
@@ -64,23 +79,28 @@ def tokenize(text):
         if not token:
             continue
 
+        # restore original emoji token     
         if token.startswith("__EMOJI_") and token.endswith("__"):
             index = int(token[8:-2])
             tokens.append(emoji_tokens[index])
             continue
 
+        # keep "!?" exact match for sentiment preservation 
         if re.fullmatch(r"[!?]+", token):
             tokens.append(token)
             continue
 
+        # remove tokens that contain only numbers 
         if re.fullmatch(r"\d+", token):
             continue
 
         token = token.lower()
 
+        # removing stopwords 
         if token in STOPWORDS:
             continue
 
+        # removing short tokens which are unlikely to be useful 
         if len(token) <= 1:
             continue
 
@@ -88,9 +108,31 @@ def tokenize(text):
 
     return tokens
 
-
+# convert raw Reddit comment (Schema A) to clean comment (Schema B)
 def preprocess_comment(raw):
+    """
+    Transforms raw Reddit comment into a cleaned comment. Processing includes:
+    - Language detection
+    - Tokenization
+    - Preservation of emojis and sentiment-related punctuation
+    - Empty-token handling for [removed] and [deleted] comments
+    Args:
+        raw (dict): Input comment following Schema A.
+    Returns:
+        dict: Cleaned comment following Schema B.
+    """
     body = raw.get("body", "")
+
+    # keeping placeholder comments traceable, but do not send fake words to sentiment analysis
+    if is_placeholder_comment(body):
+        return {
+            "id": raw["id"],
+            "created_utc": raw["created_utc"],
+            "subreddit": raw["subreddit"],
+            "language": "unknown",
+            "tokens": [],
+            "original_body": body,
+        }
 
     return {
         "id": raw["id"],
@@ -101,8 +143,14 @@ def preprocess_comment(raw):
         "original_body": body,
     }
 
-
 def preprocess_json_line(line):
+    """
+    Processes single JSONL record and returns the cleaned comment as JSON string
+    Args:
+        line (str): Raw JSON line
+    Returns:
+        str: Cleaned JSON line
+    """
     raw = json.loads(line)
     clean = preprocess_comment(raw)
     return json.dumps(clean, ensure_ascii=False)
