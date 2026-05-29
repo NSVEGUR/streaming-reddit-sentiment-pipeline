@@ -1,6 +1,27 @@
+'''
+Demo/test cases for cleaner.py
+Each test builds a small Schema A comment, runs preprocess_comment(), and checks that the Schema B output keeps the expected fields/tokens.
+'''
+import json
+import sys
+
 from cleaner import preprocess_comment
 
+# ensuring emojis are printed correctly
+if hasattr(sys.stdout, "reconfigure"):
+    sys.stdout.reconfigure(encoding="utf-8")
 
+# printing original and cleaned output 
+def print_case(name, raw, clean):
+    print("=" * 72)
+    print(name)
+    print("Original body:")
+    print(raw["body"])
+    print("Clean output:")
+    print(json.dumps(clean, ensure_ascii=False, indent=2))
+    print()
+
+# basic positive comment: checks stopword removal, lowercasing, and field dropping
 def test_basic_comment():
     raw = {
         "id": "abc123",
@@ -25,8 +46,9 @@ def test_basic_comment():
     assert "author" not in clean
     assert "score" not in clean
     assert "controversiality" not in clean
+    return raw, clean
 
-
+# negation is important for sentiment, so "not" must not be removed as a stopword
 def test_negation_is_kept():
     raw = {
         "id": "neg1",
@@ -42,8 +64,9 @@ def test_negation_is_kept():
 
     assert "not" in clean["tokens"]
     assert "good" in clean["tokens"]
+    return raw, clean
 
-
+# ! and ? are preserved 
 def test_question_and_exclamation_are_kept():
     raw = {
         "id": "punct1",
@@ -60,8 +83,69 @@ def test_question_and_exclamation_are_kept():
     assert "apple" in clean["tokens"]
     assert "terrible" in clean["tokens"]
     assert "?!" in clean["tokens"] or "?" in clean["tokens"] or "!" in clean["tokens"]
+    return raw, clean
 
+# normal word tokens are lowercased for consistent downstream processing
+def test_text_is_lowercased():
+    raw = {
+        "id": "case1",
+        "author": "user",
+        "created_utc": 1554076804,
+        "body": "ANDROID Phones Are GREAT!",
+        "score": 5,
+        "subreddit": "technology",
+        "controversiality": 0,
+    }
 
+    clean = preprocess_comment(raw)
+
+    assert "android" in clean["tokens"]
+    assert "phones" in clean["tokens"]
+    assert "great" in clean["tokens"]
+    assert "ANDROID" not in clean["tokens"]
+    assert "GREAT" not in clean["tokens"]
+    return raw, clean
+
+# emojis preserved in tokenization as tokens
+def test_emoji_is_preserved():
+    raw = {
+        "id": "emoji1",
+        "author": "user",
+        "created_utc": 1554076805,
+        "body": "I love Android 😍!",
+        "score": 10,
+        "subreddit": "technology",
+        "controversiality": 0,
+    }
+
+    clean = preprocess_comment(raw)
+
+    assert "love" in clean["tokens"]
+    assert "android" in clean["tokens"]
+    assert "😍" in clean["tokens"]
+    assert "!" in clean["tokens"]
+    return raw, clean
+
+# Reddit placeholder comments - [removed] and [deleted] kept for traceability but not used as sentiment tokens
+def test_placeholder_comment_has_empty_tokens():
+    raw = {
+        "id": "removed1",
+        "author": "user",
+        "created_utc": 1554076806,
+        "body": "[removed]",
+        "score": 0,
+        "subreddit": "AskReddit",
+        "controversiality": 0,
+    }
+
+    clean = preprocess_comment(raw)
+
+    assert clean["language"] == "unknown"
+    assert clean["tokens"] == []
+    assert clean["original_body"] == "[removed]"
+    return raw, clean
+
+# schema B should contain cleaned fields only, not raw-only fields like author or score
 def test_schema_b_fields_only():
     raw = {
         "id": "schema1",
@@ -83,11 +167,20 @@ def test_schema_b_fields_only():
         "tokens",
         "original_body",
     }
+    return raw, clean
 
-
+# running all test cases and printing Schema A and Schema B for each 
 if __name__ == "__main__":
-    test_basic_comment()
-    test_negation_is_kept()
-    test_question_and_exclamation_are_kept()
-    test_schema_b_fields_only()
-    print("All cleaner tests passed.")
+    demo_cases = [
+        ("Basic comment: stopwords removed, sentiment words kept", test_basic_comment),
+        ("Negation case: 'not' must be preserved", test_negation_is_kept),
+        ("Punctuation case: ! and ? are sentiment signals", test_question_and_exclamation_are_kept),
+        ("Lowercase case: uppercase words become lowercase tokens", test_text_is_lowercased),
+        ("Emoji case: emojis are preserved as sentiment tokens", test_emoji_is_preserved),
+        ("Placeholder case: removed comments produce empty tokens", test_placeholder_comment_has_empty_tokens),
+        ("Schema case: output contains only Schema B fields", test_schema_b_fields_only),
+    ]
+
+    for name, test_func in demo_cases:
+        raw_comment, clean_comment = test_func()
+        print_case(name, raw_comment, clean_comment)
