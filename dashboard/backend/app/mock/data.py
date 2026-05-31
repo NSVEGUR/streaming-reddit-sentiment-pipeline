@@ -1,0 +1,125 @@
+"""
+Deterministic mock data generator.
+
+Produces 30 days of hourly Schema C sentiment results for 6 keywords.
+Called once at startup when USE_MOCK=true (or when Kafka is unreachable).
+
+Data characteristics:
+  - Base timestamp: 1554076800 = Apr 1, 2019 00:00 UTC (matches TopicA.pdf dataset range)
+  - 720 hourly windows per keyword  (30 days × 24 hours)
+  - Positive % follows a seeded sine wave per keyword for realistic variation
+  - Total count varies by weekday (150–400) vs weekend (50–180)
+  - Android controversy spike on day 15 (windows 336–360): positive_pct drops to ~40%
+  - model_version: "mock-v1" for all records
+"""
+import math
+from datetime import datetime, timezone
+
+BASE_UTC = 1_554_076_800  # Apr 1, 2019 00:00 UTC
+WINDOW_HOURS = 720        # 30 days × 24 h
+
+KEYWORDS: dict[str, dict] = {
+    "Android": {"mean": 74.0, "amplitude": 8.0,  "phase": 0.0},
+    "Apple":   {"mean": 64.0, "amplitude": 10.0, "phase": 1.1},
+    "Samsung": {"mean": 68.0, "amplitude": 7.0,  "phase": 2.3},
+    "Google":  {"mean": 72.0, "amplitude": 6.0,  "phase": 0.7},
+    "iPhone":  {"mean": 61.0, "amplitude": 9.0,  "phase": 3.5},
+    "Linux":   {"mean": 78.0, "amplitude": 5.0,  "phase": 1.8},
+}
+
+# Android controversy: windows 336–360 (day 15) → positive_pct drops to ~40%
+_SPIKE_KW    = "Android"
+_SPIKE_START = 336
+_SPIKE_END   = 360
+
+# 3 mock model versions returned by GET /api/models
+MOCK_MODELS: list[dict] = [
+    {
+        "version": "v1",
+        "trained_at_utc": 1_554_076_800,
+        "training_samples": 45_000,
+        "accuracy": 0.81,
+        "f1": 0.79,
+        "embedding": "word2vec",
+        "notes": "Baseline model",
+        "is_latest": False,
+    },
+    {
+        "version": "v2",
+        "trained_at_utc": 1_556_668_800,
+        "training_samples": 72_000,
+        "accuracy": 0.87,
+        "f1": 0.86,
+        "embedding": "word2vec",
+        "notes": "Improved tokenisation",
+        "is_latest": False,
+    },
+    {
+        "version": "v3",
+        "trained_at_utc": 1_559_347_200,
+        "training_samples": 98_000,
+        "accuracy": 0.91,
+        "f1": 0.90,
+        "embedding": "word2vec-300d",
+        "notes": "Best accuracy to date — current production",
+        "is_latest": True,
+    },
+]
+
+
+def _is_weekend(window_index: int) -> bool:
+    ts = BASE_UTC + window_index * 3600
+    return datetime.fromtimestamp(ts, tz=timezone.utc).weekday() >= 5  # Sat=5, Sun=6
+
+
+def _total_count(window_index: int) -> int:
+    pseudo = ((window_index * 6_271 + 1) % 251) / 251.0  # deterministic 0..1
+    if _is_weekend(window_index):
+        return int(50 + pseudo * 130)   # 50–180
+    return int(150 + pseudo * 250)      # 150–400
+
+
+def _generate_window(keyword: str, window_index: int) -> dict:
+    cfg = KEYWORDS[keyword]
+
+    # Weekly sine wave (period = 168 h = 7 days)
+    positive_pct = cfg["mean"] + cfg["amplitude"] * math.sin(
+        2 * math.pi * window_index / 168.0 + cfg["phase"]
+    )
+
+    # Controversy spike for Android on day 15
+    if keyword == _SPIKE_KW and _SPIKE_START <= window_index < _SPIKE_END:
+        progress = (window_index - _SPIKE_START) / (_SPIKE_END - _SPIKE_START)
+        positive_pct = 38.0 + 6.0 * math.sin(math.pi * progress)
+
+    positive_pct = round(max(5.0, min(95.0, positive_pct)), 1)
+    negative_pct = round(100.0 - positive_pct, 1)
+
+    total = _total_count(window_index)
+    positive_count = round(total * positive_pct / 100)
+    negative_count = total - positive_count
+
+    window_start = BASE_UTC + window_index * 3600
+    return {
+        "window_start_utc": window_start,
+        "window_end_utc":   window_start + 3600,
+        "positive_pct":     positive_pct,
+        "negative_pct":     negative_pct,
+        "positive_count":   positive_count,
+        "negative_count":   negative_count,
+        "total_count":      total,
+        "model_version":    "mock-v1",
+    }
+
+
+def seed_store() -> None:
+    """
+    Load all mock data into the store.
+    Safe to call multiple times — upsert is idempotent.
+    """
+    import app.store as store
+    for keyword in KEYWORDS:
+        for i in range(WINDOW_HOURS):
+            point = _generate_window(keyword, i)
+            store.upsert(keyword, point)
+    store.set_active_keywords(list(KEYWORDS.keys()))
