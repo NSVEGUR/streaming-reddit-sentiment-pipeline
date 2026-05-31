@@ -1,0 +1,92 @@
+export interface DataPoint {
+  window_start_utc: number;
+  window_end_utc: number;
+  positive_pct: number;
+  negative_pct: number;
+  positive_count: number;
+  negative_count: number;
+  total_count: number;
+  model_version: string;
+}
+
+export interface KeywordSummary {
+  keyword: string;
+  latest_positive_pct: number;
+  latest_negative_pct: number;
+  delta_24h: number;
+  total_count_24h: number;
+  last_seen_utc: number;
+}
+
+export interface Mover {
+  keyword: string;
+  delta_24h: number;
+  direction: "up" | "down";
+  latest_positive_pct: number;
+}
+
+export interface OverviewStats {
+  total_keywords: number;
+  avg_positive_pct: number;
+  total_comments_24h: number;
+  active_since_utc: number | null;
+  movers: Mover[];
+}
+
+export interface ServiceStatus {
+  name: string;
+  status: "ok" | "degraded" | "unknown" | "mock";
+  checked_at_utc: number;
+}
+
+export interface KafkaTopic {
+  name: string;
+  partitions: number;
+  lag: number;
+  msg_in_rate: number;
+}
+
+export interface ModelVersion {
+  version: string;
+  trained_at_utc: number;
+  training_samples: number;
+  accuracy: number;
+  embedding: string;
+  notes: string;
+  is_latest: boolean;
+  f1?: number | null;
+  precision?: number | null;
+  recall?: number | null;
+}
+
+export interface SentimentResponse {
+  keyword: string;
+  data_points: DataPoint[];
+}
+
+export interface CompareResponse {
+  range: string;
+  series: Record<string, DataPoint[]>;
+}
+
+export interface KeywordsResponse {
+  keywords: KeywordSummary[];
+}
+
+export interface PipelineStatusResponse {
+  services: ServiceStatus[];
+}
+
+export interface KafkaTopicsResponse {
+  topics: KafkaTopic[];
+}
+
+export interface ModelsResponse {
+  versions: ModelVersion[];
+  latest: string | null;
+}
+
+export interface SetKeywordsResponse {
+  keywords: string[];
+  published: boolean;
+}

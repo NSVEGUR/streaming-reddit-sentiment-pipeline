@@ -1,0 +1,149 @@
+"use client";
+
+import { useState } from "react";
+import { useRouter } from "next/navigation";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
+import { Skeleton } from "@/components/ui/skeleton";
+import { Badge } from "@/components/ui/badge";
+import { ArrowUpDown, TrendingUp, TrendingDown, Minus } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import type { KeywordSummary } from "@/lib/types";
+import { format } from "date-fns";
+
+type SortKey = "keyword" | "latest_positive_pct" | "delta_24h" | "total_count_24h";
+
+interface WatchlistTableProps {
+  keywords: KeywordSummary[];
+  isLoading?: boolean;
+}
+
+export function WatchlistTable({ keywords, isLoading }: WatchlistTableProps) {
+  const router = useRouter();
+  const [sortKey, setSortKey] = useState<SortKey>("latest_positive_pct");
+  const [sortDir, setSortDir] = useState<"asc" | "desc">("desc");
+
+  function toggleSort(key: SortKey) {
+    if (sortKey === key) {
+      setSortDir((d) => (d === "asc" ? "desc" : "asc"));
+    } else {
+      setSortKey(key);
+      setSortDir("desc");
+    }
+  }
+
+  const sorted = [...keywords].sort((a, b) => {
+    const av = a[sortKey];
+    const bv = b[sortKey];
+    if (typeof av === "string" && typeof bv === "string") {
+      return sortDir === "asc" ? av.localeCompare(bv) : bv.localeCompare(av);
+    }
+    return sortDir === "asc"
+      ? (av as number) - (bv as number)
+      : (bv as number) - (av as number);
+  });
+
+  function SortButton({ col }: { col: SortKey }) {
+    return (
+      <Button
+        variant="ghost"
+        size="sm"
+        className="h-7 px-1 -ml-1"
+        onClick={() => toggleSort(col)}
+      >
+        <ArrowUpDown className="h-3.5 w-3.5" />
+      </Button>
+    );
+  }
+
+  if (isLoading) {
+    return (
+      <div className="space-y-2">
+        {Array.from({ length: 6 }).map((_, i) => (
+          <Skeleton key={i} className="h-10 w-full" />
+        ))}
+      </div>
+    );
+  }
+
+  return (
+    <Table>
+      <TableHeader>
+        <TableRow>
+          <TableHead>
+            Keyword <SortButton col="keyword" />
+          </TableHead>
+          <TableHead>
+            Positive % <SortButton col="latest_positive_pct" />
+          </TableHead>
+          <TableHead>
+            24h Δ <SortButton col="delta_24h" />
+          </TableHead>
+          <TableHead>
+            24h Comments <SortButton col="total_count_24h" />
+          </TableHead>
+          <TableHead>Last seen</TableHead>
+        </TableRow>
+      </TableHeader>
+      <TableBody>
+        {sorted.map((kw) => (
+          <TableRow
+            key={kw.keyword}
+            className="cursor-pointer hover:bg-muted/50"
+            onClick={() => router.push(`/keyword/${encodeURIComponent(kw.keyword)}`)}
+          >
+            <TableCell className="font-medium">{kw.keyword}</TableCell>
+            <TableCell>
+              <div className="flex items-center gap-2">
+                <div className="w-16 h-1.5 rounded-full bg-muted overflow-hidden">
+                  <div
+                    className="h-full rounded-full bg-emerald-500"
+                    style={{ width: `${kw.latest_positive_pct}%` }}
+                  />
+                </div>
+                <span>{kw.latest_positive_pct.toFixed(1)}%</span>
+              </div>
+            </TableCell>
+            <TableCell>
+              <span
+                className={
+                  kw.delta_24h > 0
+                    ? "text-emerald-500 flex items-center gap-0.5"
+                    : kw.delta_24h < 0
+                    ? "text-red-500 flex items-center gap-0.5"
+                    : "text-muted-foreground flex items-center gap-0.5"
+                }
+              >
+                {kw.delta_24h > 0 ? (
+                  <TrendingUp className="h-3.5 w-3.5" />
+                ) : kw.delta_24h < 0 ? (
+                  <TrendingDown className="h-3.5 w-3.5" />
+                ) : (
+                  <Minus className="h-3.5 w-3.5" />
+                )}
+                {kw.delta_24h > 0 ? "+" : ""}{kw.delta_24h.toFixed(1)}%
+              </span>
+            </TableCell>
+            <TableCell>{kw.total_count_24h.toLocaleString()}</TableCell>
+            <TableCell className="text-muted-foreground text-sm">
+              {format(new Date(kw.last_seen_utc * 1000), "MMM d, HH:mm")}
+            </TableCell>
+          </TableRow>
+        ))}
+        {sorted.length === 0 && (
+          <TableRow>
+            <TableCell colSpan={5} className="text-center text-muted-foreground py-8">
+              No keywords tracked yet. Add some below.
+            </TableCell>
+          </TableRow>
+        )}
+      </TableBody>
+    </Table>
+  );
+}
