@@ -1,6 +1,7 @@
 # importing required libraries 
 import json 
 import re
+import html 
 from pathlib import Path
 
 try:
@@ -51,6 +52,22 @@ def detect_language(text):
 def is_placeholder_comment(text):
     # [removed] and [deleted] are Reddit placeholders and should not become sentiment tokens
     return text.strip().lower() in {"[removed]", "[deleted]"}
+
+# function to replace full URLs with one "url" token
+def replace_urls(text):
+       return re.sub(r"https?://\S+|www\.\S+", " URL ", text)
+
+# function to clean common Reddit/HTML markdown before tokenization
+def clean_reddit_markup(text):
+    # decode HTML entities like &amp; &gt; &#x200B;
+    text = html.unescape(text)
+    # remove zero-width spaces after decoding &#x200B;
+    text = text.replace("\u200b", " ")
+    # keep visible Markdown link text and remove URL part [text](url) -> text
+    text = re.sub(r"\[([^\]]+)\]\([^)]+\)", r"\1", text)
+    # remove Reddit quote marker at start of quoted lines
+    text = re.sub(r"(?m)^\s*>\s?", " ", text)
+    return text
 
 # function to tokenize comment 
 def tokenize(text):
@@ -123,7 +140,7 @@ def preprocess_comment(raw):
     """
     body = raw.get("body", "")
 
-    # keeping placeholder comments traceable, but do not send fake words to sentiment analysis
+    # keeping placeholder comments traceable, but not sending fake words to sentiment analysis
     if is_placeholder_comment(body):
         return {
             "id": raw["id"],
@@ -133,13 +150,16 @@ def preprocess_comment(raw):
             "tokens": [],
             "original_body": body,
         }
+    
+    # clean markup and URLs only for processing, keep original_body unchanged for traceability
+    processed_body = clean_reddit_markup(replace_urls(body))
 
     return {
         "id": raw["id"],
         "created_utc": raw["created_utc"],
         "subreddit": raw["subreddit"],
-        "language": detect_language(body),
-        "tokens": tokenize(body),
+        "language": detect_language(processed_body),
+        "tokens": tokenize(processed_body),
         "original_body": body,
     }
 
