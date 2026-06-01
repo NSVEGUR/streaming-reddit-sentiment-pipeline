@@ -145,6 +145,51 @@ def test_placeholder_comment_has_empty_tokens():
     assert clean["original_body"] == "[removed]"
     return raw, clean
 
+# URLs removed so that link fragments https, www, com do not become tokens
+def test_replacing_urls():
+    raw = {
+        "id": "url1",
+        "author": "user",
+        "created_utc": 1554076807,
+        "body": "Template: https://imgur.com/YvQkKSg This is useful!",
+        "score": 1,
+        "subreddit": "AskReddit",
+        "controversiality": 0,
+    }
+
+    clean = preprocess_comment(raw)
+
+    assert "template" in clean["tokens"]
+    assert "url" in clean["tokens"]
+    assert "https" not in clean["tokens"]
+    assert "imgur" not in clean["tokens"]
+    assert "com" not in clean["tokens"]
+    assert clean["original_body"] == raw["body"]
+    return raw, clean
+
+# cleaning HTML entities and Reddit quote markers before tokenization 
+def test_html_and_reddit_markdown_cleaning():
+    raw = {
+        "id": "markup1",
+        "author": "user",
+        "created_utc": 1554076808,
+        "body": "&gt; We don't do that here\n\nWilly Wonka &amp; The Chocolate Factory",
+        "score": 1,
+        "subreddit": "AskReddit",
+        "controversiality": 0,
+    }
+
+    clean = preprocess_comment(raw)
+
+    assert "gt" not in clean["tokens"]
+    assert "amp" not in clean["tokens"]
+    assert "willy" in clean["tokens"]
+    assert "wonka" in clean["tokens"]
+    assert "chocolate" in clean["tokens"]
+    assert "factory" in clean["tokens"]
+    assert clean["original_body"] == raw["body"]
+    return raw, clean
+
 # schema B should contain cleaned fields only, not raw-only fields like author or score
 def test_schema_b_fields_only():
     raw = {
@@ -178,7 +223,9 @@ if __name__ == "__main__":
         ("Lowercase case: uppercase words become lowercase tokens", test_text_is_lowercased),
         ("Emoji case: emojis are preserved as sentiment tokens", test_emoji_is_preserved),
         ("Placeholder case: removed comments produce empty tokens", test_placeholder_comment_has_empty_tokens),
+        ("URL case: link fragments are replaced", test_replacing_urls),
         ("Schema case: output contains only Schema B fields", test_schema_b_fields_only),
+        ("Markup case: HTML entities and Reddit quotes are cleaned", test_html_and_reddit_markdown_cleaning),
     ]
 
     for name, test_func in demo_cases:
