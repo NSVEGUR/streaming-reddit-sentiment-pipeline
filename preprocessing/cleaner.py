@@ -15,6 +15,9 @@ except ImportError:
 # path to stopword list 
 STOPWORDS_FILE = Path(__file__).with_name("stopwords_en.txt")
 
+# path to contractions list 
+CONTRACTIONS_FILE = Path(__file__).with_name("contractions_en.txt")
+
 # defining unicode ranges for common emojis 
 EMOJI_PATTERN = re.compile(
     "["
@@ -34,8 +37,24 @@ def load_stopwords(path=STOPWORDS_FILE):
         # returning lowercased stopwords 
         return {line.strip().lower() for line in file if line.strip()}
 
+# loads contraction mappings from text file
+def load_contractions(path=CONTRACTIONS_FILE):
+    contractions = {}
+
+    with open(path, "r", encoding="utf-8") as file:
+        for line in file:
+            line = line.strip()
+
+            if not line:
+                continue
+
+            contraction, expanded = line.split("=", 1)
+            contractions[contraction.lower()] = expanded.lower()
+
+    return contractions
 
 STOPWORDS = load_stopwords()
+CONTRACTIONS = load_contractions()
 
 # function to detect language of Reddit comment 
 def detect_language(text):
@@ -67,6 +86,17 @@ def clean_reddit_markup(text):
     text = re.sub(r"\[([^\]]+)\]\([^)]+\)", r"\1", text)
     # remove Reddit quote marker at start of quoted lines
     text = re.sub(r"(?m)^\s*>\s?", " ", text)
+    return text
+
+# expanding contractions so negation words like "not" are preserved
+def expand_contractions(text):
+    # comments have both types of apostrophies - ' and ’, hence changing curly apostrophes to straight apostrophes before expansion
+    text = text.replace("’", "'")
+
+    for contraction, expanded in CONTRACTIONS.items():
+        pattern = r"\b{}\b".format(re.escape(contraction))
+        text = re.sub(pattern, expanded, text, flags=re.IGNORECASE)
+
     return text
 
 # function to tokenize comment 
@@ -151,9 +181,10 @@ def preprocess_comment(raw):
             "original_body": body,
         }
     
-    # clean markup and URLs only on processing copy, keep original_body unchanged for traceability
+    # clean markup, URLs and contractions only on processing copy, keep original_body unchanged
     processed_body = clean_reddit_markup(body)
     processed_body = replace_urls(processed_body)
+    processed_body = expand_contractions(processed_body)
 
     return {
         "id": raw["id"],
