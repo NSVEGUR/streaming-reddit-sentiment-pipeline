@@ -55,12 +55,12 @@ def is_placeholder_comment(text):
 
 # function to replace full URLs with one "url" token
 def replace_urls(text):
-       return re.sub(r"https?://\S+|www\.\S+", " URL ", text)
+    return re.sub(r"https?://\S+|www\.\S+", " URL ", text)
 
 # function to clean common Reddit/HTML markdown before tokenization
 def clean_reddit_markup(text):
     # decode HTML entities like &amp; &gt; &#x200B;
-    text = html.unescape(text)
+    text = html.unescape(html.unescape(text))
     # remove zero-width spaces after decoding &#x200B;
     text = text.replace("\u200b", " ")
     # keep visible Markdown link text and remove URL part [text](url) -> text
@@ -151,8 +151,9 @@ def preprocess_comment(raw):
             "original_body": body,
         }
     
-    # clean markup and URLs only for processing, keep original_body unchanged for traceability
-    processed_body = clean_reddit_markup(replace_urls(body))
+    # clean markup and URLs only on processing copy, keep original_body unchanged for traceability
+    processed_body = clean_reddit_markup(body)
+    processed_body = replace_urls(processed_body)
 
     return {
         "id": raw["id"],

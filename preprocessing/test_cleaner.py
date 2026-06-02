@@ -190,6 +190,27 @@ def test_html_and_reddit_markdown_cleaning():
     assert clean["original_body"] == raw["body"]
     return raw, clean
 
+# double-encoded zero-width HTML markers should not become x200b tokens
+def test_zero_width_marker_removed():
+    raw = {
+        "id": "x200b1",
+        "author": "user",
+        "created_utc": 1554076809,
+        "body": "This is useful &amp;#x200B; information",
+        "score": 1,
+        "subreddit": "AskReddit",
+        "controversiality": 0,
+    }
+
+    clean = preprocess_comment(raw)
+
+    assert "useful" in clean["tokens"]
+    assert "information" in clean["tokens"]
+    assert "x200b" not in clean["tokens"]
+    assert "amp" not in clean["tokens"]
+    assert clean["original_body"] == raw["body"]
+    return raw, clean
+
 # schema B should contain cleaned fields only, not raw-only fields like author or score
 def test_schema_b_fields_only():
     raw = {
@@ -226,6 +247,7 @@ if __name__ == "__main__":
         ("URL case: link fragments are replaced", test_replacing_urls),
         ("Schema case: output contains only Schema B fields", test_schema_b_fields_only),
         ("Markup case: HTML entities and Reddit quotes are cleaned", test_html_and_reddit_markdown_cleaning),
+        ("Zero-width case: x200b marker is removed", test_zero_width_marker_removed),
     ]
 
     for name, test_func in demo_cases:
