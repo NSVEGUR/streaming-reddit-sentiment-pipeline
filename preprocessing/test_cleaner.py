@@ -66,6 +66,49 @@ def test_negation_is_kept():
     assert "good" in clean["tokens"]
     return raw, clean
 
+# contractions expanded so that negation is preserved for sentiment analysis
+def test_contractions_preserve_negation():
+    raw = {
+        "id": "contract1",
+        "author": "user",
+        "created_utc": 1554076810,
+        "body": "I don't like this phone and it won't work",
+        "score": -1,
+        "subreddit": "technology",
+        "controversiality": 0,
+    }
+
+    clean = preprocess_comment(raw)
+
+    assert "not" in clean["tokens"]
+    assert "like" in clean["tokens"]
+    assert "work" in clean["tokens"]
+    assert "don" not in clean["tokens"]
+    assert "won" not in clean["tokens"]
+    return raw, clean
+
+
+# contractions from Reddit comments expanded
+def test_contraction_expanded():
+    raw = {
+        "id": "contract2",
+        "author": "user",
+        "created_utc": 1554076811,
+        "body": "I don’t think it’s good",
+        "score": -1,
+        "subreddit": "technology",
+        "controversiality": 0,
+    }
+
+    clean = preprocess_comment(raw)
+
+    assert "not" in clean["tokens"]
+    assert "think" in clean["tokens"]
+    assert "good" in clean["tokens"]
+    assert "don’t" not in clean["tokens"]
+    assert "it’s" not in clean["tokens"]
+    return raw, clean
+
 # ! and ? are preserved 
 def test_question_and_exclamation_are_kept():
     raw = {
@@ -240,6 +283,8 @@ if __name__ == "__main__":
     demo_cases = [
         ("Basic comment: stopwords removed, sentiment words kept", test_basic_comment),
         ("Negation case: 'not' must be preserved", test_negation_is_kept),
+        ("Contraction case: negation is preserved", test_contractions_preserve_negation),
+        ("Curly contraction case: Reddit apostrophes are expanded", test_contraction_expanded),
         ("Punctuation case: ! and ? are sentiment signals", test_question_and_exclamation_are_kept),
         ("Lowercase case: uppercase words become lowercase tokens", test_text_is_lowercased),
         ("Emoji case: emojis are preserved as sentiment tokens", test_emoji_is_preserved),
