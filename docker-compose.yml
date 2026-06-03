@@ -50,6 +50,16 @@ services:
         jobmanager.rpc.address: flink-jobmanager
         taskmanager.numberOfTaskSlots: 4
 
+  preprocessing:
+    build: ./preprocessing
+    container_name: preprocessing
+    environment:
+      - KAFKA_BROKER=kafka:9092
+    depends_on:
+      - kafka
+      - flink-jobmanager
+    restart: unless-stopped
+
 volumes:
   model-registry:
     driver: local
