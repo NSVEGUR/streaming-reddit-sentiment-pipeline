@@ -7,7 +7,7 @@ from confluent_kafka import Producer
 
 # ── Config ──────────────────────────────────────────────────
 KAFKA_BROKER = os.getenv("KAFKA_BROKER", "localhost:9094")
-DATASET_PATH = os.getenv("DATASET_PATH", "../data/RC_2019-04.zst")
+DATASET_PATH = os.getenv("DATASET_PATH", "/data/RC_2019-04.zst")
 REPLAY_SPEED = float(os.getenv("REPLAY_SPEED", "100.0"))
 UTC_START = 1554076800
 UTC_END = 1555472130
