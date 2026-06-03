@@ -7,7 +7,7 @@ RAW_TOPIC = "reddit.comments.raw"
 CLEAN_TOPIC = "reddit.comments.clean"
 GROUP_ID = "group.preprocessing"
 
-def process_message(message):
+def process_message(message: str) -> str:
     try: 
         raw = json.loads(message)
         clean = preprocess_comment(raw)
@@ -18,6 +18,7 @@ def process_message(message):
     
 def main():
     from pyflink.common import WatermarkStrategy 
+    from pyflink.common.typeinfo import Types
     from pyflink.common.serialization import SimpleStringSchema
     from pyflink.datastream import StreamExecutionEnvironment
     from pyflink.datastream.connectors.kafka import (
@@ -48,7 +49,7 @@ def main():
         "reddit-comments-raw-source",
     )
 
-    clean_stream = raw_stream.map(process_message).filter(lambda value: value is not None)
+    clean_stream = raw_stream.map(process_message,output_type=Types.STRING()).filter(lambda value: value is not None)
 
     sink = (
         KafkaSink.builder()
