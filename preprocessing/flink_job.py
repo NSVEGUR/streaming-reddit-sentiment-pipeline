@@ -1,85 +1,58 @@
-import os
 import json
-from pyflink.datastream import StreamExecutionEnvironment
-from pyflink.datastream.connectors.kafka import (
-    KafkaSource, KafkaSink,
-    KafkaRecordSerializationSchema,
-    KafkaOffsetsInitializer
-)
-from pyflink.common.serialization import SimpleStringSchema
-from pyflink.common import WatermarkStrategy
+import os
 
-BROKER = os.getenv("KAFKA_BROKER", "kafka:9092")
+from cleaner import preprocess_comment
+
 RAW_TOPIC = "reddit.comments.raw"
 CLEAN_TOPIC = "reddit.comments.clean"
-GROUP = "group.preprocessing"
+GROUP_ID = "group.preprocessing"
 
-# P3 - you need to fill this function
-# check contracts.md for what goes in and what comes out
-def clean_comment(raw):
-    body = raw.get("body", "")
-    
-    # add real tokenizer here, this is just temporary
-    tokens = body.split()
-    
-    # use langdetect library here
-    lang = "en"
-    
-    # add stemming, stopword removal, emoji handling
-    
-    return {
-        "id": raw.get("id", ""),
-        "created_utc": raw.get("created_utc", 0),
-        "subreddit": raw.get("subreddit", ""),
-        "language": lang,
-        "tokens": tokens,
-        "original_body": body   # keep original, p5 needs this for keyword matching
-    }
-
-
-def process(msg):
-    try:
-        raw = json.loads(msg)
-        result = clean_comment(raw)
-        return json.dumps(result, ensure_ascii=False)  # ensure_ascii false for emojis
-    except Exception as e:
-        print("something went wrong with this message:", e)
+def process_message(message):
+    try: 
+        raw = json.loads(message)
+        clean = preprocess_comment(raw)
+        return json.dumps(clean, ensure_ascii=False)
+    except Exception as exc:
+        print("Skipping bad message: {}".format(exc))
         return None
-
-
+    
 def main():
-    env = StreamExecutionEnvironment.get_execution_environment()
-    
-    env.set_parallelism(3)
-    
-    # need this jar for kafka connector, make sure its in /jars folder
-    env.add_jars("file:///jars/flink-sql-connector-kafka-1.17.0.jar")
+    from pyflink.common import WatermarkStrategy 
+    from pyflink.common.serialization import SimpleStringSchema
+    from pyflink.datastream import StreamExecutionEnvironment
+    from pyflink.datastream.connectors.kafka import (
+        KafkaOffsetsInitializer,
+        KafkaRecordSerializationSchema,
+        KafkaSink,
+        KafkaSource,
+    )
 
-    # connect to kafka and read from raw topic
+    broker = os.getenv("KAFKA_BROKER", "localhost:9092")
+
+    env = StreamExecutionEnvironment.get_execution_environment()
+    env.set_parallelism(3)
+
     source = (
         KafkaSource.builder()
-        .set_bootstrap_servers(BROKER)
+        .set_bootstrap_servers(broker)
         .set_topics(RAW_TOPIC)
-        .set_group_id(GROUP)
+        .set_group_id(GROUP_ID)
         .set_starting_offsets(KafkaOffsetsInitializer.earliest())
         .set_value_only_deserializer(SimpleStringSchema())
         .build()
     )
 
-    stream = env.from_source(
+    raw_stream = env.from_source(
         source,
         WatermarkStrategy.no_watermarks(),
-        "raw-kafka-source"
+        "reddit-comments-raw-source",
     )
 
-    # run each message through clean_comment function
-    # filter removes any messages that failed processing
-    cleaned = stream.map(process).filter(lambda x: x is not None)
+    clean_stream = raw_stream.map(process_message).filter(lambda value: value is not None)
 
-    # send cleaned messages to reddit.comments.clean topic
     sink = (
         KafkaSink.builder()
-        .set_bootstrap_servers(BROKER)
+        .set_bootstrap_servers(broker)
         .set_record_serializer(
             KafkaRecordSerializationSchema.builder()
             .set_topic(CLEAN_TOPIC)
@@ -89,9 +62,9 @@ def main():
         .build()
     )
 
-    cleaned.sink_to(sink)
-    env.execute("preprocessing-job")
+    clean_stream.sink_to(sink)
 
+    env.execute("reddit-comments-preprocessing")
 
 if __name__ == "__main__":
     main()
