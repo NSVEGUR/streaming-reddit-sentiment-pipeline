@@ -1,7 +1,7 @@
 """
 Validates input (raw: Schema A) and output (clean: Schema B) schemas used by P3 preprocessing.
 
-Run from root repo:
+Run from root repo (run for raw and clean JSONL files - 1000 samples, random 1000 samples, random 10K samples):
   python docs/validate_schemas.py --schema raw --file docs/testdata/sample_raw_1000.jsonl
   python docs/validate_schemas.py --schema clean --file docs/sample_clean_1000.jsonl
 """
