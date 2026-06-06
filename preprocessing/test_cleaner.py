@@ -188,6 +188,62 @@ def test_placeholder_comment_has_empty_tokens():
     assert clean["original_body"] == "[removed]"
     return raw, clean
 
+# single-word comments do not contain enough text for reliable language detection
+def test_single_word_language_is_unknown():
+    raw = {
+        "id": "short1",
+        "author": "user",
+        "created_utc": 1554076800,
+        "body": "H",
+        "score": 0,
+        "subreddit": "AskOuija",
+        "controversiality": 0,
+    }
+
+    clean = preprocess_comment(raw)
+
+    assert clean["language"] == "unknown"
+    assert clean["tokens"] == []
+    return raw, clean
+
+
+# two-word comments do not contain enough text for reliable language detection
+def test_two_word_language_is_unknown():
+    raw = {
+        "id": "short2",
+        "author": "user",
+        "created_utc": 1554076800,
+        "body": "SBEVE LIVES",
+        "score": 0,
+        "subreddit": "dankmemes",
+        "controversiality": 0,
+    }
+
+    clean = preprocess_comment(raw)
+
+    assert clean["language"] == "unknown"
+    assert clean["tokens"] == ["sbeve", "lives"]
+    return raw, clean
+
+
+# short sentiment comments keep useful tokens even when their language is unknown
+def test_short_sentiment_tokens_preserved():
+    raw = {
+        "id": "short3",
+        "author": "user",
+        "created_utc": 1554076800,
+        "body": "Not good",
+        "score": 0,
+        "subreddit": "technology",
+        "controversiality": 0,
+    }
+
+    clean = preprocess_comment(raw)
+
+    assert clean["language"] == "unknown"
+    assert clean["tokens"] == ["not", "good"]
+    return raw, clean
+
 # URLs removed so that link fragments https, www, com do not become tokens
 def test_replacing_urls():
     raw = {
@@ -289,6 +345,9 @@ if __name__ == "__main__":
         ("Lowercase case: uppercase words become lowercase tokens", test_text_is_lowercased),
         ("Emoji case: emojis are preserved as sentiment tokens", test_emoji_is_preserved),
         ("Placeholder case: removed comments produce empty tokens", test_placeholder_comment_has_empty_tokens),
+        ("Single-word language case: language is unknown", test_single_word_language_is_unknown),
+        ("Two-word language case: language is unknown", test_two_word_language_is_unknown),
+        ("Short sentiment case: useful tokens are preserved", test_short_sentiment_tokens_preserved),
         ("URL case: link fragments are replaced", test_replacing_urls),
         ("Schema case: output contains only Schema B fields", test_schema_b_fields_only),
         ("Markup case: HTML entities and Reddit quotes are cleaned", test_html_and_reddit_markdown_cleaning),
