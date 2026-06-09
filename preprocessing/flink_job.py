@@ -10,19 +10,11 @@ from pyflink.datastream.connectors.kafka import (
     KafkaSink,
     KafkaSource,
 )
-
-from cleaner import (
-    clean_reddit_markup,
-    replace_urls,
-    expand_contractions,
-    tokenize,
-    detect_language,
-    is_placeholder_comment
-)
+from cleaner import preprocess_comment
 
 BROKER = os.getenv("KAFKA_BROKER", "kafka:9092")
 
-# helper to build kafka source
+
 def build_source(topic, group_id):
     return (
         KafkaSource.builder()
@@ -48,60 +40,36 @@ def build_sink(topic):
         .build()
     )
 
-# stage 1 - basic cleaning (fast)
 
+# stage 1 - just filter out placeholders, pass everything else through unchanged
 def stage1_basic_clean(message: str) -> str:
     try:
         raw = json.loads(message)
         body = raw.get("body", "")
-
-        if is_placeholder_comment(body):
+        if body.strip().lower() in {"[removed]", "[deleted]", ""}:
             return None
-
-        processed = clean_reddit_markup(body)
-        processed = replace_urls(processed)
-        processed = expand_contractions(processed)
-
-        raw["processed_body"] = processed
-        return json.dumps(raw, ensure_ascii=False)
+        return message
     except Exception as e:
         print("stage1 error:", e)
         return None
 
-# stage 2 - tokenisation (fast)
-def stage2_tokenise(message: str) -> str:
+
+# stage 2 - full cleaning via cleaner.py
+def stage2_full_clean(message: str) -> str:
     try:
-        data = json.loads(message)
-        body = data.get("processed_body", "")
-        data["tokens"] = tokenize(body)
-        return json.dumps(data, ensure_ascii=False)
+        raw = json.loads(message)
+        clean = preprocess_comment(raw)
+        return json.dumps(clean, ensure_ascii=False)
     except Exception as e:
         print("stage2 error:", e)
-        return None
-
-# stage 3 - language detection (slow - runs in parallel on 5 workers)
-def stage3_detect_language(message: str) -> str:
-    try:
-        data = json.loads(message)
-        body = data.get("processed_body", "")
-
-        return json.dumps({
-            "id":            data["id"],
-            "created_utc":   data["created_utc"],
-            "subreddit":     data["subreddit"],
-            "language":      detect_language(body),
-            "tokens":        data["tokens"],
-            "original_body": data["body"],
-        }, ensure_ascii=False)
-    except Exception as e:
-        print("stage3 error:", e)
         return None
 
 
 def main():
     env = StreamExecutionEnvironment.get_execution_environment()
-    env.set_parallelism(5)  # matches partition count
+    env.set_parallelism(5)
 
+    # stage 1 - raw -> filtered (drop placeholders)
     raw_stream = env.from_source(
         build_source("reddit.comments.raw", "group.preprocessing.stage1"),
         WatermarkStrategy.no_watermarks(),
@@ -115,33 +83,22 @@ def main():
     )
     filtered_stream.sink_to(build_sink("reddit.comments.filtered"))
 
+    # stage 2 - filtered -> clean (full cleaning)
     filtered_input = env.from_source(
         build_source("reddit.comments.filtered", "group.preprocessing.stage2"),
         WatermarkStrategy.no_watermarks(),
         "source-filtered"
     )
 
-    tokenised_stream = (
-        filtered_input
-        .map(stage2_tokenise, output_type=Types.STRING())
-        .filter(lambda x: x is not None)
-    )
-    tokenised_stream.sink_to(build_sink("reddit.comments.tokenised"))
-
-    tokenised_input = env.from_source(
-        build_source("reddit.comments.tokenised", "group.preprocessing.stage3"),
-        WatermarkStrategy.no_watermarks(),
-        "source-tokenised"
-    )
-
     clean_stream = (
-        tokenised_input
-        .map(stage3_detect_language, output_type=Types.STRING())
+        filtered_input
+        .map(stage2_full_clean, output_type=Types.STRING())
         .filter(lambda x: x is not None)
     )
     clean_stream.sink_to(build_sink("reddit.comments.clean"))
 
     env.execute("reddit-preprocessing-pipeline")
+
 
 if __name__ == "__main__":
     main()
