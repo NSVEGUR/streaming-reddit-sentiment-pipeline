@@ -14,6 +14,7 @@ class TokenEmbedder:
     """
 
     name = "tfidf"
+    version = "v1"
 
     def __init__(self, max_features: int = 10000):
         self.max_features = max_features
