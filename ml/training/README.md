@@ -28,6 +28,24 @@ python -m ml.training.build_training_data \
   --output ml/training/data/labeled.jsonl
 ```
 
+Train and save a model registry version:
+
+```bash
+python -m ml.training.train \
+  --input ml/training/data/labeled.jsonl \
+  --registry ./models \
+  --version v1
+```
+
+Expected registry files:
+
+```text
+models/v1/model.pkl
+models/v1/vectorizer.pkl
+models/v1/metadata.json
+models/latest
+```
+
 Run the current P4 checks from the repo root:
 
 ```bash
