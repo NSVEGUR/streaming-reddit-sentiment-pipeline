@@ -9,6 +9,9 @@ node_modules/
 # testing
 coverage/
 
+# training artifacts
+ml/training/data/
+
 # next.js
 .next/
 out/

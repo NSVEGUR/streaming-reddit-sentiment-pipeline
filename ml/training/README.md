@@ -3,19 +3,30 @@
 This module owns sentiment labeling, model training, evaluation, retraining
 triggers, and the model registry convention described in `CONTRACTS.md`.
 
-Current Week 2 scope:
+Current scope:
 
 - implement Schema B validation checks needed for labeling;
 - label clean comments with a lexicon only for training labels;
 - skip neutral, non-English, empty, deleted, and removed comments;
-- keep a tiny fixture for tests until P3 provides `docs/sample_clean_1000.jsonl`;
 - build future training code against `docs/model_api.md`.
 
-Blocked until P3/P5 handoffs arrive:
+Available inputs:
 
-- real training on `docs/sample_clean_1000.jsonl`;
-- importing `TokenEmbedder` from `ml/inference/embeddings.py`;
+- `docs/sample_clean_1000.jsonl`;
+- `docs/sample_clean_random_1000.jsonl`;
+- `ml/inference/embeddings.py`.
+
+Next training outputs:
+
 - producing `/models/v1/model.pkl`, `/models/v1/vectorizer.pkl`, and metadata.
+
+Build labeled training data from the repo root:
+
+```bash
+python -m ml.training.build_training_data \
+  --input docs/sample_clean_1000.jsonl \
+  --output ml/training/data/labeled.jsonl
+```
 
 Run the current P4 checks from the repo root:
 
