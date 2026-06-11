@@ -11,6 +11,7 @@ coverage/
 
 # training artifacts
 ml/training/data/
+models/
 
 # next.js
 .next/
