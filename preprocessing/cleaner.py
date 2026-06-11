@@ -30,7 +30,6 @@ EMOJI_PATTERN = re.compile(
     flags=re.UNICODE,
 )
 
-
 def load_stopwords(path=STOPWORDS_FILE):
     # loads english stopwords from text file 
     with open(path, "r", encoding="utf-8") as file:
@@ -58,8 +57,11 @@ CONTRACTIONS = load_contractions()
 
 # function to detect language of Reddit comment 
 def detect_language(text):
-    # returns ISO language code (e.g. 'en', 'de') or 'unknown' if detection fails 
-    if not text.strip() or detect is None:
+    # extracting alphabetic words from the cleaned text
+    words = re.findall(r"[^\W\d_]+", text, flags=re.UNICODE)
+
+    # langdetect is unreliable for short text, so use "unknown" when fewer than three words are available
+    if detect is None or len(words) < 3:
         return "unknown"
 
     try:
@@ -159,10 +161,16 @@ def tokenize(text):
 def preprocess_comment(raw):
     """
     Transforms raw Reddit comment into a cleaned comment. Processing includes:
-    - Language detection
-    - Tokenization
-    - Preservation of emojis and sentiment-related punctuation
-    - Empty-token handling for [removed] and [deleted] comments
+    - Handling [removed] and [deleted] comments as traceable records with empty tokens
+    - Cleaning Reddit/HTML markup
+    - Replacing URLs with a URL token
+    - Expanding contractions before tokenization
+    - Detecting language from processed text
+    - Tokenizing the processed text
+    - Preserving emojis and sentiment punctuations ! and ?
+    - Dropping unused Schema A fields such as author, score, and controversiality
+    - Keeping original_body unchanged from raw input  
+
     Args:
         raw (dict): Input comment following Schema A.
     Returns:
