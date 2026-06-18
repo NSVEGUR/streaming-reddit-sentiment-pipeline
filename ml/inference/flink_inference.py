@@ -55,7 +55,7 @@ def _ensure_model_loaded():
         _clf, _embedder, _model_version = load_model(MODEL_REGISTRY)
 
 
-def score_comment(clean_json: str) -> list[str]:
+def score_comment(clean_json: str) -> list[tuple[str, str]]:
     """
     Returns Schema C aggregate-update JSON strings.
     A single comment can update multiple keyword/window aggregates.
@@ -101,7 +101,9 @@ def score_comment(clean_json: str) -> list[str]:
                     "negative_pct": round(100.0 - positive_pct, 1),
                     "model_version": _model_version,
                 }
-                results.append(json.dumps(result, ensure_ascii=False))
+                # Kafka message key must be `<keyword>|<window_start_utc>` per Schema C
+                key = f"{keyword}|{window_start}"
+                results.append((key, json.dumps(result, ensure_ascii=False)))
         return results
 
     except Exception as e:
@@ -129,7 +131,10 @@ def main():
     # FlatMap: one clean comment → 0 or more aggregate updates.
     # Keep parallelism at 1 for this prototype. If you increase parallelism,
     # replace `_window_counts` with keyed Flink window state.
-    result_stream = stream.flat_map(score_comment, output_type=Types.STRING())
+    # score_comment now emits (key, value) tuples where key is `<keyword>|<window_start_utc>`
+    result_stream = stream.flat_map(
+        score_comment, output_type=Types.TUPLE([Types.STRING(), Types.STRING()])
+    )
 
     sink = (
         KafkaSink.builder()
@@ -137,6 +142,7 @@ def main():
         .set_record_serializer(
             KafkaRecordSerializationSchema.builder()
             .set_topic("sentiment.results")
+            .set_key_serialization_schema(SimpleStringSchema())
             .set_value_serialization_schema(SimpleStringSchema())
             .build()
         )
