@@ -8,7 +8,7 @@ echo "  Started at:   $(date)"
 echo "========================================"
 
 echo "[1/3] Starting Flink preprocessing..."
-docker compose up -d preprocessing
+docker compose up -d preprocessing ml-inference
 sleep 10
 echo "Flink is ready and waiting for messages..."
 
@@ -40,7 +40,11 @@ while [ $STABLE -lt 3 ]; do
         --broker-list localhost:9092 \
         --topic reddit.comments.clean 2>/dev/null | \
         awk -F: '{sum += $3} END {print sum}')
-    echo "  Raw: $RAW_COUNT | Filtered: $FILTERED_COUNT | Cleaned: $CLEAN_COUNT | Remaining: $((RAW_COUNT - CLEAN_COUNT))"
+    SENTIMENT_COUNT=$(docker exec kafka kafka-run-class.sh kafka.tools.GetOffsetShell \
+        --broker-list localhost:9092 \
+        --topic sentiment.results 2>/dev/null | \
+        awk -F: '{sum += $3} END {print sum}')
+    echo "  Raw: $RAW_COUNT | Filtered: $FILTERED_COUNT | Cleaned: $CLEAN_COUNT | Sentiments: $SENTIMENT_COUNT | Remaining: $((RAW_COUNT - CLEAN_COUNT))"
     if [ "$CLEAN_COUNT" == "$PREV_COUNT" ]; then
         STABLE=$((STABLE + 1))
     else
@@ -60,6 +64,7 @@ echo "BENCHMARK RESULTS"
 echo "  Comments sent:        $LIMIT"
 echo "  Comments filtered:    $FILTERED_COUNT"
 echo "  Comments cleaned:     $CLEAN_COUNT"
+echo "  Inferences written:   $SENTIMENT_COUNT"
 echo "  Producer time:        ${PRODUCER_TIME}s"
 echo "  Total pipeline time:  ${TOTAL_TIME}s"
 echo "  Flink lag:            ${LAG}s"
@@ -71,3 +76,4 @@ mkdir -p docs/benchmark_results
 echo "$LIMIT,$FILTERED_COUNT,$CLEAN_COUNT,$PRODUCER_TIME,$TOTAL_TIME,$THROUGHPUT,$(date)" \
     >> docs/benchmark_results/results.csv
 echo "Results saved to docs/benchmark_results/results.csv"
+

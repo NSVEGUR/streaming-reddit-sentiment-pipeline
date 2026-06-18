@@ -1,5 +1,1 @@
-numpy==2.4.6
-pandas==3.0.3
-pytest==9.0.3
-scikit-learn==1.9.0
-scipy==1.17.1
+apache-flink==1.17.0

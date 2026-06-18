@@ -1,0 +1,9 @@
+{
+  "version": "v_dummy",
+  "trained_at_utc": 1781009595,
+  "training_samples": 0,
+  "accuracy": 1.0,
+  "embedding": "dummy-passthrough",
+  "notes": "Local smoke-test model. Alternates predictions: 1, 0, 1, 0."
+}
+
