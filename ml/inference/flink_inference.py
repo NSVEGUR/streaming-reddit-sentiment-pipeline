@@ -14,10 +14,19 @@ from pyflink.datastream.connectors.kafka import (
 from pyflink.common.serialization import SimpleStringSchema
 from pyflink.common import WatermarkStrategy
 from pyflink.common.typeinfo import Types
+from pyflink.datastream.state import MapStateDescriptor
+from pyflink.datastream.functions import BroadcastProcessFunction
+from pyflink.common.serialization import SerializationSchema
 
 MODEL_REGISTRY = os.getenv("MODEL_REGISTRY_PATH", "/models")
 BROKER = os.getenv("KAFKA_BROKER", "localhost:9094")
 WINDOW_SECONDS = int(os.getenv("WINDOW_SECONDS", "3600"))  # 1 hour default
+# Mode selection: STATIC (use defaults only) or DYNAMIC (use kafka topic starting empty)
+KEYWORD_MODE = os.getenv("KEYWORD_MODE", "STATIC").upper()
+
+KEYWORDS_DESCRIPTOR = MapStateDescriptor(
+    "tracked_keywords_state", Types.STRING(), Types.STRING()
+)
 
 # Fallback keywords for local testing. Final integration should update this from
 # `sentiment.keyword.requests` using Flink broadcast state or an equivalent
@@ -25,6 +34,109 @@ WINDOW_SECONDS = int(os.getenv("WINDOW_SECONDS", "3600"))  # 1 hour default
 TRACKED_KEYWORDS = [
     k.strip() for k in os.getenv("KEYWORDS", "Android,Apple").split(",") if k.strip()
 ]
+
+
+class TupleKeySerializationSchema(SerializationSchema):
+    def serialize(self, element):
+        # element is the tuple (key, value) emitted by your process function
+        key = element[0]
+        return key.encode("utf-8") if key else b""
+
+
+class TupleValueSerializationSchema(SerializationSchema):
+    def serialize(self, element):
+        # element is the tuple (key, value) emitted by your process function
+        value = element[1]
+        return value.encode("utf-8") if value else b""
+
+
+class SentimentInferenceBroadcastFunction(BroadcastProcessFunction):
+    def __init__(self, fallback_keywords, mode):
+        self.fallback_keywords = fallback_keywords
+        self.mode = mode
+
+    def process_element(self, clean_json, ctx):
+        """Processes each comment coming from reddit.comments.clean"""
+        _ensure_model_loaded()
+        try:
+            clean = json.loads(clean_json)
+            tokens = clean.get("tokens", [])
+            if not tokens:
+                return
+
+            # --- STRICT MODE FILTERING ---
+            if self.mode == "STATIC":
+                # Only use your hardcoded defaults
+                active_keywords = self.fallback_keywords
+            else:
+                # DYNAMIC MODE: Read exclusively from Broadcast State
+                state = ctx.get_broadcast_state(KEYWORDS_DESCRIPTOR)
+                active_keywords = [key for key, val in state.items()]
+
+                # If nothing has been published yet, active_keywords is empty.
+                # We exit early because we have no words to track!
+                if not active_keywords:
+                    return
+            # -----------------------------
+
+            # Score the comment
+            vec = _embedder.transform_one(tokens)
+            pred = _clf.predict([vec])[0]
+            body_lower = clean.get("original_body", "").lower()
+
+            ts = clean["created_utc"]
+            window_start = (ts // WINDOW_SECONDS) * WINDOW_SECONDS
+            window_end = window_start + WINDOW_SECONDS
+
+            for keyword in active_keywords:
+                if keyword.lower() in body_lower:
+                    state_key = (keyword, window_start)
+                    if pred == 1:
+                        _window_counts[state_key]["positive"] += 1
+                    else:
+                        _window_counts[state_key]["negative"] += 1
+
+                    positive = _window_counts[state_key]["positive"]
+                    negative = _window_counts[state_key]["negative"]
+                    total = positive + negative
+                    positive_pct = round(positive / total * 100, 1)
+
+                    result = {
+                        "keyword": keyword,
+                        "window_start_utc": window_start,
+                        "window_end_utc": window_end,
+                        "positive_count": positive,
+                        "negative_count": negative,
+                        "total_count": total,
+                        "positive_pct": positive_pct,
+                        "negative_pct": round(100.0 - positive_pct, 1),
+                        "model_version": _model_version,
+                    }
+                    # key = f"{keyword}|{window_start}"
+                    yield json.dumps(result, ensure_ascii=False)
+
+        except Exception as e:
+            print(f"Inference error: {e}")
+
+    def process_broadcast_element(self, keyword_json, ctx):
+        """Processes live dashboard adjustments from sentiment.keyword.requests"""
+        try:
+            req = json.loads(keyword_json)
+            new_keywords = req.get("keywords", [])
+            print(f"🔄 Broadcast received! Updating keywords to: {new_keywords}")
+
+            state = ctx.get_broadcast_state(KEYWORDS_DESCRIPTOR)
+
+            # Clear old keywords out of state
+            old_keys = [k for k, v in state.items()]
+            for k in old_keys:
+                state.remove(k)
+
+            # Store new ones
+            for kw in new_keywords:
+                state.put(kw, "active")
+        except Exception as e:
+            print(f"Error updating broadcast keywords: {e}")
 
 
 def load_model(registry: str):
@@ -125,16 +237,36 @@ def main():
         .set_value_only_deserializer(SimpleStringSchema())
         .build()
     )
-
     stream = env.from_source(source, WatermarkStrategy.no_watermarks(), "clean-source")
+
+    keyword_source = (
+        KafkaSource.builder()
+        .set_bootstrap_servers(BROKER)
+        .set_topics("sentiment.keyword.requests")
+        .set_group_id("group.inference.keywords")
+        .set_starting_offsets(KafkaOffsetsInitializer.latest())
+        .set_value_only_deserializer(SimpleStringSchema())
+        .build()
+    )
+    keyword_stream = env.from_source(
+        keyword_source, WatermarkStrategy.no_watermarks(), "keyword-source"
+    )
+
+    broadcast_keyword_stream = keyword_stream.broadcast(KEYWORDS_DESCRIPTOR)
+
+    result_stream = stream.connect(broadcast_keyword_stream).process(
+        SentimentInferenceBroadcastFunction(TRACKED_KEYWORDS, mode=KEYWORD_MODE),
+        output_type=Types.STRING(),
+    )
 
     # FlatMap: one clean comment → 0 or more aggregate updates.
     # Keep parallelism at 1 for this prototype. If you increase parallelism,
     # replace `_window_counts` with keyed Flink window state.
     # score_comment now emits (key, value) tuples where key is `<keyword>|<window_start_utc>`
-    result_stream = stream.flat_map(
-        score_comment, output_type=Types.TUPLE([Types.STRING(), Types.STRING()])
-    )
+
+    # result_stream = stream.flat_map(
+    #     score_comment, output_type=Types.TUPLE([Types.STRING(), Types.STRING()])
+    # )
 
     sink = (
         KafkaSink.builder()
@@ -142,7 +274,7 @@ def main():
         .set_record_serializer(
             KafkaRecordSerializationSchema.builder()
             .set_topic("sentiment.results")
-            .set_key_serialization_schema(SimpleStringSchema())
+            # .set_key_serialization_schema(TupleKeySerializationSchema())
             .set_value_serialization_schema(SimpleStringSchema())
             .build()
         )

@@ -1,5 +1,4 @@
 services:
-
   zookeeper:
     image: wurstmeister/zookeeper:latest
     container_name: zookeeper
@@ -70,6 +69,7 @@ services:
       - MODEL_REGISTRY_PATH=/models
       - WINDOW_SECONDS=3600
       - KEYWORDS=Android,Apple
+      - KEYWORD_MODE=DYNAMIC
     volumes:
       - ./models:/models
     depends_on:
@@ -80,3 +80,4 @@ services:
 volumes:
   model-registry:
     driver: local
+
