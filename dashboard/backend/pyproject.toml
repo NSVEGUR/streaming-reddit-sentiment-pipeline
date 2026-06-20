@@ -7,9 +7,7 @@ requires-python = ">=3.12"
 dependencies = [
     "fastapi[standard]>=0.136.1",
     "httpx>=0.27.0",
-    # confluent-kafka requires librdkafka on the host.
-    # Install separately when ready for production:
-    #   uv add confluent-kafka
-    # or inside the Dockerfile (see dashboard/backend/Dockerfile).
-    # Mock mode works without it — all Kafka imports are guarded.
+    # confluent-kafka requires librdkafka on the host (installed in Dockerfile via apt).
+    # Guarded import — mock mode works without it locally.
+    "confluent-kafka",
 ]
