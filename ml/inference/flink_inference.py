@@ -17,6 +17,7 @@ from pyflink.common.typeinfo import Types
 from pyflink.datastream.state import MapStateDescriptor
 from pyflink.datastream.functions import BroadcastProcessFunction
 from pyflink.common.serialization import SerializationSchema
+from pyflink.table import StreamTableEnvironment
 
 MODEL_REGISTRY = os.getenv("MODEL_REGISTRY_PATH", "/models")
 BROKER = os.getenv("KAFKA_BROKER", "localhost:9094")
@@ -112,8 +113,8 @@ class SentimentInferenceBroadcastFunction(BroadcastProcessFunction):
                         "negative_pct": round(100.0 - positive_pct, 1),
                         "model_version": _model_version,
                     }
-                    # key = f"{keyword}|{window_start}"
-                    yield json.dumps(result, ensure_ascii=False)
+                    kafka_key = f"{keyword}|{window_start}"
+                    yield (kafka_key, json.dumps(result, ensure_ascii=False))
 
         except Exception as e:
             print(f"Inference error: {e}")
@@ -256,7 +257,8 @@ def main():
 
     result_stream = stream.connect(broadcast_keyword_stream).process(
         SentimentInferenceBroadcastFunction(TRACKED_KEYWORDS, mode=KEYWORD_MODE),
-        output_type=Types.STRING(),
+        # 🔄 Updated from Types.STRING() to a Tuple of Strings
+        output_type=Types.TUPLE([Types.STRING(), Types.STRING()]),
     )
 
     # FlatMap: one clean comment → 0 or more aggregate updates.
@@ -282,7 +284,42 @@ def main():
     )
 
     result_stream.sink_to(sink)
-    env.execute("sentiment-inference")
+
+    # 1. Initialize the Table Environment alongside your stream environment
+    t_env = StreamTableEnvironment.create(env)
+
+    # 2. Declare your Kafka Sink Table using SQL.
+    # Flink SQL's 'raw' format takes strings and writes them directly to Kafka as raw bytes.
+    t_env.execute_sql(f"""
+        CREATE TABLE kafka_sink (
+            key_str STRING,
+            value_str STRING
+        ) WITH (
+            'connector' = 'kafka',
+            'topic' = 'sentiment.results',
+            'properties.bootstrap.servers' = '{BROKER}',
+            'key.format' = 'raw',
+            'key.fields' = 'key_str',
+            'value.format' = 'raw',
+            'value.fields-include' = 'EXCEPT_KEY'
+        )
+    """)
+
+    # 3. Turn your DataStream tuple into a Table and map fields to your SQL columns
+    result_table = t_env.from_data_stream(result_stream).alias("key_str", "value_str")
+
+    t_env.get_config().set("pipeline.name", "sentiment-inference")
+
+    # 4. Write out to Kafka and trigger execution
+    print("🚀 Submitting sentiment-inference pipeline with Keyed partitioning...")
+
+    table_result = result_table.execute_insert("kafka_sink")
+    table_result.wait()
+
+    # NOTE: Remove `env.execute()` from the very bottom of your script.
+    # `execute_insert()` handles the pipeline execution automatically!
+
+    # env.execute("sentiment-inference")
 
 
 if __name__ == "__main__":
