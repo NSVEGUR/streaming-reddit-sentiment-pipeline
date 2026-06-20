@@ -1,5 +1,7 @@
 # CONTRACTS.md — Shared Interface Contracts
+
 ## Project Topic A: Sentiment Analysis | Team M4
+
 > **Everyone reads this first. Nobody invents their own names.**
 > If you need to change anything in this file, call a team meeting first.
 > Last updated: May 2026
@@ -41,16 +43,17 @@ repo root/
 
 ## 2. Kafka Topics — Canonical Names
 
-| Topic Name | Produced by | Consumed by | Purpose |
-|---|---|---|---|
-| `reddit.comments.raw` | P1 (data provider) | P3 (preprocessing) | Raw filtered Reddit comments |
-| `reddit.comments.clean` | P3 (preprocessing) | P5 (inference) | Tokenized, cleaned comments |
-| `sentiment.keyword.requests` | P6 (backend API) | P5 (inference) | Current dashboard keywords to track |
-| `sentiment.results` | P5 (inference) | P6 (backend API) | Per-keyword sentiment aggregates |
+| Topic Name                   | Produced by        | Consumed by        | Purpose                             |
+| ---------------------------- | ------------------ | ------------------ | ----------------------------------- |
+| `reddit.comments.raw`        | P1 (data provider) | P3 (preprocessing) | Raw filtered Reddit comments        |
+| `reddit.comments.clean`      | P3 (preprocessing) | P5 (inference)     | Tokenized, cleaned comments         |
+| `sentiment.keyword.requests` | P6 (backend API)   | P5 (inference)     | Current dashboard keywords to track |
+| `sentiment.results`          | P5 (inference)     | P6 (backend API)   | Per-keyword sentiment aggregates    |
 
 **Kafka broker address (local host):** `localhost:9094`
 **Kafka broker address (inside Docker network):** `kafka:9092`
 **Consumer group IDs:**
+
 - P3 reads raw: `group.preprocessing`
 - P5 reads clean: `group.inference`
 - P5 reads keyword requests: `group.inference.keywords`
@@ -75,6 +78,7 @@ Produced by **P1**, consumed by **P3**.
 ```
 
 **Rules:**
+
 - All 7 fields are always present. Never drop a field.
 - `body` is the raw original string — no cleaning, no modification.
 - `created_utc` is always an integer (Unix timestamp in seconds).
@@ -86,6 +90,7 @@ Produced by **P1**, consumed by **P3**.
 - Kafka message key: the `id` field (string), so messages with same key go to same partition.
 
 **Python dataclass:**
+
 ```python
 from dataclasses import dataclass
 from typing import Optional
@@ -128,6 +133,7 @@ Produced by **P3**, consumed by **P5**.
 ```
 
 **Rules:**
+
 - `id` and `created_utc` are carried through unchanged from Schema A.
 - `tokens` is a list of strings. Order must be preserved (left to right).
 - `tokens` keeps emojis as individual token strings (e.g. `"😍"`).
@@ -139,6 +145,7 @@ Produced by **P3**, consumed by **P5**.
 - Kafka message key: same `id` as Schema A.
 
 **Python dataclass:**
+
 ```python
 @dataclass
 class CleanComment:
@@ -175,11 +182,15 @@ Produced by **P5**, consumed by **P6**.
   "total_count": 400,
   "positive_pct": 78.0,
   "negative_pct": 22.0,
-  "model_version": "v1"
+  "model_version": "v1",
+  "subreddit": "Android",
+  "original_body": "Or, just or, I hate bland, dull Android skins?",
+  "created_utc": 1554076900
 }
 ```
 
 **Rules:**
+
 - One message = one keyword + one time window aggregate.
 - P5 must aggregate in Flink before writing this topic. Do not write one
   Schema C message per individual comment with `total_count = 1` unless it is
@@ -194,6 +205,7 @@ Produced by **P5**, consumed by **P6**.
 - Serialization: JSON string, UTF-8.
 
 **Python dataclass:**
+
 ```python
 @dataclass
 class SentimentResult:
@@ -206,6 +218,9 @@ class SentimentResult:
     positive_pct: float
     negative_pct: float
     model_version: str
+    subreddit: str
+    original_body: str
+    created_utc: int
 
     def to_kafka_bytes(self) -> bytes:
         return json.dumps(self.__dict__, ensure_ascii=False).encode("utf-8")
@@ -230,6 +245,7 @@ Produced by **P6**, consumed by **P5**.
 ```
 
 **Rules:**
+
 - P6 publishes this message whenever the dashboard keyword pair changes.
 - `keywords` is an ordered list of 1–10 non-empty strings.
 - P5 keeps the latest keyword set in memory and uses it for future windows.
@@ -245,20 +261,21 @@ Produced by **P6**, consumed by **P5**.
 All services are defined in the root `docker-compose.yml` (owned by P2).
 Everyone must use these exact service names when referencing other containers.
 
-| Service name | Owner | Port (host) | Port (internal) |
-|---|---|---|---|
-| `kafka` | P2 | 9094 | 9092 |
-| `zookeeper` | P2 | 2181 | 2181 |
-| `flink-jobmanager` | P2 | 8081 | 8081 |
-| `flink-taskmanager` | P2 | — | — |
-| `data-provider` | P1 | — | — |
-| `preprocessing` | P3 | — | — |
-| `ml-trainer` | P4 | — | — |
-| `ml-inference` | P5 | — | — |
-| `dashboard-backend` | P6 | 8000 | 8000 |
-| `dashboard-frontend` | P6 | 3000 | 3000 |
+| Service name         | Owner | Port (host) | Port (internal) |
+| -------------------- | ----- | ----------- | --------------- |
+| `kafka`              | P2    | 9094        | 9092            |
+| `zookeeper`          | P2    | 2181        | 2181            |
+| `flink-jobmanager`   | P2    | 8081        | 8081            |
+| `flink-taskmanager`  | P2    | —           | —               |
+| `data-provider`      | P1    | —           | —               |
+| `preprocessing`      | P3    | —           | —               |
+| `ml-trainer`         | P4    | —           | —               |
+| `ml-inference`       | P5    | —           | —               |
+| `dashboard-backend`  | P6    | 8000        | 8000            |
+| `dashboard-frontend` | P6    | 3000        | 3000            |
 
 **Environment variables every container must accept:**
+
 ```
 KAFKA_BROKER=kafka:9092
 MODEL_REGISTRY_PATH=/models
@@ -283,6 +300,7 @@ Owned by **P4**, read by **P5**.
 ```
 
 `metadata.json` format:
+
 ```json
 {
   "version": "v1",
@@ -295,6 +313,7 @@ Owned by **P4**, read by **P5**.
 ```
 
 **Rules:**
+
 - P4 never deletes old versions — only adds new ones and updates the `latest` symlink.
 - P5 always loads from `latest/` unless explicitly testing a specific version.
 - `/models` is a shared Docker volume mounted by both `ml-trainer` and `ml-inference`.
@@ -309,6 +328,7 @@ the `sentiment.results` topic feeds this correctly.
 **GET** `/api/sentiment?keyword=Android&limit=50`
 
 Response:
+
 ```json
 {
   "keyword": "Android",
@@ -329,12 +349,15 @@ Response: `{"status": "ok"}`
 
 **POST** `/api/keywords`
 Request:
+
 ```json
-{"keywords": ["Android", "Apple"]}
+{ "keywords": ["Android", "Apple"] }
 ```
+
 Response:
+
 ```json
-{"keywords": ["Android", "Apple"], "published": true}
+{ "keywords": ["Android", "Apple"], "published": true }
 ```
 
 P6 publishes the same keyword list to `sentiment.keyword.requests` so P5 can
@@ -348,6 +371,7 @@ These are the three moments the whole team syncs and tests end-to-end.
 Do not skip these — they are the safety net for incompatible deliverables.
 
 ### Checkpoint 1 — End of Week 3 (May 29)
+
 **Who:** P1 + P2 + P3
 **Test:** Run `docker-compose up`. P1 produces 100 messages to `reddit.comments.raw`.
 P3 consumes them and produces 100 messages to `reddit.comments.clean`.
@@ -355,6 +379,7 @@ P3 consumes them and produces 100 messages to `reddit.comments.clean`.
 shared validator script at `docs/validate_schemas.py`.
 
 ### Checkpoint 2 — End of Week 5 (June 12)
+
 **Who:** P3 + P4 + P5
 **Test:** Feed 1000 clean comments through the inference operator. Check that
 `sentiment.results` messages are produced for at least one keyword.
@@ -362,6 +387,7 @@ shared validator script at `docs/validate_schemas.py`.
 for at least one non-empty window and `positive_pct + negative_pct == 100.0`.
 
 ### Checkpoint 3 — End of Week 7 (June 26)
+
 **Who:** All 6
 **Test:** Full pipeline running in the cloud. Open the dashboard, type "Android" and
 "Apple", see two time-series charts update.
@@ -463,3 +489,4 @@ if __name__ == "__main__":
     if not failed:
         print(f"OK — {len(messages)} message(s) valid.")
 ```
+

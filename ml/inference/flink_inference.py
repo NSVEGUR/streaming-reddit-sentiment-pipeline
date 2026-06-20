@@ -134,6 +134,9 @@ class SentimentInferenceBroadcastFunction(BroadcastProcessFunction):
                         "positive_pct": positive_pct,
                         "negative_pct": round(100.0 - positive_pct, 1),
                         "model_version": _model_version,
+                        "subreddit": clean.get("subreddit", None),
+                        "original_body": clean.get("original_body", None),
+                        "created_utc": clean.get("created_utc", None),
                     }
                     kafka_key = f"{keyword}|{window_start}"
                     yield (kafka_key, json.dumps(result, ensure_ascii=False))
