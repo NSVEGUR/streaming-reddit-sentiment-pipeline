@@ -18,6 +18,8 @@ from pyflink.datastream.state import MapStateDescriptor
 from pyflink.datastream.functions import BroadcastProcessFunction
 from pyflink.common.serialization import SerializationSchema
 from pyflink.table import StreamTableEnvironment
+import time
+import threading
 
 MODEL_REGISTRY = os.getenv("MODEL_REGISTRY_PATH", "/models")
 BROKER = os.getenv("KAFKA_BROKER", "localhost:9094")
@@ -37,28 +39,48 @@ TRACKED_KEYWORDS = [
 ]
 
 
-class TupleKeySerializationSchema(SerializationSchema):
-    def serialize(self, element):
-        # element is the tuple (key, value) emitted by your process function
-        key = element[0]
-        return key.encode("utf-8") if key else b""
-
-
-class TupleValueSerializationSchema(SerializationSchema):
-    def serialize(self, element):
-        # element is the tuple (key, value) emitted by your process function
-        value = element[1]
-        return value.encode("utf-8") if value else b""
-
-
 class SentimentInferenceBroadcastFunction(BroadcastProcessFunction):
     def __init__(self, fallback_keywords, mode):
         self.fallback_keywords = fallback_keywords
         self.mode = mode
 
+    def open(self, runtime_context):
+        """
+        Runs once inside the TaskManager Python worker process when it boots up. This is the thread is launched.
+        """
+        # 1. Ensure the base model is initially loaded when worker starts
+        _ensure_model_loaded()
+
+        # 2. Define the watch function locally or import it
+        def watch_loop():
+            current = _model_version
+            print(
+                f"👀 Background Model Watcher started thread. Tracking version: {current}"
+            )
+            while True:
+                # 💡 TIP: Set to 5 seconds for local testing so you don't wait a full minute!
+                time.sleep(5)
+                try:
+                    meta_path = os.path.join(MODEL_REGISTRY, "latest", "metadata.json")
+                    if os.path.exists(meta_path):
+                        with open(meta_path) as f:
+                            latest = json.load(f)["version"]
+                        if latest != current:
+                            print(
+                                f"🔔 New model version detected on disk: {current} → {latest}!"
+                            )
+                            reload_model()
+                            current = latest
+                except Exception as e:
+                    print(f"Error checking model registry: {e}")
+
+        # 3. Spin up the watcher loop inside a daemon thread
+        # (Daemon means it will automatically close down cleanly when Flink stops the job)
+        watcher_thread = threading.Thread(target=watch_loop, daemon=True)
+        watcher_thread.start()
+
     def process_element(self, clean_json, ctx):
         """Processes each comment coming from reddit.comments.clean"""
-        _ensure_model_loaded()
         try:
             clean = json.loads(clean_json)
             tokens = clean.get("tokens", [])
@@ -151,6 +173,13 @@ def load_model(registry: str):
         meta = json.load(f)
     print(f"Loaded model {meta['version']} (accuracy={meta['accuracy']})")
     return clf, embedder, meta["version"]
+
+
+def reload_model():
+    """Callback function to hot-reload global variables inside the worker."""
+    global _clf, _embedder, _model_version
+    print("🔄 Hot-reloading model components into worker memory...")
+    _clf, _embedder, _model_version = load_model(MODEL_REGISTRY)
 
 
 # Global model state (loaded once, hot-reloaded periodically)
@@ -276,7 +305,6 @@ def main():
         .set_record_serializer(
             KafkaRecordSerializationSchema.builder()
             .set_topic("sentiment.results")
-            # .set_key_serialization_schema(TupleKeySerializationSchema())
             .set_value_serialization_schema(SimpleStringSchema())
             .build()
         )
