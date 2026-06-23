@@ -1,0 +1,5 @@
+{"id":"pos1","created_utc":1554076800,"subreddit":"technology","language":"en","tokens":["love","android","phone","😍"],"original_body":"I love my Android phone 😍"}
+{"id":"neg1","created_utc":1554076801,"subreddit":"technology","language":"en","tokens":["hate","battery"],"original_body":"I hate this battery life"}
+{"id":"neutral1","created_utc":1554076802,"subreddit":"technology","language":"en","tokens":["phone","exists"],"original_body":"The phone exists"}
+{"id":"de1","created_utc":1554076803,"subreddit":"de","language":"de","tokens":["gutes","telefon"],"original_body":"Gutes Telefon"}
+{"id":"removed1","created_utc":1554076804,"subreddit":"technology","language":"en","tokens":["removed"],"original_body":"[removed]"}
