@@ -100,3 +100,8 @@ docker exec kafka kafka-run-class.sh kafka.tools.GetOffsetShell \
     --topic sentiment.results 2>/dev/null | \
     awk -F: '{printf "  Partition %s: %s messages\n", $2, $3}'
 echo "========================================"
+
+mkdir -p docs/benchmark_results
+echo "$LIMIT,$FILTERED_COUNT,$CLEAN_COUNT,$PRODUCER_TIME,$TOTAL_TIME,$THROUGHPUT,$(date)" \
+    >> docs/benchmark_results/results.csv
+echo "Results saved to docs/benchmark_results/results.csv"
