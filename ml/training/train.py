@@ -16,6 +16,21 @@ from sklearn.model_selection import train_test_split
 
 from ml.inference.embeddings import TokenEmbedder
 
+INPUT_SCHEMA = "reddit.comments.clean/v1"
+OUTPUT_SCHEMA = "sentiment.results/v1"
+RESULT_REQUIRED_FIELDS = [
+    "keyword",
+    "window_start_utc",
+    "window_end_utc",
+    "positive_count",
+    "negative_count",
+    "total_count",
+    "positive_pct",
+    "negative_pct",
+    "model_version",
+]
+RESULT_CONTEXT_FIELDS = ["subreddit", "original_body", "created_utc"]
+
 
 def load_labeled(path: str | Path) -> tuple[list[list[str]], np.ndarray]:
     """Load labeled JSONL."""
@@ -110,6 +125,10 @@ def write_model_registry(
     metadata = {
         "version": version,
         "trained_at_utc": int(datetime.now(timezone.utc).timestamp()),
+        "input_schema": INPUT_SCHEMA,
+        "output_schema": OUTPUT_SCHEMA,
+        "result_required_fields": RESULT_REQUIRED_FIELDS,
+        "result_context_fields": RESULT_CONTEXT_FIELDS,
         "training_samples": metrics["training_samples"],
         "test_samples": metrics["test_samples"],
         "accuracy": metrics["accuracy"],

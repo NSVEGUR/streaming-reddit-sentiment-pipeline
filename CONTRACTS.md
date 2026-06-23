@@ -175,7 +175,10 @@ Produced by **P5**, consumed by **P6**.
   "total_count": 400,
   "positive_pct": 78.0,
   "negative_pct": 22.0,
-  "model_version": "v1"
+  "model_version": "v1",
+  "subreddit": "technology",
+  "original_body": "I love my Android phone!",
+  "created_utc": 1554076800
 }
 ```
 
@@ -189,6 +192,8 @@ Produced by **P5**, consumed by **P6**.
 - `total_count` = `positive_count` + `negative_count`.
 - `model_version` is a string matching the model registry version (see Section 7).
 - `keyword` is the exact tracked keyword string supplied by P6.
+- `subreddit`, `original_body`, and `created_utc` are optional context fields
+  copied from Schema B when P5 emits a latest-comment aggregate update.
 - Kafka message key: `<keyword>|<window_start_utc>` string, so later aggregate
   updates for the same keyword/window can replace older dashboard values.
 - Serialization: JSON string, UTF-8.
@@ -206,6 +211,9 @@ class SentimentResult:
     positive_pct: float
     negative_pct: float
     model_version: str
+    subreddit: str | None = None
+    original_body: str | None = None
+    created_utc: int | None = None
 
     def to_kafka_bytes(self) -> bytes:
         return json.dumps(self.__dict__, ensure_ascii=False).encode("utf-8")
@@ -287,9 +295,35 @@ Owned by **P4**, read by **P5**.
 {
   "version": "v1",
   "trained_at_utc": 1554076800,
+  "input_schema": "reddit.comments.clean/v1",
+  "output_schema": "sentiment.results/v1",
+  "result_required_fields": [
+    "keyword",
+    "window_start_utc",
+    "window_end_utc",
+    "positive_count",
+    "negative_count",
+    "total_count",
+    "positive_pct",
+    "negative_pct",
+    "model_version"
+  ],
+  "result_context_fields": [
+    "subreddit",
+    "original_body",
+    "created_utc"
+  ],
   "training_samples": 50000,
+  "test_samples": 10000,
   "accuracy": 0.84,
-  "embedding": "word2vec",
+  "precision": 0.83,
+  "recall": 0.84,
+  "f1": 0.83,
+  "positive_samples": 26000,
+  "negative_samples": 24000,
+  "embedding": "tfidf",
+  "embedding_version": "v1",
+  "max_features": 10000,
   "notes": "First baseline model"
 }
 ```
@@ -401,6 +435,17 @@ REQUIRED_FIELDS = {
     }
 }
 
+OPTIONAL_FIELDS = {
+    "raw": {},
+    "clean": {},
+    "results": {
+        "subreddit": (str, type(None)),
+        "original_body": (str, type(None)),
+        "created_utc": (int, type(None))
+    },
+    "keywords": {}
+}
+
 def validate(schema_name: str, message: dict) -> list[str]:
     errors = []
     fields = REQUIRED_FIELDS[schema_name]
@@ -412,7 +457,11 @@ def validate(schema_name: str, message: dict) -> list[str]:
                 f"WRONG TYPE: {field} should be {expected_type.__name__}, "
                 f"got {type(message[field]).__name__}"
             )
-    allowed = set(fields)
+    optional = OPTIONAL_FIELDS[schema_name]
+    for field, expected_type in optional.items():
+        if field in message and not isinstance(message[field], expected_type):
+            errors.append(f"WRONG TYPE: {field}")
+    allowed = set(fields) | set(optional)
     extra = set(message) - allowed
     if extra:
         errors.append(f"EXTRA fields not in schema: {sorted(extra)}")

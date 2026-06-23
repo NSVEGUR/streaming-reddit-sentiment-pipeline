@@ -76,8 +76,16 @@ def test_write_model_registry_creates_contract_files(tmp_path: Path):
 
     metadata = json.loads((version_dir / "metadata.json").read_text(encoding="utf-8"))
     assert metadata["version"] == "v1"
+    assert metadata["input_schema"] == "reddit.comments.clean/v1"
+    assert metadata["output_schema"] == "sentiment.results/v1"
     assert metadata["embedding"] == "tfidf"
     assert metadata["embedding_version"] == "v1"
+    assert "model_version" in metadata["result_required_fields"]
+    assert metadata["result_context_fields"] == [
+        "subreddit",
+        "original_body",
+        "created_utc",
+    ]
     assert metadata["notes"] == "test model"
 
 

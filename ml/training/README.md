@@ -18,7 +18,7 @@ Available inputs:
 
 Next training outputs:
 
-- producing `/models/v1/model.pkl`, `/models/v1/vectorizer.pkl`, and metadata.
+- producing `/models/v1/model.pkl`, `/models/v1/vectorizer.pkl`, and schema-aware metadata.
 
 Build labeled training data from the repo root:
 
@@ -45,6 +45,9 @@ models/v1/vectorizer.pkl
 models/v1/metadata.json
 models/latest
 ```
+
+The metadata records the model version, metrics, embedding version, Schema B
+input compatibility, and Schema C output compatibility for P5/P6.
 
 Run the current P4 checks from the repo root:
 
