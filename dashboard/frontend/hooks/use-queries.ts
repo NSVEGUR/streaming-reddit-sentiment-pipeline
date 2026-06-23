@@ -7,6 +7,8 @@ import {
   fetchPipelineStatus,
   fetchKafkaTopics,
   fetchModels,
+  fetchFlinkJobs,
+  fetchAlerts,
   setKeywords,
 } from "@/lib/api";
 
@@ -76,6 +78,22 @@ export function useSetKeywords() {
       queryClient.invalidateQueries({ queryKey: ["keywords"] });
       queryClient.invalidateQueries({ queryKey: ["overview"] });
     },
+  });
+}
+
+export function useFlinkJobs() {
+  return useQuery({
+    queryKey: ["flink-jobs"],
+    queryFn: fetchFlinkJobs,
+    refetchInterval: 30_000,
+  });
+}
+
+export function useAlerts() {
+  return useQuery({
+    queryKey: ["alerts"],
+    queryFn: fetchAlerts,
+    refetchInterval: 30_000,
   });
 }
 

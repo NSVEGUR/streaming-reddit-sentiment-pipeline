@@ -47,8 +47,12 @@ export function PipelineHealthBanner() {
         )}
       />
       {status === "ok" && `All systems operational · ${ok} services healthy`}
-      {status === "warn" &&
-        `Pipeline degraded · ${degraded} degraded, ${unknown} unknown`}
+      {status === "warn" && degraded > 0 && unknown === 0 &&
+        `${degraded} service${degraded > 1 ? "s" : ""} degraded`}
+      {status === "warn" && degraded === 0 && unknown > 0 &&
+        `${unknown} service${unknown > 1 ? "s" : ""} unreachable · pipeline may be incomplete`}
+      {status === "warn" && degraded > 0 && unknown > 0 &&
+        `${degraded} degraded, ${unknown} unreachable`}
       {status === "mock" && "Mock mode — no live service probes"}
     </div>
   );

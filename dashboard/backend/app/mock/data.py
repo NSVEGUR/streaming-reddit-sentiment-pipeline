@@ -27,6 +27,48 @@ KEYWORDS: dict[str, dict] = {
     "Linux":   {"mean": 78.0, "amplitude": 5.0,  "phase": 1.8},
 }
 
+_KEYWORD_SUBREDDITS: dict[str, list[str]] = {
+    "Android":  ["r/Android", "r/androidapps", "r/GooglePixel", "r/technology"],
+    "Apple":    ["r/apple", "r/iphone", "r/MacOS", "r/technology"],
+    "Samsung":  ["r/samsung", "r/Android", "r/GalaxyS24", "r/technology"],
+    "Google":   ["r/google", "r/Android", "r/googlepixel", "r/technology"],
+    "iPhone":   ["r/iphone", "r/apple", "r/ios", "r/technology"],
+    "Linux":    ["r/linux", "r/linuxmasterrace", "r/ubuntu", "r/openSUSE"],
+}
+
+_MOCK_BODIES: dict[str, list[str]] = {
+    "Android": [
+        "The new Android update is incredible, battery life improved massively.",
+        "Android fragmentation is still a real problem in 2019.",
+        "Just switched from iPhone to Android and loving the customization.",
+    ],
+    "Apple":   [
+        "Apple's ecosystem lock-in is getting worse every year.",
+        "The new MacBook Pro is hands down the best laptop I've owned.",
+        "Apple quality control has really dropped lately, very disappointed.",
+    ],
+    "Samsung": [
+        "Samsung's OLED displays are still the best on any phone.",
+        "TouchWiz was awful but One UI is actually pretty good now.",
+        "Samsung support is non-existent when something goes wrong.",
+    ],
+    "Google":  [
+        "Google Photos is genuinely one of the best free apps available.",
+        "Google keeps killing products and I'm tired of investing in them.",
+        "Pixel camera software is still unmatched for computational photography.",
+    ],
+    "iPhone":  [
+        "iPhone XS Max is absolutely worth the premium, amazing camera.",
+        "iOS updates keep making my older iPhone slower every release.",
+        "Face ID is so much better than Touch ID once you're used to it.",
+    ],
+    "Linux":   [
+        "Switched to Linux full time and haven't looked back in two years.",
+        "Gaming on Linux has come a long way thanks to Proton and Steam.",
+        "Linux on the desktop is still not ready for non-technical users.",
+    ],
+}
+
 # Android controversy: windows 336–360 (day 15) → positive_pct drops to ~40%
 _SPIKE_KW    = "Android"
 _SPIKE_START = 336
@@ -100,6 +142,10 @@ def _generate_window(keyword: str, window_index: int) -> dict:
     negative_count = total - positive_count
 
     window_start = BASE_UTC + window_index * 3600
+    subreddits = _KEYWORD_SUBREDDITS.get(keyword, ["r/technology"])
+    subreddit = subreddits[window_index % len(subreddits)]
+    bodies = _MOCK_BODIES.get(keyword, ["Sample comment"])
+    original_body = bodies[window_index % len(bodies)]
     return {
         "window_start_utc": window_start,
         "window_end_utc":   window_start + 3600,
@@ -109,6 +155,8 @@ def _generate_window(keyword: str, window_index: int) -> dict:
         "negative_count":   negative_count,
         "total_count":      total,
         "model_version":    "mock-v1",
+        "subreddit":        subreddit,
+        "original_body":    original_body,
     }
 
 

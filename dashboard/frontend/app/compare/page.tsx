@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useCallback } from "react";
+import { Suspense, useState, useCallback } from "react";
 import { useSearchParams, useRouter } from "next/navigation";
 import { X, Plus, Download } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
@@ -14,7 +14,6 @@ import { KpiStrip } from "@/components/dashboard/KpiStrip";
 import { SentimentLineChart } from "@/components/dashboard/SentimentLineChart";
 import { StackedAreaChart } from "@/components/dashboard/StackedAreaChart";
 import { VolumeBarChart } from "@/components/dashboard/VolumeBarChart";
-import { PlaceholderSection } from "@/components/dashboard/PlaceholderSection";
 import { useSentimentCompare, useKeywords } from "@/hooks/use-queries";
 import type { DataPoint } from "@/lib/types";
 
@@ -47,7 +46,7 @@ function exportCsv(series: Record<string, DataPoint[]>, keywords: string[]) {
   URL.revokeObjectURL(url);
 }
 
-export default function ComparePage() {
+function ComparePageContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const initialKws = searchParams.getAll("kw");
@@ -228,10 +227,45 @@ export default function ComparePage() {
           </CardContent>
         </Card>
 
-        <PlaceholderSection
-          label="Top subreddits — available after P5-1 integration (subreddit field not in Schema C)"
-        />
+        <Card>
+          <CardHeader className="pb-2">
+            <CardTitle className="text-sm">Top subreddits</CardTitle>
+          </CardHeader>
+          <CardContent>
+            {keywords.slice(0, 2).map((kw) => {
+              const counts: Record<string, number> = {};
+              (series[kw] ?? []).forEach((p) => {
+                if (p.subreddit) counts[p.subreddit] = (counts[p.subreddit] ?? 0) + p.total_count;
+              });
+              const top = Object.entries(counts).sort((a, b) => b[1] - a[1]).slice(0, 3);
+              if (top.length === 0) return (
+                <p key={kw} className="text-xs text-muted-foreground mb-2">
+                  {kw}: subreddit data flows in production
+                </p>
+              );
+              return (
+                <div key={kw} className="mb-3">
+                  <p className="text-xs font-medium mb-1">{kw}</p>
+                  {top.map(([sub, count]) => (
+                    <div key={sub} className="flex items-center justify-between text-xs mb-0.5">
+                      <span className="font-mono text-muted-foreground">{sub}</span>
+                      <span>{count.toLocaleString()}</span>
+                    </div>
+                  ))}
+                </div>
+              );
+            })}
+          </CardContent>
+        </Card>
       </div>
     </div>
+  );
+}
+
+export default function ComparePage() {
+  return (
+    <Suspense>
+      <ComparePageContent />
+    </Suspense>
   );
 }

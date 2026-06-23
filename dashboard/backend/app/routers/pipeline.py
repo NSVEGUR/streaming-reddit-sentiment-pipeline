@@ -3,6 +3,8 @@ Pipeline operations endpoints.
 
 GET /api/pipeline/status  — per-service health (screen 05, global banner)
 GET /api/kafka/topics     — Kafka topic metrics  (screen 05)
+GET /api/flink/jobs       — Flink job list from jobmanager REST API (screen 05)
+GET /api/alerts           — Threshold-based sentiment alerts (screen 05)
 
 Mock mode: returns static/mock values; no real network calls.
 PRODUCTION: HTTP probes each service; uses AdminClient for Kafka metrics.
@@ -91,6 +93,85 @@ def get_kafka_topics():
         return _mock_kafka_topics()
 
 
+_FLINK_BASE = "http://flink-jobmanager:8081"
+_ALERT_WARN_THRESHOLD = 55.0
+_ALERT_CRITICAL_THRESHOLD = 40.0
+
+
+@router.get("/flink/jobs")
+async def get_flink_jobs():
+    """
+    Flink job list from the jobmanager REST API.
+
+    Mock mode:   returns 2 static jobs (preprocessing + inference, RUNNING).
+    PRODUCTION:  proxies GET flink-jobmanager:8081/jobs/overview.
+                 Returns empty list if Flink is unreachable.
+
+    Screen: 05 (Ops — Flink jobs table)
+    """
+    if settings.use_mock:
+        return _mock_flink_jobs()
+
+    import httpx
+    try:
+        async with httpx.AsyncClient(timeout=3.0) as client:
+            resp = await client.get(f"{_FLINK_BASE}/jobs/overview")
+            resp.raise_for_status()
+            raw = resp.json()
+            jobs = [
+                {
+                    "id": j.get("jid", ""),
+                    "name": j.get("name", "unknown"),
+                    "state": j.get("state", "UNKNOWN"),
+                    "duration_ms": j.get("duration", 0),
+                }
+                for j in raw.get("jobs", [])
+            ]
+            return {"jobs": jobs, "reachable": True}
+    except Exception as exc:
+        logger.warning("Flink jobmanager unreachable: %s", exc)
+        return {"jobs": [], "reachable": False}
+
+
+@router.get("/alerts")
+def get_alerts():
+    """
+    Threshold-based sentiment alerts.
+
+    Fires a warn alert when any keyword's latest positive_pct < 55%
+    and a critical alert when positive_pct < 40%.
+
+    Mock mode:   returns empty list (mock data is always healthy).
+    PRODUCTION:  reads live store data.
+
+    Screen: 05 (Ops — alert rules panel)
+    """
+    if settings.use_mock:
+        return {"alerts": []}
+
+    import app.store as store
+    summaries = store.get_all_keywords_summary()
+    alerts = []
+    now = int(time.time())
+    for s in summaries:
+        pct = s["latest_positive_pct"]
+        if pct < _ALERT_CRITICAL_THRESHOLD:
+            alerts.append({
+                "level": "critical",
+                "keyword": s["keyword"],
+                "message": f"{s['keyword']} positive sentiment critically low: {pct:.1f}%",
+                "checked_at_utc": now,
+            })
+        elif pct < _ALERT_WARN_THRESHOLD:
+            alerts.append({
+                "level": "warn",
+                "keyword": s["keyword"],
+                "message": f"{s['keyword']} positive sentiment below threshold: {pct:.1f}%",
+                "checked_at_utc": now,
+            })
+    return {"alerts": alerts}
+
+
 # ── mock helpers ──────────────────────────────────────────────────────────────
 
 def _mock_status() -> dict:
@@ -104,6 +185,18 @@ def _mock_status() -> dict:
     rows.append({"name": "dashboard-backend", "status": "ok", "checked_at_utc": now})
     rows.sort(key=lambda r: r["name"])
     return {"services": rows}
+
+
+def _mock_flink_jobs() -> dict:
+    now_ms = int(time.time() * 1000)
+    start = now_ms - 3_600_000  # pretend jobs started 1h ago
+    return {
+        "jobs": [
+            {"id": "mock-job-001", "name": "Reddit Comments Preprocessing", "state": "RUNNING", "duration_ms": now_ms - start},
+            {"id": "mock-job-002", "name": "Sentiment Inference & Aggregation", "state": "RUNNING", "duration_ms": now_ms - start},
+        ],
+        "reachable": True,
+    }
 
 
 def _mock_kafka_topics() -> dict:

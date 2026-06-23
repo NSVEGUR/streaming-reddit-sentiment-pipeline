@@ -70,7 +70,7 @@ services:
       - MODEL_REGISTRY_PATH=/models
       - WINDOW_SECONDS=3600
       - KEYWORDS=Android,Apple
-      - KEYWORD_MODE=STATIC
+      - KEYWORD_MODE=DYNAMIC
     volumes:
       - ./models:/models
     depends_on:
@@ -88,6 +88,33 @@ services:
       KAFKA_CLUSTERS_0_BOOTSTRAPSERVERS: kafka:9092
     depends_on:
       - kafka
+    restart: unless-stopped
+
+  dashboard-backend:
+    build: ./dashboard/backend
+    container_name: dashboard-backend
+    ports:
+      - "8000:8000"
+    environment:
+      - USE_MOCK=false
+      - KAFKA_BROKER=kafka:9092
+      - MODEL_REGISTRY_PATH=/models
+    volumes:
+      - ./models:/models
+    depends_on:
+      - kafka
+    restart: unless-stopped
+
+  dashboard-frontend:
+    build:
+      context: ./dashboard/frontend
+      args:
+        NEXT_PUBLIC_API_URL: http://localhost:8000
+    container_name: dashboard-frontend
+    ports:
+      - "3000:3000"
+    depends_on:
+      - dashboard-backend
     restart: unless-stopped
 
 volumes:

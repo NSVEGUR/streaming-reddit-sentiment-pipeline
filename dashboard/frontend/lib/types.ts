@@ -7,6 +7,8 @@ export interface DataPoint {
   negative_count: number;
   total_count: number;
   model_version: string;
+  subreddit?: string | null;
+  original_body?: string | null;
 }
 
 export interface KeywordSummary {
@@ -89,4 +91,27 @@ export interface ModelsResponse {
 export interface SetKeywordsResponse {
   keywords: string[];
   published: boolean;
+}
+
+export interface FlinkJob {
+  id: string;
+  name: string;
+  state: string;
+  duration_ms: number;
+}
+
+export interface FlinkJobsResponse {
+  jobs: FlinkJob[];
+  reachable: boolean;
+}
+
+export interface Alert {
+  level: "warn" | "critical";
+  keyword: string;
+  message: string;
+  checked_at_utc: number;
+}
+
+export interface AlertsResponse {
+  alerts: Alert[];
 }

@@ -8,7 +8,6 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Skeleton } from "@/components/ui/skeleton";
 import { KpiStrip } from "@/components/dashboard/KpiStrip";
-import { PlaceholderSection } from "@/components/dashboard/PlaceholderSection";
 import { useStreamSentiment, useKeywords } from "@/hooks/use-queries";
 import type { DataPoint } from "@/lib/types";
 
@@ -20,28 +19,36 @@ function sentimentColor(pct: number) {
 
 function WindowCard({ point, keyword }: { point: DataPoint; keyword: string }) {
   return (
-    <div className="flex items-center gap-3 p-3 rounded-lg border bg-card/50 hover:bg-card transition-colors">
-      <div className="flex flex-col gap-1 flex-1 min-w-0">
-        <div className="flex items-center gap-2">
-          <span className="text-xs font-medium">{keyword}</span>
-          <span className="text-xs text-muted-foreground">
-            {format(new Date(point.window_start_utc * 1000), "MMM d, HH:mm")}
-          </span>
-        </div>
-        <div className="w-full h-1.5 rounded-full bg-muted overflow-hidden">
-          <div
-            className="h-full rounded-full bg-emerald-500"
-            style={{ width: `${point.positive_pct}%` }}
-          />
-        </div>
-        <span className="text-xs text-muted-foreground">{point.total_count} comments</span>
+    <div className="flex flex-col gap-2 p-3 rounded-lg border bg-card/50 hover:bg-card transition-colors">
+      <div className="flex items-center gap-2">
+        <span className="text-xs font-medium">{keyword}</span>
+        {point.subreddit && (
+          <span className="text-xs font-mono text-muted-foreground">{point.subreddit}</span>
+        )}
+        <span className="text-xs text-muted-foreground ml-auto">
+          {format(new Date(point.window_start_utc * 1000), "MMM d, HH:mm")}
+        </span>
       </div>
-      <Badge
-        variant="outline"
-        className={`shrink-0 text-xs ${sentimentColor(point.positive_pct)}`}
-      >
-        {point.positive_pct.toFixed(0)}% pos
-      </Badge>
+      <div className="w-full h-1.5 rounded-full bg-muted overflow-hidden">
+        <div
+          className="h-full rounded-full bg-emerald-500"
+          style={{ width: `${point.positive_pct}%` }}
+        />
+      </div>
+      <div className="flex items-center justify-between gap-2">
+        <span className="text-xs text-muted-foreground">{point.total_count} comments</span>
+        <Badge
+          variant="outline"
+          className={`shrink-0 text-xs ${sentimentColor(point.positive_pct)}`}
+        >
+          {point.positive_pct.toFixed(0)}% pos
+        </Badge>
+      </div>
+      {point.original_body && (
+        <p className="text-xs text-muted-foreground italic line-clamp-1 border-t pt-1.5">
+          &ldquo;{point.original_body.slice(0, 120)}{point.original_body.length > 120 ? "…" : ""}&rdquo;
+        </p>
+      )}
     </div>
   );
 }
@@ -162,7 +169,26 @@ export default function StreamPage() {
               </ResponsiveContainer>
             </CardContent>
           </Card>
-          <PlaceholderSection label="Live comment feed — pending P5-2 per-comment classified topic" />
+          <Card>
+            <CardHeader className="pb-2">
+              <CardTitle className="text-sm">Recent comments</CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-2 max-h-[220px] overflow-y-auto">
+              {[...points].reverse().filter((p) => p.original_body).slice(0, 6).length === 0 ? (
+                <p className="text-xs text-muted-foreground">Comment bodies flow in production</p>
+              ) : (
+                [...points].reverse().filter((p) => p.original_body).slice(0, 6).map((p, i) => (
+                  <div key={i} className="border-l-2 border-muted pl-2">
+                    <p className="text-xs text-muted-foreground mb-0.5">
+                      {p.subreddit && <span className="font-mono mr-1">{p.subreddit}</span>}
+                      {format(new Date(p.window_start_utc * 1000), "HH:mm")}
+                    </p>
+                    <p className="text-xs line-clamp-2">{p.original_body}</p>
+                  </div>
+                ))
+              )}
+            </CardContent>
+          </Card>
         </div>
       </div>
     </div>

@@ -156,8 +156,66 @@ export default function KeywordDeepDivePage({
       </div>
 
       <div className="grid grid-cols-2 gap-4">
-        <PlaceholderSection label="Subreddit sankey — pending P5-1 (subreddit field not in Schema C)" />
-        <PlaceholderSection label="Sample comments — pending P5-2 (per-comment classified topic)" />
+        <Card>
+          <CardHeader className="pb-2">
+            <CardTitle className="text-sm">Top subreddits</CardTitle>
+          </CardHeader>
+          <CardContent>
+            {isLoading ? (
+              <Skeleton className="h-[200px] w-full" />
+            ) : (() => {
+              const counts: Record<string, number> = {};
+              dataPoints.forEach((p) => {
+                if (p.subreddit) counts[p.subreddit] = (counts[p.subreddit] ?? 0) + p.total_count;
+              });
+              const top = Object.entries(counts).sort((a, b) => b[1] - a[1]).slice(0, 5);
+              const total = top.reduce((s, [, c]) => s + c, 0);
+              if (top.length === 0) return (
+                <p className="text-xs text-muted-foreground">Subreddit data flows in production</p>
+              );
+              const COLORS = ["var(--chart-1)", "var(--chart-2)", "var(--chart-3)", "var(--chart-4)", "var(--chart-5)"];
+              const pieData = top.map(([name, value]) => ({ name, value }));
+              return (
+                <ResponsiveContainer width="100%" height={200}>
+                  <PieChart>
+                    <Pie data={pieData} cx="50%" cy="50%" outerRadius={70} dataKey="value" label={({ name, percent }) => `${name} ${((percent ?? 0) * 100).toFixed(0)}%`} labelLine={false}>
+                      {pieData.map((_, i) => <Cell key={i} fill={COLORS[i % COLORS.length]} />)}
+                    </Pie>
+                    <Tooltip
+                      contentStyle={{ backgroundColor: "var(--card)", border: "1px solid var(--border)", borderRadius: "6px", fontSize: 11 }}
+                      formatter={(v) => [Number(v).toLocaleString(), "comments"]}
+                    />
+                  </PieChart>
+                </ResponsiveContainer>
+              );
+            })()}
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader className="pb-2">
+            <CardTitle className="text-sm">Sample comments</CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-3">
+            {isLoading ? (
+              <Skeleton className="h-[200px] w-full" />
+            ) : (
+              dataPoints.slice(-5).reverse().filter((p) => p.original_body).length === 0 ? (
+                <p className="text-xs text-muted-foreground">Comment bodies flow in production</p>
+              ) : (
+                dataPoints.slice(-5).reverse().filter((p) => p.original_body).map((p, i) => (
+                  <div key={i} className="border-l-2 border-muted pl-3">
+                    <p className="text-xs text-muted-foreground mb-0.5">
+                      {p.subreddit && <span className="font-mono mr-2">{p.subreddit}</span>}
+                      {format(new Date(p.window_start_utc * 1000), "MMM d, HH:mm")}
+                    </p>
+                    <p className="text-xs line-clamp-2">{p.original_body}</p>
+                  </div>
+                ))
+              )
+            )}
+          </CardContent>
+        </Card>
       </div>
     </div>
   );

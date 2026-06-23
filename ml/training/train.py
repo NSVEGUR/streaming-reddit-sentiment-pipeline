@@ -11,7 +11,7 @@ from pathlib import Path
 
 import numpy as np
 from sklearn.linear_model import LogisticRegression
-from sklearn.metrics import accuracy_score, classification_report
+from sklearn.metrics import accuracy_score, classification_report, confusion_matrix
 from sklearn.model_selection import train_test_split
 
 from ml.inference.embeddings import TokenEmbedder
@@ -90,11 +90,13 @@ def train_model(
         zero_division=0,
     )
     counts = np.bincount(labels, minlength=2)
+    cm = confusion_matrix(y_test, predictions).tolist()
     metrics = {
         "accuracy": round(float(accuracy_score(y_test, predictions)), 4),
         "precision": round(float(report["weighted avg"]["precision"]), 4),
         "recall": round(float(report["weighted avg"]["recall"]), 4),
         "f1": round(float(report["weighted avg"]["f1-score"]), 4),
+        "confusion_matrix": cm,
         "training_samples": int(len(x_train)),
         "test_samples": int(len(x_test)),
         "positive_samples": int(counts[1]),
@@ -135,6 +137,7 @@ def write_model_registry(
         "precision": metrics["precision"],
         "recall": metrics["recall"],
         "f1": metrics["f1"],
+        "confusion_matrix": metrics["confusion_matrix"],
         "positive_samples": metrics["positive_samples"],
         "negative_samples": metrics["negative_samples"],
         "embedding": embedder.name,
