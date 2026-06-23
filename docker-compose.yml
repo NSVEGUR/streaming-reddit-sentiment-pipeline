@@ -22,7 +22,7 @@ services:
       KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: INTERNAL:PLAINTEXT,EXTERNAL:PLAINTEXT
       KAFKA_INTER_BROKER_LISTENER_NAME: INTERNAL
       KAFKA_AUTO_CREATE_TOPICS_ENABLE: "false"
-      KAFKA_CREATE_TOPICS: "reddit.comments.raw:3:1,reddit.comments.clean:3:1,sentiment.keyword.requests:1:1,sentiment.results:1:1"
+      KAFKA_CREATE_TOPICS: "reddit.comments.raw:5:1,reddit.comments.filtered:5:1,reddit.comments.tokenised:5:1,reddit.comments.clean:5:1,sentiment.keyword.requests:1:1,sentiment.results:3:1"
 
   flink-jobmanager:
     image: flink:1.17-scala_2.12-java11
@@ -35,7 +35,7 @@ services:
       - |
         FLINK_PROPERTIES=
         jobmanager.rpc.address: flink-jobmanager
-        taskmanager.numberOfTaskSlots: 4
+        taskmanager.numberOfTaskSlots: 6
 
   flink-taskmanager:
     image: flink:1.17-scala_2.12-java11
@@ -48,7 +48,29 @@ services:
       - |
         FLINK_PROPERTIES=
         jobmanager.rpc.address: flink-jobmanager
-        taskmanager.numberOfTaskSlots: 4
+        taskmanager.numberOfTaskSlots: 6
+
+  preprocessing:
+    build: ./preprocessing
+    container_name: preprocessing
+    environment:
+      - KAFKA_BROKER=kafka:9092
+    depends_on:
+      - kafka
+      - flink-jobmanager
+    restart: unless-stopped
+
+  kafka-ui:
+    image: provectuslabs/kafka-ui:latest
+    container_name: kafka-ui
+    ports:
+      - "8080:8080"
+    environment:
+      KAFKA_CLUSTERS_0_NAME: local
+      KAFKA_CLUSTERS_0_BOOTSTRAPSERVERS: kafka:9092
+    depends_on:
+      - kafka
+    restart: unless-stopped
 
 volumes:
   model-registry:
