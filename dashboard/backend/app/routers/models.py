@@ -1,8 +1,9 @@
 """
 Health check and model registry endpoints.
 
-GET /api/health   — liveness probe (contracted in CONTRACTS.md §8)
-GET /api/models   — model version list (screen 06)
+GET /api/health        — liveness probe (contracted in CONTRACTS.md §8)
+GET /api/models        — model version list (screen 06)
+GET /api/models/drift  — sentiment drift score computed from live window data (screen 06)
 
 Mock mode:  returns 3 deterministic model versions from mock/data.py.
 PRODUCTION: reads /models/*/metadata.json from the shared Docker volume
@@ -81,3 +82,55 @@ def _read_registry() -> dict:
             logger.error("Failed to read %s: %s", meta_file, exc)
 
     return {"versions": versions, "latest": latest_target}
+
+
+@router.get("/models/drift")
+def get_drift():
+    """
+    Sentiment drift score — std deviation of positive_pct over the last 7 days per keyword.
+
+    Low std dev (~2–3) = stable predictions. High (~8+) = predictions varying a lot = possible drift.
+
+    Mock mode:   returns deterministic realistic values per keyword.
+    PRODUCTION:  reads live store data for all active keywords.
+
+    Screen: 06 (Model Registry — drift index panel)
+    """
+    if settings.use_mock:
+        return _mock_drift()
+
+    import app.store as store
+    summaries = []
+    for kw in store.get_active_keywords():
+        points = store.get_series(kw, limit=168, time_range="7d")
+        if len(points) < 3:
+            continue
+        pcts = [p["positive_pct"] for p in points]
+        mean = sum(pcts) / len(pcts)
+        std = (sum((x - mean) ** 2 for x in pcts) / len(pcts)) ** 0.5
+        summaries.append({
+            "keyword": kw,
+            "std_dev": round(std, 2),
+            "mean_pct": round(mean, 1),
+            "windows": len(points),
+        })
+    overall = round(sum(s["std_dev"] for s in summaries) / len(summaries), 2) if summaries else 0.0
+    return {"drift_score": overall, "keywords": summaries}
+
+
+def _mock_drift() -> dict:
+    from app.mock.data import KEYWORDS
+    import math
+    keywords = []
+    for i, kw in enumerate(KEYWORDS):
+        cfg = KEYWORDS[kw]
+        # amplitude of the sine wave gives realistic std dev estimate
+        std = round(cfg["amplitude"] * 0.7 + 0.5, 2)
+        keywords.append({
+            "keyword": kw,
+            "std_dev": std,
+            "mean_pct": cfg["mean"],
+            "windows": 168,
+        })
+    overall = round(sum(k["std_dev"] for k in keywords) / len(keywords), 2)
+    return {"drift_score": overall, "keywords": keywords}

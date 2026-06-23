@@ -65,7 +65,7 @@ export default function OpsPage() {
     { label: "Mock services", value: mockCount },
     { label: "Degraded", value: degradedCount },
     { label: "Unknown", value: unknownCount },
-    { label: "Firing alerts", value: 0, sublabel: "Mock mode" },
+    { label: "Firing alerts", value: alertsData?.alerts.length ?? 0 },
   ];
 
   return (

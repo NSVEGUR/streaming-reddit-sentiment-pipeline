@@ -17,14 +17,12 @@ from app.config import settings
 router = APIRouter(tags=["pipeline"])
 logger = logging.getLogger(__name__)
 
-# PRODUCTION: fill in health-check URLs as each team member exposes /health.
-# Confirm with P2 which ports each container exposes inside the Docker network.
+# HTTP-probeable services. Kafka is checked separately via AdminClient.
+# P1/P3/P5 are Flink jobs — their health is shown via GET /api/flink/jobs, not /health endpoints.
 _PRODUCTION_SERVICES: list[tuple[str, str]] = [
     ("flink-jobmanager",   "http://flink-jobmanager:8081/overview"),
     ("dashboard-backend",  "http://localhost:8000/api/health"),
-    # ("data-provider",    "http://data-provider:<port>/health"),   # ask P1
-    # ("preprocessing",    "http://preprocessing:<port>/health"),   # ask P3
-    # ("ml-inference",     "http://ml-inference:<port>/health"),    # ask P5
+    ("dashboard-frontend", "http://dashboard-frontend:3000"),
 ]
 
 
@@ -43,8 +41,12 @@ async def get_pipeline_status():
         return _mock_status()
 
     # PRODUCTION: real health probes
+    import asyncio
     import httpx
+    now = int(time.time())
     statuses = []
+
+    # HTTP probes
     async with httpx.AsyncClient(timeout=2.0) as client:
         for name, url in _PRODUCTION_SERVICES:
             try:
@@ -52,7 +54,23 @@ async def get_pipeline_status():
                 status = "ok" if resp.status_code < 400 else "degraded"
             except Exception:
                 status = "unknown"
-            statuses.append({"name": name, "status": status, "checked_at_utc": int(time.time())})
+            statuses.append({"name": name, "status": status, "checked_at_utc": now})
+
+    # Kafka probe via AdminClient (run in thread to avoid blocking event loop)
+    def _check_kafka() -> str:
+        try:
+            from confluent_kafka.admin import AdminClient
+            admin = AdminClient({"bootstrap.servers": settings.kafka_broker,
+                                 "socket.timeout.ms": 2000})
+            admin.list_topics(timeout=2)
+            return "ok"
+        except Exception:
+            return "unknown"
+
+    kafka_status = await asyncio.to_thread(_check_kafka)
+    statuses.append({"name": "kafka", "status": kafka_status, "checked_at_utc": now})
+
+    statuses.sort(key=lambda s: s["name"])
     return {"services": statuses}
 
 

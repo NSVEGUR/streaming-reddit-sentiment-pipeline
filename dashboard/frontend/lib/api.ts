@@ -9,6 +9,7 @@ import type {
   SetKeywordsResponse,
   FlinkJobsResponse,
   AlertsResponse,
+  DriftResponse,
 } from "./types";
 
 const BASE = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000";
@@ -57,6 +58,10 @@ export function fetchKafkaTopics(): Promise<KafkaTopicsResponse> {
 
 export function fetchModels(): Promise<ModelsResponse> {
   return get<ModelsResponse>("/api/models");
+}
+
+export function fetchDrift(): Promise<DriftResponse> {
+  return get<DriftResponse>("/api/models/drift");
 }
 
 export function fetchFlinkJobs(): Promise<FlinkJobsResponse> {

@@ -7,6 +7,7 @@ import {
   fetchPipelineStatus,
   fetchKafkaTopics,
   fetchModels,
+  fetchDrift,
   fetchFlinkJobs,
   fetchAlerts,
   setKeywords,
@@ -78,6 +79,14 @@ export function useSetKeywords() {
       queryClient.invalidateQueries({ queryKey: ["keywords"] });
       queryClient.invalidateQueries({ queryKey: ["overview"] });
     },
+  });
+}
+
+export function useDrift() {
+  return useQuery({
+    queryKey: ["drift"],
+    queryFn: fetchDrift,
+    refetchInterval: 60_000,
   });
 }
 

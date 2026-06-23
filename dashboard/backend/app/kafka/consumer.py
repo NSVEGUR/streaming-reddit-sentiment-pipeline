@@ -12,6 +12,7 @@ To add confluent-kafka:
 import json
 import logging
 import threading
+import time
 
 logger = logging.getLogger(__name__)
 _thread: threading.Thread | None = None
@@ -60,14 +61,17 @@ def _run(broker: str, group_id: str) -> None:
         try:
             data = json.loads(raw_msg.value().decode("utf-8"))
             point = {
-                "window_start_utc": data["window_start_utc"],
-                "window_end_utc":   data["window_end_utc"],
-                "positive_pct":     data["positive_pct"],
-                "negative_pct":     data["negative_pct"],
-                "positive_count":   data.get("positive_count", 0),
-                "negative_count":   data.get("negative_count", 0),
-                "total_count":      data["total_count"],
-                "model_version":    data.get("model_version", "unknown"),
+                "window_start_utc":      data["window_start_utc"],
+                "window_end_utc":        data["window_end_utc"],
+                "positive_pct":          data["positive_pct"],
+                "negative_pct":          data["negative_pct"],
+                "positive_count":        data.get("positive_count", 0),
+                "negative_count":        data.get("negative_count", 0),
+                "total_count":           data["total_count"],
+                "model_version":         data.get("model_version", "unknown"),
+                "subreddit":             data.get("subreddit"),
+                "original_body":         data.get("original_body"),
+                "processing_latency_ms": max(0, int((time.time() - data["window_end_utc"]) * 1000)),
             }
             store.upsert(data["keyword"], point)
         except Exception as exc:

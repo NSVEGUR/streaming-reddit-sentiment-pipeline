@@ -92,6 +92,11 @@ function ComparePageContent() {
     total_count: keywords.reduce((s, kw) => s + (series[kw]?.[i]?.total_count ?? 0), 0),
   }));
 
+  const latencyPoints = allDataPoints.filter((p) => p.processing_latency_ms != null);
+  const avgLatencyMs = latencyPoints.length > 0
+    ? Math.round(latencyPoints.reduce((s, p) => s + (p.processing_latency_ms ?? 0), 0) / latencyPoints.length)
+    : null;
+
   const kpiItems = [
     { label: "Total comments", value: totalComments.toLocaleString() },
     ...keywords.slice(0, 2).map((kw) => {
@@ -99,7 +104,11 @@ function ComparePageContent() {
       const avg = pts.length > 0 ? pts.reduce((s, p) => s + p.positive_pct, 0) / pts.length : 0;
       return { label: `${kw} avg pos%`, value: `${avg.toFixed(1)}%` };
     }),
-    { label: "Processing latency", value: "N/A", sublabel: "Pending P5-4" },
+    {
+      label: "Avg pipeline lag",
+      value: avgLatencyMs != null ? `${avgLatencyMs}ms` : "N/A",
+      sublabel: avgLatencyMs != null ? "window-to-consumer" : "no data yet",
+    },
   ];
 
   const availableToAdd = (kwData?.keywords ?? [])

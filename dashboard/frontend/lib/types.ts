@@ -9,6 +9,7 @@ export interface DataPoint {
   model_version: string;
   subreddit?: string | null;
   original_body?: string | null;
+  processing_latency_ms?: number | null;
 }
 
 export interface KeywordSummary {
@@ -59,6 +60,19 @@ export interface ModelVersion {
   f1?: number | null;
   precision?: number | null;
   recall?: number | null;
+  confusion_matrix?: number[][] | null;
+}
+
+export interface DriftKeyword {
+  keyword: string;
+  std_dev: number;
+  mean_pct: number;
+  windows: number;
+}
+
+export interface DriftResponse {
+  drift_score: number;
+  keywords: DriftKeyword[];
 }
 
 export interface SentimentResponse {

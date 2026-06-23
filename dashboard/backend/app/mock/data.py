@@ -85,6 +85,7 @@ MOCK_MODELS: list[dict] = [
         "embedding": "word2vec",
         "notes": "Baseline model",
         "is_latest": False,
+        "confusion_matrix": [[3240, 760], [950, 3050]],
     },
     {
         "version": "v2",
@@ -95,6 +96,7 @@ MOCK_MODELS: list[dict] = [
         "embedding": "word2vec",
         "notes": "Improved tokenisation",
         "is_latest": False,
+        "confusion_matrix": [[3915, 585], [585, 3915]],
     },
     {
         "version": "v3",
@@ -105,6 +107,7 @@ MOCK_MODELS: list[dict] = [
         "embedding": "word2vec-300d",
         "notes": "Best accuracy to date — current production",
         "is_latest": True,
+        "confusion_matrix": [[4095, 405], [360, 4140]],
     },
 ]
 
@@ -155,8 +158,9 @@ def _generate_window(keyword: str, window_index: int) -> dict:
         "negative_count":   negative_count,
         "total_count":      total,
         "model_version":    "mock-v1",
-        "subreddit":        subreddit,
-        "original_body":    original_body,
+        "subreddit":             subreddit,
+        "original_body":         original_body,
+        "processing_latency_ms": 250 + (window_index * 17 + abs(hash(keyword)) % 100) % 600,
     }
 
 

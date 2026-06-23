@@ -15,12 +15,18 @@ import { Progress } from "@/components/ui/progress";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Skeleton } from "@/components/ui/skeleton";
 import { KpiStrip } from "@/components/dashboard/KpiStrip";
-import { PlaceholderSection } from "@/components/dashboard/PlaceholderSection";
 import { VolumeBarChart } from "@/components/dashboard/VolumeBarChart";
-import { useModels } from "@/hooks/use-queries";
+import { useModels, useDrift } from "@/hooks/use-queries";
+
+function driftColor(score: number) {
+  if (score < 3) return "text-emerald-600 dark:text-emerald-400 border-emerald-500/40 bg-emerald-500/10";
+  if (score < 6) return "text-yellow-600 dark:text-yellow-400 border-yellow-500/40 bg-yellow-500/10";
+  return "text-destructive border-destructive/40 bg-destructive/10";
+}
 
 export default function ModelsPage() {
   const { data, isLoading, isError } = useModels();
+  const { data: driftData } = useDrift();
 
   const versions = data?.versions ?? [];
   const latest = versions.find((v) => v.is_latest);
@@ -145,8 +151,90 @@ export default function ModelsPage() {
       </div>
 
       <div className="grid grid-cols-2 gap-4">
-        <PlaceholderSection label="Confusion matrix — pending P4-2 (add confusion_matrix to metadata.json)" />
-        <PlaceholderSection label="Drift index — pending P5 drift metric in Schema C" />
+        {/* Confusion Matrix */}
+        <Card>
+          <CardHeader className="pb-2">
+            <CardTitle className="text-sm">Confusion matrix — {latest?.version ?? "latest"}</CardTitle>
+          </CardHeader>
+          <CardContent>
+            {isLoading ? (
+              <Skeleton className="h-[160px] w-full" />
+            ) : !latest?.confusion_matrix ? (
+              <p className="text-xs text-muted-foreground py-4 text-center">
+                Not yet available — waiting for model training output
+              </p>
+            ) : (() => {
+              const [[tn, fp], [fn, tp]] = latest.confusion_matrix;
+              const total = tn + fp + fn + tp;
+              const cells = [
+                { label: "TN", value: tn, sub: "True Negative",  color: "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300" },
+                { label: "FP", value: fp, sub: "False Positive", color: "bg-yellow-500/15 text-yellow-700 dark:text-yellow-300" },
+                { label: "FN", value: fn, sub: "False Negative", color: "bg-yellow-500/15 text-yellow-700 dark:text-yellow-300" },
+                { label: "TP", value: tp, sub: "True Positive",  color: "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300" },
+              ];
+              return (
+                <div className="space-y-2">
+                  <div className="flex gap-2 text-xs text-muted-foreground mb-1">
+                    <span className="w-1/2 text-center">Predicted Neg</span>
+                    <span className="w-1/2 text-center">Predicted Pos</span>
+                  </div>
+                  <div className="grid grid-cols-2 gap-2">
+                    {cells.map((c) => (
+                      <div key={c.label} className={`rounded-lg p-3 text-center ${c.color}`}>
+                        <div className="text-lg font-bold">{c.value.toLocaleString()}</div>
+                        <div className="text-xs font-medium">{c.label}</div>
+                        <div className="text-xs opacity-75">{c.sub}</div>
+                        <div className="text-xs opacity-60">{((c.value / total) * 100).toFixed(1)}%</div>
+                      </div>
+                    ))}
+                  </div>
+                  <p className="text-xs text-muted-foreground text-center">
+                    Total test samples: {total.toLocaleString()}
+                  </p>
+                </div>
+              );
+            })()}
+          </CardContent>
+        </Card>
+
+        {/* Drift Index */}
+        <Card>
+          <CardHeader className="pb-2">
+            <CardTitle className="text-sm flex items-center gap-2">
+              Drift index
+              {driftData && (
+                <Badge variant="outline" className={`text-xs ${driftColor(driftData.drift_score)}`}>
+                  {driftData.drift_score.toFixed(2)} σ
+                </Badge>
+              )}
+            </CardTitle>
+          </CardHeader>
+          <CardContent>
+            {!driftData ? (
+              <Skeleton className="h-[160px] w-full" />
+            ) : (
+              <div className="space-y-2">
+                <p className="text-xs text-muted-foreground mb-3">
+                  Std deviation of positive_pct over last 7 days. Low = stable predictions.
+                </p>
+                {driftData.keywords.map((k) => (
+                  <div key={k.keyword} className="flex items-center justify-between gap-2 text-xs">
+                    <span className="font-medium w-20 truncate">{k.keyword}</span>
+                    <div className="flex-1 h-1.5 bg-muted rounded-full overflow-hidden">
+                      <div
+                        className="h-full bg-chart-1 rounded-full"
+                        style={{ width: `${Math.min(100, (k.std_dev / 10) * 100)}%` }}
+                      />
+                    </div>
+                    <span className="tabular-nums w-14 text-right text-muted-foreground">
+                      {k.mean_pct}% ±{k.std_dev}
+                    </span>
+                  </div>
+                ))}
+              </div>
+            )}
+          </CardContent>
+        </Card>
       </div>
     </div>
   );
