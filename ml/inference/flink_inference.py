@@ -1,7 +1,5 @@
 import os
 import json
-import pickle
-from collections import defaultdict
 from pyflink.datastream import StreamExecutionEnvironment
 from pyflink.datastream.connectors.kafka import (
     KafkaSource,
@@ -15,6 +13,8 @@ from pyflink.datastream.functions import BroadcastProcessFunction
 from pyflink.table import StreamTableEnvironment
 import time
 import threading
+
+from ml.inference.scoring import load_model, new_window_counts, score_clean_comment
 
 MODEL_REGISTRY = os.getenv("MODEL_REGISTRY_PATH", "/models")
 BROKER = os.getenv("KAFKA_BROKER", "localhost:9094")
@@ -74,43 +74,16 @@ class SentimentInferenceBroadcastFunction(BroadcastProcessFunction):
                 if not active_keywords:
                     return
 
-            vec = _embedder.transform_one(tokens)
-            pred = _clf.predict([vec])[0]
-            body_lower = clean.get("original_body", "").lower()
-
-            ts = clean["created_utc"]
-            window_start = (ts // WINDOW_SECONDS) * WINDOW_SECONDS
-            window_end = window_start + WINDOW_SECONDS
-
-            for keyword in active_keywords:
-                if keyword.lower() in body_lower:
-                    state_key = (keyword, window_start)
-                    if pred == 1:
-                        _window_counts[state_key]["positive"] += 1
-                    else:
-                        _window_counts[state_key]["negative"] += 1
-
-                    positive = _window_counts[state_key]["positive"]
-                    negative = _window_counts[state_key]["negative"]
-                    total = positive + negative
-                    positive_pct = round(positive / total * 100, 1)
-
-                    result = {
-                        "keyword": keyword,
-                        "window_start_utc": window_start,
-                        "window_end_utc": window_end,
-                        "positive_count": positive,
-                        "negative_count": negative,
-                        "total_count": total,
-                        "positive_pct": positive_pct,
-                        "negative_pct": round(100.0 - positive_pct, 1),
-                        "model_version": _model_version,
-                        "subreddit": clean.get("subreddit", None),
-                        "original_body": clean.get("original_body", None),
-                        "created_utc": clean.get("created_utc", None),
-                    }
-                    kafka_key = f"{keyword}|{window_start}"
-                    yield (kafka_key, json.dumps(result, ensure_ascii=False))
+            for kafka_key, result in score_clean_comment(
+                clean,
+                _clf,
+                _embedder,
+                _model_version,
+                active_keywords,
+                WINDOW_SECONDS,
+                _window_counts,
+            ):
+                yield (kafka_key, json.dumps(result, ensure_ascii=False))
 
         except Exception as e:
             print(f"Inference error: {e}")
@@ -133,35 +106,26 @@ class SentimentInferenceBroadcastFunction(BroadcastProcessFunction):
             print(f"Error updating broadcast keywords: {e}")
 
 
-def load_model(registry: str):
-    """Load model and vectorizer from the latest version."""
-    latest = os.path.join(registry, "latest")
-    with open(os.path.join(latest, "model.pkl"), "rb") as f:
-        clf = pickle.load(f)
-    with open(os.path.join(latest, "vectorizer.pkl"), "rb") as f:
-        embedder = pickle.load(f)
-    with open(os.path.join(latest, "metadata.json")) as f:
-        meta = json.load(f)
-    print(f"Loaded model {meta['version']} (accuracy={meta['accuracy']})")
-    return clf, embedder, meta["version"]
-
-
 def reload_model():
     global _clf, _embedder, _model_version
     print("Reloading model")
-    _clf, _embedder, _model_version = load_model(MODEL_REGISTRY)
+    _clf, _embedder, _model_version, _ = load_model(MODEL_REGISTRY)
 
 
 _clf, _embedder, _model_version = None, None, "unknown"
 
 # Prototype state
-_window_counts = defaultdict(lambda: {"positive": 0, "negative": 0})
+_window_counts = new_window_counts()
 
 
 def _ensure_model_loaded():
     global _clf, _embedder, _model_version
     if _clf is None:
-        _clf, _embedder, _model_version = load_model(MODEL_REGISTRY)
+        _clf, _embedder, _model_version, metadata = load_model(MODEL_REGISTRY)
+        print(
+            f"Loaded model {metadata['version']} "
+            f"(accuracy={metadata.get('accuracy', 'unknown')})"
+        )
 
 
 def main():

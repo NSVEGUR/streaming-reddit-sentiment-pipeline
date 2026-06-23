@@ -37,3 +37,11 @@ After running this command, one can enter a text like this:
 ./scripts/benchmark.sh 5000
 ```
 
+4. **Command to smoke test the P4 model handoff**
+
+```sh
+python -m ml.inference.smoke_model_registry \
+  --registry ./models \
+  --sample-file docs/sample_clean_1000.jsonl \
+  --keywords Android,Apple
+```
