@@ -60,6 +60,24 @@ services:
       - flink-jobmanager
     restart: unless-stopped
 
+  ml-inference:
+    build:
+      context: .
+      dockerfile: ml/inference/Dockerfile
+    container_name: ml-inference
+    environment:
+      - KAFKA_BROKER=kafka:9092
+      - MODEL_REGISTRY_PATH=/models
+      - WINDOW_SECONDS=3600
+      - KEYWORDS=Android,Apple
+      - KEYWORD_MODE=STATIC
+    volumes:
+      - ./models:/models
+    depends_on:
+      - kafka
+      - flink-jobmanager
+    restart: unless-stopped
+
   kafka-ui:
     image: provectuslabs/kafka-ui:latest
     container_name: kafka-ui
