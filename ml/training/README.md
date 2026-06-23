@@ -37,6 +37,16 @@ python -m ml.training.train \
   --version v1
 ```
 
+Run live retraining from Kafka clean comments:
+
+```bash
+python -m ml.training.retrain \
+  --broker localhost:9094 \
+  --labeled-path ml/training/data/labeled_cumulative.jsonl \
+  --registry ./models \
+  --retrain-every 10000
+```
+
 Expected registry files:
 
 ```text

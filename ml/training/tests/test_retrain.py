@@ -5,6 +5,7 @@ from ml.training.retrain import (
     append_labeled_rows,
     get_next_version,
     load_existing_ids,
+    run_retraining_loop,
 )
 
 
@@ -58,3 +59,138 @@ def test_append_labeled_rows_writes_jsonl(tmp_path: Path):
     ]
     assert written == 2
     assert saved == rows
+
+
+class FakeAnalyzer:
+    def polarity_scores(self, text: str) -> dict[str, float]:
+        lowered = text.lower()
+        if "love" in lowered:
+            return {"compound": 0.8}
+        if "hate" in lowered:
+            return {"compound": -0.7}
+        return {"compound": 0.0}
+
+
+def clean_comment(comment_id: str, body: str) -> dict:
+    return {
+        "id": comment_id,
+        "created_utc": 1554076800,
+        "subreddit": "technology",
+        "language": "en",
+        "tokens": body.lower().split(),
+        "original_body": body,
+    }
+
+
+def test_run_retraining_loop_appends_labeled_rows(tmp_path: Path):
+    labeled_path = tmp_path / "labeled.jsonl"
+    registry_path = tmp_path / "models"
+    calls = []
+
+    def fake_train(*args, **kwargs):
+        calls.append((args, kwargs))
+        return {"version_dir": str(registry_path / "v1")}
+
+    summary = run_retraining_loop(
+        [
+            clean_comment("a", "I love Android"),
+            clean_comment("b", "The phone exists"),
+            clean_comment("c", "I hate this battery"),
+        ],
+        labeled_path,
+        registry_path,
+        retrain_every=10,
+        analyzer=FakeAnalyzer(),
+        train_func=fake_train,
+    )
+
+    saved = [
+        json.loads(line)
+        for line in labeled_path.read_text(encoding="utf-8").splitlines()
+    ]
+    assert summary["seen"] == 3
+    assert summary["labeled"] == 2
+    assert summary["skipped"] == 1
+    assert summary["retrained"] == 0
+    assert [row["id"] for row in saved] == ["a", "c"]
+    assert calls == []
+
+
+def test_run_retraining_loop_triggers_training(tmp_path: Path):
+    labeled_path = tmp_path / "labeled.jsonl"
+    registry_path = tmp_path / "models"
+    registry_path.mkdir()
+    (registry_path / "v1").mkdir()
+    calls = []
+
+    def fake_train(*args, **kwargs):
+        calls.append((args, kwargs))
+        return {"version_dir": str(registry_path / "v2")}
+
+    summary = run_retraining_loop(
+        [
+            clean_comment("a", "I love Android"),
+            clean_comment("b", "I hate this battery"),
+        ],
+        labeled_path,
+        registry_path,
+        retrain_every=2,
+        analyzer=FakeAnalyzer(),
+        train_func=fake_train,
+    )
+
+    assert summary["retrained"] == 1
+    assert summary["latest_version"] == "v2"
+    assert calls[0][0][:3] == (labeled_path, registry_path, "v2")
+
+
+def test_run_retraining_loop_skips_duplicate_ids(tmp_path: Path):
+    labeled_path = tmp_path / "labeled.jsonl"
+    labeled_path.write_text(
+        json.dumps({"id": "a", "tokens": ["love"], "label": 1}) + "\n",
+        encoding="utf-8",
+    )
+
+    summary = run_retraining_loop(
+        [
+            clean_comment("a", "I love Android"),
+            clean_comment("b", "I love Apple"),
+        ],
+        labeled_path,
+        tmp_path / "models",
+        retrain_every=10,
+        analyzer=FakeAnalyzer(),
+        train_func=lambda *args, **kwargs: {},
+    )
+
+    saved = [
+        json.loads(line)
+        for line in labeled_path.read_text(encoding="utf-8").splitlines()
+    ]
+    assert summary["labeled"] == 1
+    assert summary["skipped"] == 1
+    assert [row["id"] for row in saved] == ["a", "b"]
+
+
+def test_run_retraining_loop_reuses_default_analyzer(tmp_path: Path, monkeypatch):
+    calls = []
+
+    def fake_create_analyzer():
+        calls.append("created")
+        return FakeAnalyzer()
+
+    monkeypatch.setattr("ml.training.retrain.create_vader_analyzer", fake_create_analyzer)
+
+    summary = run_retraining_loop(
+        [
+            clean_comment("a", "I love Android"),
+            clean_comment("b", "I hate this battery"),
+        ],
+        tmp_path / "labeled.jsonl",
+        tmp_path / "models",
+        retrain_every=10,
+        train_func=lambda *args, **kwargs: {},
+    )
+
+    assert calls == ["created"]
+    assert summary["labeled"] == 2
