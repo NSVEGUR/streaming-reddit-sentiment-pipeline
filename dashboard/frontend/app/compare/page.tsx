@@ -1,0 +1,237 @@
+"use client";
+
+import { useState, useCallback } from "react";
+import { useSearchParams, useRouter } from "next/navigation";
+import { X, Plus, Download } from "lucide-react";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { Alert, AlertDescription } from "@/components/ui/alert";
+import { Skeleton } from "@/components/ui/skeleton";
+import { KpiStrip } from "@/components/dashboard/KpiStrip";
+import { SentimentLineChart } from "@/components/dashboard/SentimentLineChart";
+import { StackedAreaChart } from "@/components/dashboard/StackedAreaChart";
+import { VolumeBarChart } from "@/components/dashboard/VolumeBarChart";
+import { PlaceholderSection } from "@/components/dashboard/PlaceholderSection";
+import { useSentimentCompare, useKeywords } from "@/hooks/use-queries";
+import type { DataPoint } from "@/lib/types";
+
+const RANGES = ["1h", "6h", "24h", "7d", "30d"] as const;
+const DEFAULT_KEYWORDS = ["Android", "Apple"];
+
+function exportCsv(series: Record<string, DataPoint[]>, keywords: string[]) {
+  const first = keywords[0];
+  if (!first || !series[first]) return;
+  const rows = series[first].map((p, i) => {
+    const row: Record<string, string | number> = {
+      window_start_utc: p.window_start_utc,
+      window_end_utc: p.window_end_utc,
+    };
+    keywords.forEach((kw) => {
+      const pt = series[kw]?.[i];
+      row[`${kw}_positive_pct`] = pt?.positive_pct ?? "";
+      row[`${kw}_negative_pct`] = pt?.negative_pct ?? "";
+      row[`${kw}_total_count`] = pt?.total_count ?? "";
+    });
+    return row;
+  });
+  const headers = Object.keys(rows[0] ?? {});
+  const csv = [headers.join(","), ...rows.map((r) => headers.map((h) => r[h]).join(","))].join("\n");
+  const url = URL.createObjectURL(new Blob([csv], { type: "text/csv" }));
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = `sentiment-compare-${Date.now()}.csv`;
+  a.click();
+  URL.revokeObjectURL(url);
+}
+
+export default function ComparePage() {
+  const router = useRouter();
+  const searchParams = useSearchParams();
+  const initialKws = searchParams.getAll("kw");
+  const [keywords, setKeywords] = useState<string[]>(
+    initialKws.length > 0 ? initialKws : DEFAULT_KEYWORDS
+  );
+  const [range, setRange] = useState("7d");
+  const [addOpen, setAddOpen] = useState(false);
+
+  const { data: kwData } = useKeywords();
+  const { data, isLoading, isError } = useSentimentCompare(keywords, range);
+
+  const updateUrl = useCallback(
+    (kws: string[]) => {
+      const params = new URLSearchParams();
+      kws.forEach((k) => params.append("kw", k));
+      router.replace(`/compare?${params}`);
+    },
+    [router]
+  );
+
+  function removeKeyword(kw: string) {
+    if (keywords.length <= 1) return;
+    const next = keywords.filter((k) => k !== kw);
+    setKeywords(next);
+    updateUrl(next);
+  }
+
+  function addKeyword(kw: string) {
+    if (keywords.includes(kw) || keywords.length >= 5) return;
+    const next = [...keywords, kw];
+    setKeywords(next);
+    updateUrl(next);
+    setAddOpen(false);
+  }
+
+  const series = data?.series ?? {};
+  const allDataPoints = keywords.flatMap((kw) => series[kw] ?? []);
+  const totalComments = allDataPoints.reduce((s, p) => s + p.total_count, 0);
+  const firstKwData = series[keywords[0]] ?? [];
+  const mergedForVolume: DataPoint[] = firstKwData.map((p, i) => ({
+    ...p,
+    total_count: keywords.reduce((s, kw) => s + (series[kw]?.[i]?.total_count ?? 0), 0),
+  }));
+
+  const kpiItems = [
+    { label: "Total comments", value: totalComments.toLocaleString() },
+    ...keywords.slice(0, 2).map((kw) => {
+      const pts = series[kw] ?? [];
+      const avg = pts.length > 0 ? pts.reduce((s, p) => s + p.positive_pct, 0) / pts.length : 0;
+      return { label: `${kw} avg pos%`, value: `${avg.toFixed(1)}%` };
+    }),
+    { label: "Processing latency", value: "N/A", sublabel: "Pending P5-4" },
+  ];
+
+  const availableToAdd = (kwData?.keywords ?? [])
+    .map((k) => k.keyword)
+    .filter((k) => !keywords.includes(k));
+
+  return (
+    <div className="space-y-6 max-w-7xl">
+      <div className="flex flex-wrap items-center gap-3">
+        <div className="flex flex-wrap gap-2">
+          {keywords.map((kw) => (
+            <Badge key={kw} variant="secondary" className="gap-1 px-3 py-1 text-sm">
+              {kw}
+              <button
+                onClick={() => removeKeyword(kw)}
+                disabled={keywords.length <= 1}
+                className="ml-1 opacity-70 hover:opacity-100 disabled:opacity-30"
+              >
+                <X className="h-3 w-3" />
+              </button>
+            </Badge>
+          ))}
+        </div>
+
+        <Popover open={addOpen} onOpenChange={setAddOpen}>
+          <PopoverTrigger asChild>
+            <Button variant="outline" size="sm" className="h-7 gap-1" disabled={keywords.length >= 5}>
+              <Plus className="h-3.5 w-3.5" /> Add
+            </Button>
+          </PopoverTrigger>
+          <PopoverContent className="w-48 p-2">
+            {availableToAdd.length === 0 ? (
+              <p className="text-xs text-muted-foreground px-2">No more keywords available</p>
+            ) : (
+              availableToAdd.map((kw) => (
+                <button
+                  key={kw}
+                  onClick={() => addKeyword(kw)}
+                  className="w-full text-left text-sm px-2 py-1.5 rounded hover:bg-muted"
+                >
+                  {kw}
+                </button>
+              ))
+            )}
+          </PopoverContent>
+        </Popover>
+
+        <div className="ml-auto flex items-center gap-2">
+          <Tabs value={range} onValueChange={setRange}>
+            <TabsList className="h-7">
+              {RANGES.map((r) => (
+                <TabsTrigger key={r} value={r} className="text-xs px-2">
+                  {r}
+                </TabsTrigger>
+              ))}
+            </TabsList>
+          </Tabs>
+          <Button
+            variant="outline"
+            size="sm"
+            className="h-7 gap-1"
+            onClick={() => data && exportCsv(series, keywords)}
+            disabled={!data}
+          >
+            <Download className="h-3.5 w-3.5" /> CSV
+          </Button>
+        </div>
+      </div>
+
+      {isError && (
+        <Alert variant="destructive">
+          <AlertDescription>Backend unreachable — ensure FastAPI is running.</AlertDescription>
+        </Alert>
+      )}
+
+      {isLoading ? (
+        <div className="grid grid-cols-4 gap-3">
+          {Array.from({ length: 4 }).map((_, i) => <Skeleton key={i} className="h-20" />)}
+        </div>
+      ) : (
+        <KpiStrip items={kpiItems} />
+      )}
+
+      <Card className="bg-card/50">
+        <CardHeader>
+          <CardTitle className="text-base">Positive sentiment over time</CardTitle>
+        </CardHeader>
+        <CardContent>
+          {isLoading ? (
+            <Skeleton className="h-[280px] w-full" />
+          ) : (
+            <SentimentLineChart series={series} height={280} />
+          )}
+        </CardContent>
+      </Card>
+
+      <div className="grid grid-cols-2 gap-4">
+        {keywords.slice(0, 2).map((kw) => (
+          <Card key={kw}>
+            <CardHeader className="pb-2">
+              <CardTitle className="text-sm">{kw} — pos vs neg composition</CardTitle>
+            </CardHeader>
+            <CardContent>
+              {isLoading ? (
+                <Skeleton className="h-[200px] w-full" />
+              ) : (
+                <StackedAreaChart data={series[kw] ?? []} keyword={kw} height={200} />
+              )}
+            </CardContent>
+          </Card>
+        ))}
+      </div>
+
+      <div className="grid grid-cols-3 gap-4">
+        <Card className="col-span-2">
+          <CardHeader className="pb-2">
+            <CardTitle className="text-sm">Comment volume per window</CardTitle>
+          </CardHeader>
+          <CardContent>
+            {isLoading ? (
+              <Skeleton className="h-[200px] w-full" />
+            ) : (
+              <VolumeBarChart data={mergedForVolume} height={200} />
+            )}
+          </CardContent>
+        </Card>
+
+        <PlaceholderSection
+          label="Top subreddits — available after P5-1 integration (subreddit field not in Schema C)"
+        />
+      </div>
+    </div>
+  );
+}

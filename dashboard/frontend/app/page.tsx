@@ -1,65 +1,145 @@
-import Image from "next/image";
+"use client";
 
-export default function Home() {
+import { useEffect } from "react";
+import { useRouter } from "next/navigation";
+import { format } from "date-fns";
+import { TrendingUp, TrendingDown } from "lucide-react";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Alert, AlertDescription } from "@/components/ui/alert";
+import { Skeleton } from "@/components/ui/skeleton";
+import { KpiStrip } from "@/components/dashboard/KpiStrip";
+import { WatchlistTable } from "@/components/dashboard/WatchlistTable";
+import { KeywordManager } from "@/components/dashboard/KeywordManager";
+import { useOverview, useKeywords } from "@/hooks/use-queries";
+
+export default function OverviewPage() {
+  const router = useRouter();
+  const { data: overview, isLoading: overviewLoading, isError: overviewError } = useOverview();
+  const { data: kwData, isLoading: kwLoading, isError: kwError } = useKeywords();
+
+  useEffect(() => {
+    function onKey(e: KeyboardEvent) {
+      if (e.target instanceof HTMLInputElement) return;
+      if (e.key === "c") router.push("/compare");
+      if (e.key === "s") router.push("/stream");
+      if (e.key === "o") router.push("/ops");
+      if (e.key === "m") router.push("/models");
+    }
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [router]);
+
+  const kpiItems = overview
+    ? [
+        { label: "Keywords tracked", value: overview.total_keywords },
+        { label: "Avg positive %", value: `${overview.avg_positive_pct.toFixed(1)}%` },
+        { label: "Comments (24h)", value: overview.total_comments_24h.toLocaleString() },
+        {
+          label: "Active since",
+          value: overview.active_since_utc
+            ? format(new Date(overview.active_since_utc * 1000), "MMM d, yyyy")
+            : "—",
+        },
+      ]
+    : [];
+
   return (
-    <div className="flex flex-col flex-1 items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex flex-1 w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the page.tsx file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
-          </p>
+    <div className="space-y-6 max-w-7xl">
+      <div>
+        <h1 className="text-2xl font-bold">Overview</h1>
+        <p className="text-sm text-muted-foreground mt-0.5">
+          What changed in the last 24 hours
+        </p>
+      </div>
+
+      {(overviewError || kwError) && (
+        <Alert variant="destructive">
+          <AlertDescription>
+            Backend unreachable — ensure FastAPI is running on port 8000.
+          </AlertDescription>
+        </Alert>
+      )}
+
+      {overviewLoading ? (
+        <div className="grid grid-cols-4 gap-3">
+          {Array.from({ length: 4 }).map((_, i) => (
+            <Skeleton key={i} className="h-20" />
+          ))}
         </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-39.5"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={16}
-            />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/8 px-5 transition-colors hover:border-transparent hover:bg-black/4 dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-39.5"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
+      ) : (
+        <KpiStrip items={kpiItems} />
+      )}
+
+      {overview && overview.movers.length > 0 && (
+        <div className="grid grid-cols-2 gap-3">
+          {overview.movers[0] && (
+            <Card className="border-emerald-500/30">
+              <CardHeader className="pb-2 pt-4">
+                <CardTitle className="text-xs uppercase tracking-wide text-muted-foreground">
+                  Top gainer (24h)
+                </CardTitle>
+              </CardHeader>
+              <CardContent>
+                <div className="flex items-center gap-2">
+                  <TrendingUp className="h-5 w-5 text-emerald-500" />
+                  <span className="text-lg font-semibold">{overview.movers[0].keyword}</span>
+                  <span className="text-emerald-500 text-sm font-medium ml-auto">
+                    +{overview.movers[0].delta_24h.toFixed(1)}%
+                  </span>
+                </div>
+              </CardContent>
+            </Card>
+          )}
+          {overview.movers[overview.movers.length - 1] && (
+            <Card className="border-red-500/30">
+              <CardHeader className="pb-2 pt-4">
+                <CardTitle className="text-xs uppercase tracking-wide text-muted-foreground">
+                  Top loser (24h)
+                </CardTitle>
+              </CardHeader>
+              <CardContent>
+                <div className="flex items-center gap-2">
+                  <TrendingDown className="h-5 w-5 text-red-500" />
+                  <span className="text-lg font-semibold">
+                    {overview.movers[overview.movers.length - 1].keyword}
+                  </span>
+                  <span className="text-red-500 text-sm font-medium ml-auto">
+                    {overview.movers[overview.movers.length - 1].delta_24h.toFixed(1)}%
+                  </span>
+                </div>
+              </CardContent>
+            </Card>
+          )}
         </div>
-      </main>
+      )}
+
+      <div className="grid grid-cols-3 gap-6">
+        <Card className="col-span-2">
+          <CardHeader>
+            <CardTitle className="text-base">Watchlist</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <WatchlistTable keywords={kwData?.keywords ?? []} isLoading={kwLoading} />
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader>
+            <CardTitle className="text-base">Keyword Manager</CardTitle>
+          </CardHeader>
+          <CardContent>
+            {kwLoading ? (
+              <div className="space-y-2">
+                {Array.from({ length: 4 }).map((_, i) => (
+                  <Skeleton key={i} className="h-6 w-20" />
+                ))}
+              </div>
+            ) : (
+              <KeywordManager keywords={kwData?.keywords ?? []} />
+            )}
+          </CardContent>
+        </Card>
+      </div>
     </div>
   );
 }

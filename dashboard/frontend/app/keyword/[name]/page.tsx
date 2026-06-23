@@ -1,0 +1,164 @@
+"use client";
+
+import { use } from "react";
+import { format } from "date-fns";
+import { PieChart, Pie, Cell, Tooltip, ResponsiveContainer, Legend } from "recharts";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
+import { Alert, AlertDescription } from "@/components/ui/alert";
+import { Skeleton } from "@/components/ui/skeleton";
+import { KpiStrip } from "@/components/dashboard/KpiStrip";
+import { SentimentLineChart } from "@/components/dashboard/SentimentLineChart";
+import { PlaceholderSection } from "@/components/dashboard/PlaceholderSection";
+import { useSentiment } from "@/hooks/use-queries";
+import type { DataPoint } from "@/lib/types";
+
+function computeStats(data: DataPoint[]) {
+  if (data.length === 0) return null;
+  const totalComments = data.reduce((s, p) => s + p.total_count, 0);
+  const avgPos = data.reduce((s, p) => s + p.positive_pct, 0) / data.length;
+  const latestTs = data[data.length - 1].window_end_utc;
+  const sevenDaysAgo = latestTs - 7 * 86400;
+  const last7d = data.filter((p) => p.window_start_utc >= sevenDaysAgo);
+  const last7dComments = last7d.reduce((s, p) => s + p.total_count, 0);
+
+  const mean = avgPos;
+  const spikeCount = data.filter((p) => Math.abs(p.positive_pct - mean) > 15).length;
+
+  return { totalComments, avgPos, last7dComments, spikeCount };
+}
+
+export default function KeywordDeepDivePage({
+  params,
+}: {
+  params: Promise<{ name: string }>;
+}) {
+  const { name } = use(params);
+  const keyword = decodeURIComponent(name);
+  const { data, isLoading, isError } = useSentiment(keyword);
+
+  const dataPoints = data?.data_points ?? [];
+  const stats = computeStats(dataPoints);
+  const firstPoint = dataPoints[0];
+  const lastPoint = dataPoints[dataPoints.length - 1];
+
+  const kpiItems = stats
+    ? [
+        { label: "Total comments", value: stats.totalComments.toLocaleString() },
+        { label: "Last 7d comments", value: stats.last7dComments.toLocaleString() },
+        { label: "Spike events", value: stats.spikeCount },
+        { label: "Author count", value: "N/A", sublabel: "Aggregate only" },
+        { label: "Language", value: "N/A", sublabel: "Aggregate only" },
+      ]
+    : [];
+
+  const donutData = stats
+    ? [
+        { name: "Positive", value: Math.round(stats.avgPos * 10) / 10 },
+        { name: "Negative", value: Math.round((100 - stats.avgPos) * 10) / 10 },
+      ]
+    : [];
+
+  return (
+    <div className="space-y-6 max-w-7xl">
+      <div className="flex items-start justify-between">
+        <div>
+          <div className="flex items-center gap-3">
+            <h1 className="text-3xl font-bold">{keyword}</h1>
+            {lastPoint && (
+              <Badge variant="outline" className="text-xs">
+                {lastPoint.model_version}
+              </Badge>
+            )}
+          </div>
+          {firstPoint && (
+            <p className="text-sm text-muted-foreground mt-1">
+              Tracking since{" "}
+              {format(new Date(firstPoint.window_start_utc * 1000), "MMM d, yyyy")}
+            </p>
+          )}
+        </div>
+      </div>
+
+      {isError && (
+        <Alert variant="destructive">
+          <AlertDescription>Failed to load data for &quot;{keyword}&quot;.</AlertDescription>
+        </Alert>
+      )}
+
+      {isLoading ? (
+        <div className="grid grid-cols-5 gap-3">
+          {Array.from({ length: 5 }).map((_, i) => <Skeleton key={i} className="h-20" />)}
+        </div>
+      ) : (
+        <KpiStrip items={kpiItems} />
+      )}
+
+      <Card className="bg-card/50">
+        <CardHeader>
+          <CardTitle className="text-base">30-day sentiment timeline</CardTitle>
+        </CardHeader>
+        <CardContent>
+          {isLoading ? (
+            <Skeleton className="h-[280px] w-full" />
+          ) : (
+            <SentimentLineChart
+              series={{ [keyword]: dataPoints }}
+              height={280}
+              showAnnotations={keyword === "Android"}
+            />
+          )}
+        </CardContent>
+      </Card>
+
+      <div className="grid grid-cols-3 gap-4">
+        <Card>
+          <CardHeader className="pb-2">
+            <CardTitle className="text-sm">Sentiment composition</CardTitle>
+          </CardHeader>
+          <CardContent>
+            {isLoading ? (
+              <Skeleton className="h-[200px] w-full" />
+            ) : (
+              <ResponsiveContainer width="100%" height={200}>
+                <PieChart>
+                  <Pie
+                    data={donutData}
+                    cx="50%"
+                    cy="50%"
+                    innerRadius={55}
+                    outerRadius={80}
+                    dataKey="value"
+                  >
+                    <Cell fill="var(--chart-1)" />
+                    <Cell fill="var(--chart-3)" />
+                  </Pie>
+                  <Tooltip
+                    contentStyle={{
+                      backgroundColor: "var(--card)",
+                      border: "1px solid var(--border)",
+                      borderRadius: "6px",
+                      fontSize: 11,
+                    }}
+                    formatter={(v) => [`${v}%`]}
+                  />
+                  <Legend wrapperStyle={{ fontSize: 12 }} />
+                </PieChart>
+              </ResponsiveContainer>
+            )}
+          </CardContent>
+        </Card>
+
+        <PlaceholderSection
+          label="Token co-occurrence cloud — pending P3-1 (requires preprocessing token aggregates)"
+          className="col-span-2"
+        />
+      </div>
+
+      <div className="grid grid-cols-2 gap-4">
+        <PlaceholderSection label="Subreddit sankey — pending P5-1 (subreddit field not in Schema C)" />
+        <PlaceholderSection label="Sample comments — pending P5-2 (per-comment classified topic)" />
+      </div>
+    </div>
+  );
+}
