@@ -86,7 +86,7 @@ function ComparePageContent() {
   }
 
   function addKeyword(kw: string) {
-    if (keywords.includes(kw) || keywords.length >= 5) return;
+    if (keywords.includes(kw) || keywords.length >= 3) return;  // max 3 for performance
     const next = [...keywords, kw];
     setKeywords(next);
     updateUrl(next);
@@ -145,7 +145,7 @@ function ComparePageContent() {
 
         <Popover open={addOpen} onOpenChange={setAddOpen}>
           <PopoverTrigger asChild>
-            <Button variant="outline" size="sm" className="h-7 gap-1" disabled={keywords.length >= 5}>
+            <Button variant="outline" size="sm" className="h-7 gap-1" disabled={keywords.length >= 3}>
               <Plus className="h-3.5 w-3.5" /> Add
             </Button>
           </PopoverTrigger>
@@ -215,17 +215,17 @@ function ComparePageContent() {
         </CardContent>
       </Card>
 
-      <div className="grid grid-cols-2 gap-4">
-        {keywords.slice(0, 2).map((kw) => (
+      <div className={`grid gap-4 ${keywords.length <= 2 ? "grid-cols-2" : keywords.length === 3 ? "grid-cols-3" : "grid-cols-2"}`}>
+        {keywords.map((kw) => (
           <Card key={kw}>
             <CardHeader className="pb-2">
               <CardTitle className="text-sm">{kw} — pos vs neg composition</CardTitle>
             </CardHeader>
             <CardContent>
               {isLoading ? (
-                <Skeleton className="h-[200px] w-full" />
+                <Skeleton className="h-[160px] w-full" />
               ) : (
-                <StackedAreaChart data={series[kw] ?? []} keyword={kw} height={200} />
+                <StackedAreaChart data={series[kw] ?? []} keyword={kw} height={160} />
               )}
             </CardContent>
           </Card>
@@ -251,7 +251,7 @@ function ComparePageContent() {
             <CardTitle className="text-sm">Top subreddits</CardTitle>
           </CardHeader>
           <CardContent>
-            {keywords.slice(0, 2).map((kw) => {
+            {keywords.map((kw) => {
               const counts: Record<string, number> = {};
               (series[kw] ?? []).forEach((p) => {
                 if (p.subreddit) counts[p.subreddit] = (counts[p.subreddit] ?? 0) + p.total_count;
@@ -259,16 +259,16 @@ function ComparePageContent() {
               const top = Object.entries(counts).sort((a, b) => b[1] - a[1]).slice(0, 3);
               if (top.length === 0) return (
                 <p key={kw} className="text-xs text-muted-foreground mb-2">
-                  {kw}: subreddit data flows in production
+                  {kw}: no subreddit data
                 </p>
               );
               return (
-                <div key={kw} className="mb-3">
+                <div key={kw} className="mb-3 last:mb-0">
                   <p className="text-xs font-medium mb-1">{kw}</p>
                   {top.map(([sub, count]) => (
                     <div key={sub} className="flex items-center justify-between text-xs mb-0.5">
-                      <span className="font-mono text-muted-foreground">{sub}</span>
-                      <span>{count.toLocaleString()}</span>
+                      <span className="font-mono text-muted-foreground truncate mr-2">{sub}</span>
+                      <span className="shrink-0">{count.toLocaleString()}</span>
                     </div>
                   ))}
                 </div>

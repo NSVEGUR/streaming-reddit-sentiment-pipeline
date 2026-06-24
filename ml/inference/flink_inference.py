@@ -82,9 +82,9 @@ class SentimentInferenceBroadcastFunction(BroadcastProcessFunction):
             else:
                 state = ctx.get_broadcast_state(KEYWORDS_DESCRIPTOR)
                 active_keywords = [key for key, val in state.items()]
-
+                # Fall back to default keywords until first broadcast is received
                 if not active_keywords:
-                    return
+                    active_keywords = self.fallback_keywords
 
             for kafka_key, result in score_clean_comment(
                 clean,

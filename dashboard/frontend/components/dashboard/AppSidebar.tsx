@@ -48,13 +48,16 @@ export function AppSidebar() {
   return (
     <Sidebar collapsible="icon">
       <SidebarHeader className="border-b">
-        <div className="flex items-center gap-2 px-1 py-1">
+        {/* Expanded — icon + label + trigger */}
+        <div className="flex items-center gap-2 px-1 py-1 group-data-[collapsible=icon]:hidden">
           <TrendingUp className="h-5 w-5 text-primary shrink-0" />
-          <span className="font-semibold text-sm truncate group-data-[collapsible=icon]:hidden">
-            Sentiment
-          </span>
+          <span className="font-semibold text-sm truncate">Sentiment</span>
+          <SidebarTrigger className="ml-auto" />
         </div>
-        <SidebarTrigger className="-ml-1 group-data-[collapsible=icon]:hidden" />
+        {/* Collapsed — trigger only, centered */}
+        <div className="hidden group-data-[collapsible=icon]:flex justify-center py-1">
+          <SidebarTrigger />
+        </div>
       </SidebarHeader>
 
       <SidebarContent>

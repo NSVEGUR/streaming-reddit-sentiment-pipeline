@@ -4,6 +4,8 @@ import app.store as store
 
 router = APIRouter(tags=["keywords"])
 
+FIXED_KEYWORDS = ["Android", "Apple", "Samsung", "Google", "iPhone", "Linux"]
+
 
 @router.get("/keywords")
 def get_keywords():
@@ -17,11 +19,14 @@ def set_keywords(payload: dict = Body(...)):
     if not keywords:
         raise HTTPException(status_code=400, detail="At least one keyword is required")
 
-    store.set_active_keywords(keywords)
+    # Always include fixed keywords — they cannot be removed
+    merged = list(dict.fromkeys(FIXED_KEYWORDS + [k for k in keywords if k not in FIXED_KEYWORDS]))[:10]
+
+    store.set_active_keywords(merged)
 
     published = False
     if not settings.use_mock:
         from app.kafka.producer import publish_keywords
-        published = publish_keywords(keywords)
+        published = publish_keywords(merged)
 
-    return {"keywords": keywords, "published": published}
+    return {"keywords": merged, "published": published}

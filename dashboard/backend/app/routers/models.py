@@ -63,7 +63,7 @@ def get_drift():
 
     import app.store as store
     summaries = []
-    for kw in store.get_active_keywords():
+    for kw in store.get_visible_keywords():
         points = store.get_series(kw, limit=168, time_range="7d")
         if len(points) < 3:
             continue

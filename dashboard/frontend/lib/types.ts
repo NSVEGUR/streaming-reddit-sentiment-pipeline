@@ -19,7 +19,7 @@ export interface KeywordSummary {
   latest_negative_pct: number;
   delta_24h: number;
   total_count_24h: number;
-  last_seen_utc: number;
+  last_seen_utc: number | null;
 }
 
 export interface Mover {

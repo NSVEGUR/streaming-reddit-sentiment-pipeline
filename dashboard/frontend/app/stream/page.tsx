@@ -64,10 +64,10 @@ export default function StreamPage() {
   const points = (data?.data_points ?? []).slice(-20);
   const last5 = points.slice(-5);
 
-  const windowsPerMin =
+  const windowsPerHr =
     last5.length >= 2
       ? ((last5.length - 1) /
-          ((last5[last5.length - 1].window_start_utc - last5[0].window_start_utc) / 60)).toFixed(1)
+          ((last5[last5.length - 1].window_start_utc - last5[0].window_start_utc) / 3600)).toFixed(1)
       : "—";
 
   const totalProcessed = points.reduce((s, p) => s + p.total_count, 0);
@@ -78,7 +78,7 @@ export default function StreamPage() {
     : null;
 
   const kpiItems = [
-    { label: "Windows/min", value: windowsPerMin },
+    { label: "Windows/hr", value: windowsPerHr },
     { label: "Comments in view", value: totalProcessed.toLocaleString() },
     { label: "Active keywords", value: availableKeywords.length },
     {

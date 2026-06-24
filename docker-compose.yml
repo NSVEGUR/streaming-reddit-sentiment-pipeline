@@ -1,5 +1,4 @@
 services:
-
   zookeeper:
     image: wurstmeister/zookeeper:latest
     container_name: zookeeper
@@ -73,7 +72,7 @@ services:
       - KAFKA_BROKER=kafka:9092
       - MODEL_REGISTRY_PATH=/models
       - WINDOW_SECONDS=3600
-      - KEYWORDS=Android,Apple
+      - KEYWORDS=Android,Apple,Samsung,Google,iPhone,Linux
       - KEYWORD_MODE=DYNAMIC
     volumes:
       - ./models:/models

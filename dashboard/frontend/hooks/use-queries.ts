@@ -76,6 +76,31 @@ export function useSetKeywords() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: setKeywords,
+    onMutate: async (newKeywords) => {
+      await queryClient.cancelQueries({ queryKey: ["keywords"] });
+      const previous = queryClient.getQueryData<{ keywords: import("@/lib/types").KeywordSummary[] }>(["keywords"]);
+      // Optimistically add new keywords with zero values so chips appear instantly
+      queryClient.setQueryData<{ keywords: import("@/lib/types").KeywordSummary[] }>(["keywords"], (old) => {
+        const existing = old?.keywords ?? [];
+        const existingNames = new Set(existing.map((k) => k.keyword));
+        const added = newKeywords
+          .filter((kw) => !existingNames.has(kw))
+          .map((kw) => ({
+            keyword: kw,
+            latest_positive_pct: 0,
+            latest_negative_pct: 0,
+            delta_24h: 0,
+            total_count_24h: 0,
+            last_seen_utc: null,
+          }));
+        const kept = existing.filter((k) => newKeywords.includes(k.keyword));
+        return { keywords: [...kept, ...added].sort((a, b) => a.keyword.localeCompare(b.keyword)) };
+      });
+      return { previous };
+    },
+    onError: (_err, _vars, context) => {
+      if (context?.previous) queryClient.setQueryData(["keywords"], context.previous);
+    },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["keywords"] });
       queryClient.invalidateQueries({ queryKey: ["overview"] });

@@ -30,14 +30,29 @@ def _run(broker: str, group_id: str) -> None:
     c = Consumer({
         "bootstrap.servers": broker,
         "group.id": group_id,
-        "auto.offset.reset": "earliest",
+        "enable.auto.commit": False,  # never commit — always replay from beginning on restart
     })
-    c.subscribe(["sentiment.results"])
-    logger.info("Kafka consumer started - broker=%s group=%s", broker, group_id)
 
-    # Try to poll once to ensure Kafka is reachable; if not, fallback to mock data.
+    # Use assign() + OFFSET_BEGINNING to bypass any previously committed offsets.
+    # subscribe() respects committed offsets; assign() with explicit offset does not.
     try:
-        msg = c.poll(timeout=8.0)
+        from confluent_kafka import TopicPartition, OFFSET_BEGINNING
+        meta = c.list_topics("sentiment.results", timeout=5)
+        partitions = [
+            TopicPartition("sentiment.results", pid, OFFSET_BEGINNING)
+            for pid in meta.topics["sentiment.results"].partitions.keys()
+        ]
+        c.assign(partitions)
+        logger.info("Kafka consumer assigned to sentiment.results from OFFSET_BEGINNING (%d partitions)", len(partitions))
+    except Exception as exc:
+        logger.warning("Kafka assign failed (%s) - falling back to mock data", exc)
+        c.close()
+        _fallback_to_mock()
+        return
+
+    # Probe connectivity
+    try:
+        msg = c.poll(timeout=3.0)
     except Exception as exc:
         logger.warning("Kafka first poll failed (%s) - falling back to mock data", exc)
         c.close()
@@ -61,7 +76,12 @@ def _run(broker: str, group_id: str) -> None:
                 "subreddit":             data.get("subreddit"),
                 "original_body":         data.get("original_body"),
                 "language":              data.get("language", "unknown"),
-                "processing_latency_ms": max(0, int((time.time() - data["window_end_utc"]) * 1000)),
+                # Only meaningful for live data — historical replays (>1h old) show None
+                "processing_latency_ms": (
+                    max(0, int((time.time() - data["window_end_utc"]) * 1000))
+                    if time.time() - data["window_end_utc"] < 3600
+                    else None
+                ),
             }
             store.upsert(data["keyword"], point)
         except Exception as exc:

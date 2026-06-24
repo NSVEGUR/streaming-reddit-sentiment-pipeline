@@ -19,8 +19,7 @@ _PRODUCTION_SERVICES: list[tuple[str, str]] = [
     ("dashboard-frontend", "http://dashboard-frontend:3000"),
 ]
 
-# data-provider is one-shot (not persistent); zookeeper has no HTTP endpoint
-_UNPROBED_SERVICES = ["data-provider", "zookeeper"]
+_UNPROBED_SERVICES: list[str] = []  # data-provider and zookeeper excluded from monitoring
 
 
 @router.get("/pipeline/status")

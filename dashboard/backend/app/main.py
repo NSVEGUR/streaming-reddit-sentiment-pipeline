@@ -25,7 +25,15 @@ async def lifespan(app: FastAPI):
             "USE_MOCK=false - starting Kafka consumer (broker=%s)", settings.kafka_broker
         )
         from app.kafka import producer, consumer
+        from app.routers.keywords import FIXED_KEYWORDS
+        import app.store as store
+        # Set fixed keywords immediately so UI shows them before Kafka replay finishes
+        store.set_active_keywords(FIXED_KEYWORDS)
         producer.init(settings.kafka_broker)
+        # Also publish to Kafka so ml-inference re-syncs on restart
+        from app.kafka.producer import publish_keywords
+        publish_keywords(FIXED_KEYWORDS)
+        logger.info("Default keywords set and published: %s", FIXED_KEYWORDS)
         consumer.start(settings.kafka_broker, settings.kafka_consumer_group)
 
     yield

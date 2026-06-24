@@ -4,7 +4,6 @@ import "./globals.css";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { SidebarProvider, SidebarInset } from "@/components/ui/sidebar";
 import { AppSidebar } from "@/components/dashboard/AppSidebar";
-import { PipelineHealthBanner } from "@/components/dashboard/PipelineHealthBanner";
 import { Providers } from "./providers";
 
 const geistSans = Geist({
@@ -38,8 +37,7 @@ export default function RootLayout({
           <TooltipProvider>
             <SidebarProvider>
               <AppSidebar />
-              <SidebarInset>
-                <PipelineHealthBanner />
+              <SidebarInset className="flex-1 min-w-0">
                 <main className="flex-1 p-6">{children}</main>
               </SidebarInset>
             </SidebarProvider>

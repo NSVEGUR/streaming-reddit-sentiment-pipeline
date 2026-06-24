@@ -45,9 +45,15 @@ def get_series(
 def get_all_keywords_summary() -> list[dict]:
     with _lock:
         snapshot = {kw: list(pts) for kw, pts in _data.items() if pts}
+        active = list(_active_keywords)
+
+    # When active keywords are set, only show those — respects removals even if _data still has old entries
+    visible = set(active) if active else set(snapshot.keys())
 
     result = []
     for kw, points in snapshot.items():
+        if kw not in visible:
+            continue
         latest = points[-1]
         now_approx = latest["window_end_utc"]
         cutoff = now_approx - 86_400
@@ -67,6 +73,19 @@ def get_all_keywords_summary() -> list[dict]:
             "total_count_24h": total_24h,
             "last_seen_utc": latest["window_end_utc"],
         })
+
+    # Include active keywords that have no data yet so the UI shows them immediately
+    tracked = {r["keyword"] for r in result}
+    for kw in active:
+        if kw not in tracked:
+            result.append({
+                "keyword": kw,
+                "latest_positive_pct": 0.0,
+                "latest_negative_pct": 0.0,
+                "delta_24h": 0.0,
+                "total_count_24h": 0,
+                "last_seen_utc": None,
+            })
 
     result.sort(key=lambda r: r["keyword"])
     return result
@@ -134,6 +153,16 @@ def set_active_keywords(keywords: list[str]) -> None:
 def get_active_keywords() -> list[str]:
     with _lock:
         return list(_active_keywords)
+
+
+def get_visible_keywords() -> list[str]:
+    """Active keywords if set, otherwise all keywords that have data.
+    Use this instead of get_active_keywords() so drift/alerts work
+    after a backend restart before keywords are re-published."""
+    with _lock:
+        if _active_keywords:
+            return list(_active_keywords)
+        return [kw for kw, pts in _data.items() if pts]
 
 
 def clear() -> None:

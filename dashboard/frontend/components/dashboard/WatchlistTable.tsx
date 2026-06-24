@@ -133,7 +133,7 @@ export function WatchlistTable({ keywords, isLoading }: WatchlistTableProps) {
             </TableCell>
             <TableCell>{kw.total_count_24h.toLocaleString()}</TableCell>
             <TableCell className="text-muted-foreground text-sm">
-              {format(new Date(kw.last_seen_utc * 1000), "MMM d, HH:mm")}
+              {kw.last_seen_utc ? format(new Date(kw.last_seen_utc * 1000), "MMM d, HH:mm") : <span className="italic text-xs">waiting for data…</span>}
             </TableCell>
             <TableCell>
               <ChevronRight className="h-4 w-4 text-muted-foreground opacity-0 group-hover/row:opacity-100 transition-opacity" />
