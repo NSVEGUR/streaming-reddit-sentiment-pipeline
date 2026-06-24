@@ -14,7 +14,7 @@ import {
 } from "@/components/ui/table";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Skeleton } from "@/components/ui/skeleton";
-import { KpiStrip } from "@/components/dashboard/KpiStrip";
+import { KpiStrip } from "@/components/dashboard/kpi-strip";
 import { usePipelineStatus, useKafkaTopics, useFlinkJobs, useAlerts } from "@/hooks/use-queries";
 import type { ServiceStatus } from "@/lib/types";
 

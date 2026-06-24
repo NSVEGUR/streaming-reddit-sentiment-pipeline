@@ -10,10 +10,10 @@ import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Skeleton } from "@/components/ui/skeleton";
-import { KpiStrip } from "@/components/dashboard/KpiStrip";
-import { SentimentLineChart } from "@/components/dashboard/SentimentLineChart";
-import { StackedAreaChart } from "@/components/dashboard/StackedAreaChart";
-import { VolumeBarChart } from "@/components/dashboard/VolumeBarChart";
+import { KpiStrip } from "@/components/dashboard/kpi-strip";
+import { SentimentLineChart } from "@/components/dashboard/sentiment-line-chart";
+import { StackedAreaChart } from "@/components/dashboard/stacked-area-chart";
+import { VolumeBarChart } from "@/components/dashboard/volume-bar-chart";
 import { useSentimentCompare, useKeywords } from "@/hooks/use-queries";
 import type { DataPoint } from "@/lib/types";
 

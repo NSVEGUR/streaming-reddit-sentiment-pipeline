@@ -7,9 +7,9 @@ import { TrendingUp, TrendingDown } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Skeleton } from "@/components/ui/skeleton";
-import { KpiStrip } from "@/components/dashboard/KpiStrip";
-import { WatchlistTable } from "@/components/dashboard/WatchlistTable";
-import { KeywordManager } from "@/components/dashboard/KeywordManager";
+import { KpiStrip } from "@/components/dashboard/kpi-strip";
+import { WatchlistTable } from "@/components/dashboard/watchlist-table";
+import { KeywordManager } from "@/components/dashboard/keyword-manager";
 import { useOverview, useKeywords } from "@/hooks/use-queries";
 
 export default function OverviewPage() {

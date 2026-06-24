@@ -14,8 +14,8 @@ import {
 import { Progress } from "@/components/ui/progress";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Skeleton } from "@/components/ui/skeleton";
-import { KpiStrip } from "@/components/dashboard/KpiStrip";
-import { VolumeBarChart } from "@/components/dashboard/VolumeBarChart";
+import { KpiStrip } from "@/components/dashboard/kpi-strip";
+import { VolumeBarChart } from "@/components/dashboard/volume-bar-chart";
 import { useModels, useDrift } from "@/hooks/use-queries";
 
 function driftColor(score: number) {
@@ -49,7 +49,7 @@ export default function ModelsPage() {
       <div>
         <h1 className="text-2xl font-bold">Model Registry</h1>
         <p className="text-sm text-muted-foreground mt-0.5">
-          P4 model versions, accuracy history, and A/B routing
+          Trained model versions, accuracy history, and performance comparison
         </p>
       </div>
 
@@ -77,7 +77,7 @@ export default function ModelsPage() {
               <Skeleton className="h-40 w-full" />
             ) : versions.length === 0 ? (
               <p className="text-sm text-muted-foreground py-6 text-center">
-                No model versions available. Mount the /models volume or wait for P4 to commit metadata.json.
+                No model versions available. Ensure the model registry volume is mounted and training has completed.
               </p>
             ) : (
               <Table>
@@ -149,6 +149,50 @@ export default function ModelsPage() {
           </CardContent>
         </Card>
       </div>
+
+      {/* Model comparison — only shown when 2+ versions exist */}
+      {versions.length >= 2 && (() => {
+        const prev = versions[versions.length - 2];
+        const curr = versions[versions.length - 1];
+        const accDelta = Math.round((curr.accuracy - prev.accuracy) * 1000) / 10;
+        const sampleDelta = Math.round(curr.training_samples / prev.training_samples * 10) / 10;
+        const prevFn = prev.confusion_matrix?.[1]?.[0] ?? null;
+        const currFn = curr.confusion_matrix?.[1]?.[0] ?? null;
+        const fnDelta = prevFn !== null && currFn !== null ? prevFn - currFn : null;
+        return (
+          <Card className="border-primary/20 bg-primary/5">
+            <CardHeader className="pb-2">
+              <CardTitle className="text-sm flex items-center gap-2">
+                Retraining improvement — {prev.version} → {curr.version}
+                <Badge className="text-xs bg-emerald-500/20 text-emerald-600 dark:text-emerald-400 border-emerald-500/40">
+                  +{accDelta}% accuracy
+                </Badge>
+              </CardTitle>
+            </CardHeader>
+            <CardContent>
+              <div className="grid grid-cols-3 gap-6 text-sm">
+                <div>
+                  <p className="text-xs text-muted-foreground mb-1">Accuracy</p>
+                  <p className="font-medium">{(prev.accuracy * 100).toFixed(1)}% → {(curr.accuracy * 100).toFixed(1)}%</p>
+                  <p className="text-xs text-emerald-600 dark:text-emerald-400">+{accDelta}%</p>
+                </div>
+                <div>
+                  <p className="text-xs text-muted-foreground mb-1">Training samples</p>
+                  <p className="font-medium">{prev.training_samples.toLocaleString()} → {curr.training_samples.toLocaleString()}</p>
+                  <p className="text-xs text-emerald-600 dark:text-emerald-400">{sampleDelta}× more data</p>
+                </div>
+                {fnDelta !== null && (
+                  <div>
+                    <p className="text-xs text-muted-foreground mb-1">False negatives reduced</p>
+                    <p className="font-medium">{prevFn?.toLocaleString()} → {currFn?.toLocaleString()}</p>
+                    <p className="text-xs text-emerald-600 dark:text-emerald-400">{fnDelta > 0 ? `−${fnDelta.toLocaleString()} fewer` : "same"}</p>
+                  </div>
+                )}
+              </div>
+            </CardContent>
+          </Card>
+        );
+      })()}
 
       <div className="grid grid-cols-2 gap-4">
         {/* Confusion Matrix */}

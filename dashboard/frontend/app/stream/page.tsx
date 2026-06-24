@@ -7,7 +7,7 @@ import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Skeleton } from "@/components/ui/skeleton";
-import { KpiStrip } from "@/components/dashboard/KpiStrip";
+import { KpiStrip } from "@/components/dashboard/kpi-strip";
 import { useStreamSentiment, useKeywords } from "@/hooks/use-queries";
 import type { DataPoint } from "@/lib/types";
 
