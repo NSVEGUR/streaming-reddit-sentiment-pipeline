@@ -55,15 +55,27 @@ ALL_SERVICES="zookeeper kafka flink-jobmanager flink-taskmanager preprocessing m
 
 wait_for_kafka() {
     info "Waiting for Kafka topics to be ready..."
-    local retries=20
+    local retries=30
     while [[ $retries -gt 0 ]]; do
         if docker exec kafka kafka-topics.sh --list --bootstrap-server localhost:9092 2>/dev/null | grep -q "sentiment.results"; then
             success "Kafka topics ready."
+            # Extra 3s buffer so topic metadata propagates before backend consumer connects
+            sleep 3
             return 0
         fi
         sleep 3; retries=$((retries - 1))
     done
     warn "Kafka topics may not be ready — continuing anyway."
+}
+
+restart_backend_after_kafka() {
+    # Restart dashboard-backend so its Kafka consumer re-assigns partitions
+    # after Kafka is fully ready (avoids "0 partitions" issue)
+    if docker ps --format "{{.Names}}" 2>/dev/null | grep -q "dashboard-backend"; then
+        info "Restarting dashboard-backend to ensure Kafka consumer picks up all partitions..."
+        docker compose restart dashboard-backend 2>/dev/null
+        success "Backend restarted."
+    fi
 }
 
 start_infra() {
@@ -84,6 +96,7 @@ start_all_docker() {
     cd "$REPO_ROOT"
     docker compose up -d $ALL_SERVICES
     wait_for_kafka
+    restart_backend_after_kafka
     success "All services up → Dashboard: http://localhost:3000 | API: http://localhost:8000"
     echo ""
     echo -e "Run producer from local terminal:"
