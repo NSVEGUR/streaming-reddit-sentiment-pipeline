@@ -178,7 +178,8 @@ Produced by **P5**, consumed by **P6**.
   "model_version": "v1",
   "subreddit": "technology",
   "original_body": "I love my Android phone!",
-  "created_utc": 1554076800
+  "created_utc": 1554076800,
+  "language": "en"
 }
 ```
 
@@ -192,8 +193,10 @@ Produced by **P5**, consumed by **P6**.
 - `total_count` = `positive_count` + `negative_count`.
 - `model_version` is a string matching the model registry version (see Section 7).
 - `keyword` is the exact tracked keyword string supplied by P6.
-- `subreddit`, `original_body`, and `created_utc` are optional context fields
+- `subreddit`, `original_body`, `created_utc`, and `language` are optional context fields
   copied from Schema B when P5 emits a latest-comment aggregate update.
+- `language` is the 2-letter ISO code of the comment (`"en"`, `"de"`, `"unknown"`, etc.)
+  as detected by P3's preprocessing — pass through from Schema B unchanged.
 - Kafka message key: `<keyword>|<window_start_utc>` string, so later aggregate
   updates for the same keyword/window can replace older dashboard values.
 - Serialization: JSON string, UTF-8.
@@ -214,6 +217,7 @@ class SentimentResult:
     subreddit: str | None = None
     original_body: str | None = None
     created_utc: int | None = None
+    language: str | None = None
 
     def to_kafka_bytes(self) -> bytes:
         return json.dumps(self.__dict__, ensure_ascii=False).encode("utf-8")
@@ -441,7 +445,8 @@ OPTIONAL_FIELDS = {
     "results": {
         "subreddit": (str, type(None)),
         "original_body": (str, type(None)),
-        "created_utc": (int, type(None))
+        "created_utc": (int, type(None)),
+        "language": (str, type(None))
     },
     "keywords": {}
 }

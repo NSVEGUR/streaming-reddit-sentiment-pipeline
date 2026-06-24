@@ -20,8 +20,8 @@ dashboard/backend/
 │   ├── routers/
 │   │   ├── sentiment.py # GET /api/sentiment, /api/sentiment/compare, /api/overview
 │   │   ├── keywords.py  # GET/POST /api/keywords
-│   │   ├── pipeline.py  # GET /api/pipeline/status, /api/kafka/topics
-│   │   └── models.py    # GET /api/health, /api/models
+│   │   ├── pipeline.py  # GET /api/pipeline/status, /api/kafka/topics, /api/flink/jobs, /api/alerts
+│   │   └── models.py    # GET /api/health, /api/models, /api/models/drift
 │   ├── kafka/
 │   │   ├── consumer.py  # Daemon thread — reads sentiment.results → store
 │   │   └── producer.py  # Publishes keyword list → sentiment.keyword.requests
@@ -63,14 +63,15 @@ uv sync
 USE_MOCK=true uvicorn app.main:app --reload --port 8000
 ```
 
-The server seeds 30 days of mock data at startup. All endpoints respond immediately.
+The server seeds 30 days of mock data at startup. All endpoints respond immediately with realistic data including subreddit, language, and processing latency fields.
 
 ### Production mode (real Kafka)
 
 Requires Kafka running at `localhost:9094` (use `docker compose up zookeeper kafka -d` from repo root).
 
 ```bash
-USE_MOCK=false KAFKA_BROKER=localhost:9094 uvicorn app.main:app --reload --port 8000
+USE_MOCK=false KAFKA_BROKER=localhost:9094 MODEL_REGISTRY_PATH=../../models \
+  uvicorn app.main:app --reload --port 8000
 ```
 
 The Kafka consumer starts as a daemon thread. If the broker is unreachable within 8 seconds it automatically falls back to mock data.
@@ -95,33 +96,43 @@ python -m app.mock.producer --keywords Android Apple --speed 50
 | `GET` | `/api/overview` | Global KPIs: avg sentiment, total comments, movers |
 | `GET` | `/api/keywords` | All tracked keywords with latest stats |
 | `POST` | `/api/keywords` | Update keyword set; publishes Schema D in production |
-| `GET` | `/api/sentiment?keyword=X` | Time series for one keyword |
-| `GET` | `/api/sentiment/compare?kw=X&kw=Y` | Multi-keyword comparison |
-| `GET` | `/api/pipeline/status` | Health status of all pipeline services |
+| `GET` | `/api/sentiment?keyword=X` | Time series for one keyword (includes subreddit, language, latency) |
+| `GET` | `/api/sentiment/compare?kw=X&kw=Y` | Multi-keyword comparison with optional `range` |
+| `GET` | `/api/pipeline/status` | Health status of all pipeline services (HTTP + Kafka AdminClient probe) |
 | `GET` | `/api/kafka/topics` | Kafka topic metrics (partitions, lag, rate) |
-| `GET` | `/api/models` | Model version list from registry |
+| `GET` | `/api/flink/jobs` | Flink job list (proxies jobmanager:8081 in production) |
+| `GET` | `/api/alerts` | Threshold-based sentiment alerts (warn < 55%, critical < 40%) |
+| `GET` | `/api/models` | Model version list with accuracy, f1, confusion matrix |
+| `GET` | `/api/models/drift` | Drift index — std deviation of positive_pct per keyword over 7d |
 
 Interactive docs available at `http://localhost:8000/docs` when running.
 
+## Schema C Fields Stored
+
+The consumer stores all Schema C optional context fields from P5:
+
+| Field | Type | Description |
+|-------|------|-------------|
+| `subreddit` | `str \| null` | Source subreddit of the triggering comment |
+| `original_body` | `str \| null` | Text of the comment that triggered this window update |
+| `language` | `str \| null` | Language detected by P3 (`"en"`, `"de"`, `"unknown"`, etc.) |
+| `processing_latency_ms` | `int` | Computed at receive time: `now - window_end_utc` in ms |
+
 ## Model Registry
 
-In production mode the backend reads `$MODEL_REGISTRY_PATH/*/metadata.json` (written by P4's training script). Each version directory looks like:
+In production mode the backend reads `$MODEL_REGISTRY_PATH/*/metadata.json` (written by P4's training script). Current trained models:
 
 ```
 models/
-└── v1/
-    ├── metadata.json   # version, accuracy, f1, trained_at_utc, etc.
-    ├── model.pkl
-    └── vectorizer.pkl
+├── v1/   accuracy=0.776  trained on 10K sample  (4.6K labeled)
+├── v2/   accuracy=0.840  trained on 50K sample  (23K labeled)  ← latest
+└── latest → v2
 ```
 
-To test Screen 06 (Model Registry) against real data without Docker:
-
+To retrain a new version from sample data:
 ```bash
-mkdir -p /tmp/models/v1
-echo '{"version":"v1","trained_at_utc":1554076800,"training_samples":8000,"accuracy":0.84,"f1":0.82,"embedding":"tfidf","notes":"Test"}' \
-  > /tmp/models/v1/metadata.json
-MODEL_REGISTRY_PATH=/tmp/models USE_MOCK=false uvicorn app.main:app --reload
+python ml/training/label_data.py --input docs/sample_clean_random_50K.jsonl --output ml/training/data/labeled.jsonl
+PYTHONPATH=. python ml/training/train.py --input ml/training/data/labeled.jsonl --registry ./models --version v3 --notes "..."
 ```
 
 ## Docker
@@ -143,7 +154,7 @@ docker run -p 8000:8000 \
   dashboard-backend
 ```
 
-In the full stack, use `docker compose up dashboard-backend` from the repo root — the service is already wired in `docker-compose.yml`.
+In the full stack, use `docker compose up dashboard-backend` from the repo root.
 
 ## Kafka Topics
 
@@ -164,6 +175,10 @@ Schema C message shape (per `CONTRACTS.md §5`):
   "total_count": 300,
   "positive_pct": 70.7,
   "negative_pct": 29.3,
-  "model_version": "v1"
+  "model_version": "v2",
+  "subreddit": "r/Android",
+  "original_body": "This phone is amazing",
+  "language": "en",
+  "created_utc": 1554076800
 }
 ```

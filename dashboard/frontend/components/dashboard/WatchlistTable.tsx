@@ -12,7 +12,7 @@ import {
 } from "@/components/ui/table";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Badge } from "@/components/ui/badge";
-import { ArrowUpDown, TrendingUp, TrendingDown, Minus } from "lucide-react";
+import { ArrowUpDown, TrendingUp, TrendingDown, Minus, ChevronRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import type { KeywordSummary } from "@/lib/types";
 import { format } from "date-fns";
@@ -89,13 +89,14 @@ export function WatchlistTable({ keywords, isLoading }: WatchlistTableProps) {
             24h Comments <SortButton col="total_count_24h" />
           </TableHead>
           <TableHead>Last seen</TableHead>
+          <TableHead className="w-6" />
         </TableRow>
       </TableHeader>
       <TableBody>
         {sorted.map((kw) => (
           <TableRow
             key={kw.keyword}
-            className="cursor-pointer hover:bg-muted/50"
+            className="cursor-pointer hover:bg-muted/50 group/row"
             onClick={() => router.push(`/keyword/${encodeURIComponent(kw.keyword)}`)}
           >
             <TableCell className="font-medium">{kw.keyword}</TableCell>
@@ -133,6 +134,9 @@ export function WatchlistTable({ keywords, isLoading }: WatchlistTableProps) {
             <TableCell>{kw.total_count_24h.toLocaleString()}</TableCell>
             <TableCell className="text-muted-foreground text-sm">
               {format(new Date(kw.last_seen_utc * 1000), "MMM d, HH:mm")}
+            </TableCell>
+            <TableCell>
+              <ChevronRight className="h-4 w-4 text-muted-foreground opacity-0 group-hover/row:opacity-100 transition-opacity" />
             </TableCell>
           </TableRow>
         ))}

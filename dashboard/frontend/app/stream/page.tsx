@@ -72,11 +72,20 @@ export default function StreamPage() {
 
   const totalProcessed = points.reduce((s, p) => s + p.total_count, 0);
 
+  const latencyPoints = points.filter((p) => p.processing_latency_ms != null);
+  const avgLagMs = latencyPoints.length > 0
+    ? Math.round(latencyPoints.reduce((s, p) => s + (p.processing_latency_ms ?? 0), 0) / latencyPoints.length)
+    : null;
+
   const kpiItems = [
     { label: "Windows/min", value: windowsPerMin },
     { label: "Comments in view", value: totalProcessed.toLocaleString() },
     { label: "Active keywords", value: availableKeywords.length },
-    { label: "Processing lag", value: "N/A", sublabel: "Mock mode" },
+    {
+      label: "Avg pipeline lag",
+      value: avgLagMs != null ? `${avgLagMs}ms` : "N/A",
+      sublabel: avgLagMs != null ? "window-to-consumer" : "no data yet",
+    },
   ];
 
   const sparklineData = points.map((p) => ({ v: p.total_count }));

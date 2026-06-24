@@ -84,6 +84,7 @@ def score_clean_comment(
             "subreddit": clean.get("subreddit", None),
             "original_body": clean.get("original_body", None),
             "created_utc": clean.get("created_utc", None),
+            "language": clean.get("language", "unknown"),
         }
         key = f"{keyword}|{window_start}"
         results.append((key, result))

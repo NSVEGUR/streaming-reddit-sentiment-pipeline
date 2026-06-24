@@ -116,7 +116,10 @@ export default function OverviewPage() {
       <div className="grid grid-cols-3 gap-6">
         <Card className="col-span-2">
           <CardHeader>
-            <CardTitle className="text-base">Watchlist</CardTitle>
+            <div className="flex items-center justify-between">
+              <CardTitle className="text-base">Watchlist</CardTitle>
+              <span className="text-xs text-muted-foreground">Click a row to deep-dive →</span>
+            </div>
           </CardHeader>
           <CardContent>
             <WatchlistTable keywords={kwData?.keywords ?? []} isLoading={kwLoading} />

@@ -27,6 +27,8 @@ KEYWORDS: dict[str, dict] = {
     "Linux":   {"mean": 78.0, "amplitude": 5.0,  "phase": 1.8},
 }
 
+_LANGUAGES = ["en", "en", "en", "en", "en", "en", "en", "de", "fr", "unknown"]
+
 _KEYWORD_SUBREDDITS: dict[str, list[str]] = {
     "Android":  ["r/Android", "r/androidapps", "r/GooglePixel", "r/technology"],
     "Apple":    ["r/apple", "r/iphone", "r/MacOS", "r/technology"],
@@ -160,6 +162,7 @@ def _generate_window(keyword: str, window_index: int) -> dict:
         "model_version":    "mock-v1",
         "subreddit":             subreddit,
         "original_body":         original_body,
+        "language":              _LANGUAGES[(window_index + abs(hash(keyword))) % len(_LANGUAGES)],
         "processing_latency_ms": 250 + (window_index * 17 + abs(hash(keyword)) % 100) % 600,
     }
 

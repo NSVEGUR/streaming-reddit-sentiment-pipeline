@@ -71,6 +71,7 @@ def _run(broker: str, group_id: str) -> None:
                 "model_version":         data.get("model_version", "unknown"),
                 "subreddit":             data.get("subreddit"),
                 "original_body":         data.get("original_body"),
+                "language":              data.get("language", "unknown"),
                 "processing_latency_ms": max(0, int((time.time() - data["window_end_utc"]) * 1000)),
             }
             store.upsert(data["keyword"], point)

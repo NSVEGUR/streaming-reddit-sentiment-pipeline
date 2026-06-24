@@ -1,6 +1,7 @@
 "use client";
 
 import { use } from "react";
+import { useRouter } from "next/navigation";
 import { format } from "date-fns";
 import { PieChart, Pie, Cell, Tooltip, ResponsiveContainer, Legend } from "recharts";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -9,8 +10,7 @@ import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Skeleton } from "@/components/ui/skeleton";
 import { KpiStrip } from "@/components/dashboard/KpiStrip";
 import { SentimentLineChart } from "@/components/dashboard/SentimentLineChart";
-import { PlaceholderSection } from "@/components/dashboard/PlaceholderSection";
-import { useSentiment } from "@/hooks/use-queries";
+import { useSentiment, useKeywords } from "@/hooks/use-queries";
 import type { DataPoint } from "@/lib/types";
 
 function computeStats(data: DataPoint[]) {
@@ -35,20 +35,32 @@ export default function KeywordDeepDivePage({
 }) {
   const { name } = use(params);
   const keyword = decodeURIComponent(name);
+  const router = useRouter();
   const { data, isLoading, isError } = useSentiment(keyword);
+  const { data: kwData } = useKeywords();
+  const allKeywords = (kwData?.keywords ?? []).map((k) => k.keyword);
 
   const dataPoints = data?.data_points ?? [];
   const stats = computeStats(dataPoints);
   const firstPoint = dataPoints[0];
   const lastPoint = dataPoints[dataPoints.length - 1];
 
+  const langCounts: Record<string, number> = {};
+  dataPoints.forEach((p) => {
+    const lang = p.language ?? "unknown";
+    langCounts[lang] = (langCounts[lang] ?? 0) + 1;
+  });
+  const langEntries = Object.entries(langCounts).sort((a, b) => b[1] - a[1]);
+  const dominantLang = langEntries[0]?.[0] ?? "N/A";
+  const langCount = langEntries.length;
+
   const kpiItems = stats
     ? [
         { label: "Total comments", value: stats.totalComments.toLocaleString() },
         { label: "Last 7d comments", value: stats.last7dComments.toLocaleString() },
         { label: "Spike events", value: stats.spikeCount },
-        { label: "Author count", value: "N/A", sublabel: "Aggregate only" },
-        { label: "Language", value: "N/A", sublabel: "Aggregate only" },
+        { label: "Windows tracked", value: dataPoints.length.toLocaleString() },
+        { label: "Language", value: dominantLang === "N/A" ? "N/A" : dominantLang.toUpperCase(), sublabel: langCount > 1 ? `${langCount} detected` : "primary" },
       ]
     : [];
 
@@ -61,7 +73,7 @@ export default function KeywordDeepDivePage({
 
   return (
     <div className="space-y-6 max-w-7xl">
-      <div className="flex items-start justify-between">
+      <div className="flex items-start justify-between gap-4">
         <div>
           <div className="flex items-center gap-3">
             <h1 className="text-3xl font-bold">{keyword}</h1>
@@ -78,6 +90,20 @@ export default function KeywordDeepDivePage({
             </p>
           )}
         </div>
+        {allKeywords.length > 1 && (
+          <div className="flex flex-wrap gap-2 pt-1">
+            {allKeywords.map((kw) => (
+              <Badge
+                key={kw}
+                variant={kw === keyword ? "default" : "outline"}
+                className="cursor-pointer"
+                onClick={() => router.push(`/keyword/${encodeURIComponent(kw)}`)}
+              >
+                {kw}
+              </Badge>
+            ))}
+          </div>
+        )}
       </div>
 
       {isError && (
@@ -149,10 +175,41 @@ export default function KeywordDeepDivePage({
           </CardContent>
         </Card>
 
-        <PlaceholderSection
-          label="Token co-occurrence cloud — pending P3-1 (requires preprocessing token aggregates)"
-          className="col-span-2"
-        />
+        <Card className="col-span-2">
+          <CardHeader className="pb-2">
+            <CardTitle className="text-sm">Language distribution</CardTitle>
+          </CardHeader>
+          <CardContent>
+            {isLoading ? (
+              <Skeleton className="h-[200px] w-full" />
+            ) : langEntries.length === 0 ? (
+              <p className="text-xs text-muted-foreground">No language data available</p>
+            ) : (
+              <div className="space-y-3">
+                <p className="text-xs text-muted-foreground mb-4">
+                  Language breakdown across {dataPoints.length} sentiment windows
+                </p>
+                {langEntries.map(([lang, count]) => {
+                  const pct = Math.round((count / dataPoints.length) * 100);
+                  const label: Record<string, string> = { en: "English", de: "German", fr: "French", es: "Spanish", unknown: "Unknown" };
+                  return (
+                    <div key={lang} className="flex items-center gap-3">
+                      <span className="text-xs font-medium w-20 shrink-0">
+                        {label[lang] ?? lang.toUpperCase()}
+                      </span>
+                      <div className="flex-1 h-2 bg-muted rounded-full overflow-hidden">
+                        <div className="h-full bg-chart-1 rounded-full" style={{ width: `${pct}%` }} />
+                      </div>
+                      <span className="text-xs text-muted-foreground tabular-nums w-16 text-right">
+                        {pct}% ({count})
+                      </span>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+          </CardContent>
+        </Card>
       </div>
 
       <div className="grid grid-cols-2 gap-4">

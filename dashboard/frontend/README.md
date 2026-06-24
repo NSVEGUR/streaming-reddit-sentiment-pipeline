@@ -7,7 +7,7 @@ Next.js 16 frontend for the Reddit Sentiment Analysis Dashboard. Six screens cov
 - **Next.js 16** (App Router, standalone output for Docker)
 - **React 19** + **TypeScript**
 - **TanStack Query v5** — polling data fetching from backend REST API
-- **Recharts 3** — line charts, area charts, bar charts
+- **Recharts 3** — line charts, area charts, bar charts, pie charts
 - **shadcn/ui** + **Tailwind CSS v4** — component library and styling
 - **pnpm 11** + **Node.js 22** — package manager and runtime
 
@@ -15,45 +15,49 @@ Next.js 16 frontend for the Reddit Sentiment Analysis Dashboard. Six screens cov
 
 | Route | Screen | What it shows |
 |-------|--------|---------------|
-| `/` | Overview | KPI strip (avg sentiment, total comments, active keywords), watchlist table, top/bottom movers |
-| `/compare` | Compare | Multi-keyword sentiment line chart with time range selector (1h → 30d) |
-| `/keyword/[kw]` | Deep-dive | Single keyword: sentiment time series, volume bars, stacked positive/negative area |
-| `/stream` | Live Stream | Latest sentiment windows polling in near-real-time |
-| `/ops` | Ops | Pipeline service health banner, Kafka topics table |
-| `/models` | Model Registry | Model version table with accuracy bars, A/B comparison lines |
+| `/` | Overview | KPI strip, watchlist table (click any row to deep-dive), top/bottom movers, keyword manager |
+| `/compare` | Compare | Multi-keyword sentiment chart, time range selector, pos/neg composition, comment volume, top subreddits, avg pipeline lag |
+| `/keyword/[kw]` | Deep-dive | 30-day timeline, sentiment donut, language distribution, sample comments, subreddit pie chart. Switch keyword via pill chips at top. |
+| `/stream` | Live Stream | Recent windows polling every 5s, subreddit badges, comment body previews, recent comments feed, avg pipeline lag |
+| `/ops` | Ops | Pipeline service health (Kafka + Flink + dashboard), Kafka topics table, Flink jobs list, alert rules |
+| `/models` | Model Registry | Version table with accuracy bars, confusion matrix (2×2 grid), drift index per keyword |
 
 ## Project Structure
 
 ```
 dashboard/frontend/
 ├── app/
-│   ├── layout.tsx          # Root layout: sidebar + PipelineHealthBanner
-│   ├── page.tsx            # Screen 01 — Overview
-│   ├── compare/page.tsx    # Screen 02 — Compare
-│   ├── keyword/[kw]/       # Screen 03 — Deep-dive (dynamic route)
-│   ├── stream/page.tsx     # Screen 04 — Live Stream
-│   ├── ops/page.tsx        # Screen 05 — Ops
-│   └── models/page.tsx     # Screen 06 — Model Registry
+│   ├── layout.tsx              # Root layout: sidebar + PipelineHealthBanner
+│   ├── page.tsx                # Screen 01 — Overview
+│   ├── compare/page.tsx        # Screen 02 — Compare
+│   ├── keyword/[name]/page.tsx # Screen 03 — Deep-dive (dynamic route, keyword switcher built-in)
+│   ├── stream/page.tsx         # Screen 04 — Live Stream
+│   ├── ops/page.tsx            # Screen 05 — Ops
+│   └── models/page.tsx         # Screen 06 — Model Registry
 ├── components/
-│   ├── dashboard/          # Feature components (charts, tables, panels)
-│   └── ui/                 # shadcn/ui primitives (button, card, badge, etc.)
-├── hooks/
-│   └── use-queries.ts      # All TanStack Query hooks (one per API endpoint)
+│   ├── dashboard/
+│   │   ├── AppSidebar.tsx      # Sidebar with Deep-dive nav entry
+│   │   ├── PipelineHealthBanner.tsx
+│   │   ├── WatchlistTable.tsx  # Clickable rows with ChevronRight hint
+│   │   ├── KpiStrip.tsx
+│   │   ├── SentimentLineChart.tsx
+│   │   ├── StackedAreaChart.tsx
+│   │   └── VolumeBarChart.tsx
+│   └── ui/                     # shadcn/ui primitives
+├── hooks/use-queries.ts        # All TanStack Query hooks
 ├── lib/
-│   ├── api.ts              # Fetch functions — reads NEXT_PUBLIC_API_URL
-│   └── types.ts            # TypeScript types matching backend response shapes
+│   ├── api.ts                  # Fetch functions
+│   └── types.ts                # TypeScript types matching backend shapes
 ├── Dockerfile
-├── next.config.ts          # output: "standalone" for Docker
-└── .env.production         # Default NEXT_PUBLIC_API_URL for production builds
+├── next.config.ts              # output: "standalone"
+└── pnpm-workspace.yaml         # allowBuilds for native deps (pnpm 11 requirement)
 ```
 
 ## Environment Variables
 
 | Variable | Default | Description |
 |----------|---------|-------------|
-| `NEXT_PUBLIC_API_URL` | `http://localhost:8000` | Backend API base URL. Baked into the JS bundle at **build time**. Must be accessible from the user's browser. |
-
-> This variable is embedded at build time — you cannot change it at runtime without rebuilding. For Docker, pass it as a build arg (see below).
+| `NEXT_PUBLIC_API_URL` | `http://localhost:8000` | Backend API base URL. **Baked into the JS bundle at build time.** Must be accessible from the user's browser — use VM IP for cloud deployment. |
 
 ## Running Locally
 
@@ -62,7 +66,6 @@ dashboard/frontend/
 ```bash
 # Install pnpm (if not already installed)
 npm install -g pnpm
-# or: corepack enable && corepack prepare pnpm@latest --activate
 ```
 
 ### Development server
@@ -73,7 +76,7 @@ pnpm install
 pnpm dev
 ```
 
-Open `http://localhost:3000`. The frontend points to `http://localhost:8000` by default, so start the backend first (see `dashboard/backend/README.md`).
+Open `http://localhost:3000`. Start the backend first (see `dashboard/backend/README.md`).
 
 **Quick start with mock data (no Kafka needed):**
 
@@ -85,7 +88,14 @@ cd dashboard/backend && USE_MOCK=true uvicorn app.main:app --reload --port 8000
 cd dashboard/frontend && pnpm dev
 ```
 
-All 6 screens populate immediately with 30 days of mock data.
+All 6 screens populate with 30 days of mock data including subreddit, language, and latency fields.
+
+### Navigating the dashboard
+
+- **Overview** → click any keyword row to open Deep-dive for that keyword
+- **Deep-dive** → use the keyword pill chips in the top-right to switch between keywords without going back
+- **Compare** → keyword pills at top, time range tabs (1h/6h/24h/7d/30d), CSV export
+- **Sidebar** → "Deep-dive" nav item links directly to the first keyword
 
 ### Against a different backend URL
 
@@ -93,16 +103,12 @@ All 6 screens populate immediately with 30 days of mock data.
 NEXT_PUBLIC_API_URL=http://192.168.1.100:8000 pnpm dev
 ```
 
-Note: `NEXT_PUBLIC_API_URL` in `.env.production` only applies to `pnpm build`, not `pnpm dev`. For dev, pass it inline or via `.env.local`.
-
 ## Building for Production
 
 ```bash
 pnpm build
-pnpm start    # serves the built app locally
+pnpm start
 ```
-
-The build writes a self-contained bundle to `.next/standalone/` (used by the Dockerfile).
 
 ## Docker
 
@@ -110,18 +116,18 @@ The build writes a self-contained bundle to `.next/standalone/` (used by the Doc
 # Build (default: backend at localhost:8000)
 docker build -t dashboard-frontend .
 
-# Build pointing to a specific backend (e.g. VM deployment)
+# Build pointing to a specific backend (required for VM deployment)
 docker build \
-  --build-arg NEXT_PUBLIC_API_URL=http://192.168.1.100:8000 \
+  --build-arg NEXT_PUBLIC_API_URL=http://<VM_IP>:8000 \
   -t dashboard-frontend .
 
 # Run
 docker run -p 3000:3000 dashboard-frontend
 ```
 
-In the full stack, use `docker compose up dashboard-frontend` from the repo root — the service is already wired in `docker-compose.yml` with `NEXT_PUBLIC_API_URL=http://localhost:8000`.
+In the full stack, use `docker compose up dashboard-frontend` from the repo root. For VM deployment, rebuild with the VM IP as shown above.
 
-> For VM deployment: rebuild the image with `--build-arg NEXT_PUBLIC_API_URL=http://<VM_IP>:8000` so the browser fetches from the correct host.
+> `NEXT_PUBLIC_API_URL` is baked at build time — you **must** rebuild the image when the backend IP changes.
 
 ## Data Flow
 
@@ -129,7 +135,7 @@ In the full stack, use `docker compose up dashboard-frontend` from the repo root
 Browser → TanStack Query (polling) → NEXT_PUBLIC_API_URL/api/* → FastAPI backend
 ```
 
-All API calls are client-side (browser fetches). The backend URL must be reachable from the user's machine, not just from inside a container. Polling intervals vary by screen — overview polls every 30s, stream polls every 5s.
+All API calls are client-side (browser fetches). Polling intervals: overview/compare/models 30s, ops/flink 15s, stream 5s, drift 60s.
 
 ## Linting
 

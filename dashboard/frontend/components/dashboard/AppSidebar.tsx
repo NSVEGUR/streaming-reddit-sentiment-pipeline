@@ -13,6 +13,7 @@ import {
   Sun,
   Moon,
   TrendingUp,
+  Search,
 } from "lucide-react";
 import {
   Sidebar,
@@ -32,6 +33,7 @@ import { cn } from "@/lib/utils";
 const NAV_ITEMS = [
   { label: "Overview", icon: Home, href: "/" },
   { label: "Compare", icon: BarChart2, href: "/compare" },
+  { label: "Deep-dive", icon: Search, href: "/keyword/Android" },
   { label: "Stream", icon: Radio, href: "/stream" },
   { label: "Ops", icon: Activity, href: "/ops" },
   { label: "Models", icon: Cpu, href: "/models" },
@@ -61,7 +63,11 @@ export function AppSidebar() {
             <SidebarMenu>
               {NAV_ITEMS.map(({ label, icon: Icon, href }) => {
                 const active =
-                  href === "/" ? pathname === "/" : pathname.startsWith(href);
+                  href === "/"
+                    ? pathname === "/"
+                    : href.startsWith("/keyword/")
+                    ? pathname.startsWith("/keyword/")
+                    : pathname.startsWith(href);
                 return (
                   <SidebarMenuItem key={href}>
                     <SidebarMenuButton asChild isActive={active} tooltip={label}>

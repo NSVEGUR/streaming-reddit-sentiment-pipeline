@@ -9,6 +9,7 @@ export interface DataPoint {
   model_version: string;
   subreddit?: string | null;
   original_body?: string | null;
+  language?: string | null;
   processing_latency_ms?: number | null;
 }
 
