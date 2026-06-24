@@ -1,7 +1,20 @@
-# importing required libraries 
+# importing required libraries
 import json
 import os
+import threading
+from http.server import BaseHTTPRequestHandler, HTTPServer
 from typing import Optional
+
+
+class _HealthHandler(BaseHTTPRequestHandler):
+    def do_GET(self):
+        self.send_response(200)
+        self.send_header("Content-Type", "application/json")
+        self.end_headers()
+        self.wfile.write(b'{"status":"ok"}')
+
+    def log_message(self, *args):
+        pass
 
 # P3 preprocessing logic to convert Schema A dictionaries to Schema B dictionaries
 from cleaner import preprocess_comment
@@ -95,6 +108,12 @@ def main():
     # attaching Kafka sink to cleaned stream 
     # sends every cleaned Schema B message to reddit.comments.clean
     clean_stream.sink_to(sink)
+
+    # start health server before blocking execute call
+    threading.Thread(
+        target=HTTPServer(("0.0.0.0", 8090), _HealthHandler).serve_forever,
+        daemon=True,
+    ).start()
 
     # starting Flink job
     env.execute("reddit-comments-preprocessing")

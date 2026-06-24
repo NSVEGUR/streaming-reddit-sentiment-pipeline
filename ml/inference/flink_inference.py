@@ -13,6 +13,18 @@ from pyflink.datastream.functions import BroadcastProcessFunction
 from pyflink.table import StreamTableEnvironment
 import time
 import threading
+from http.server import BaseHTTPRequestHandler, HTTPServer
+
+
+class _HealthHandler(BaseHTTPRequestHandler):
+    def do_GET(self):
+        self.send_response(200)
+        self.send_header("Content-Type", "application/json")
+        self.end_headers()
+        self.wfile.write(b'{"status":"ok"}')
+
+    def log_message(self, *args):
+        pass
 
 from ml.inference.scoring import load_model, new_window_counts, score_clean_comment
 
@@ -188,6 +200,13 @@ def main():
     print("Submitting sentiment-inference pipeline")
 
     table_result = result_table.execute_insert("kafka_sink")
+
+    # start health server before blocking wait call
+    threading.Thread(
+        target=HTTPServer(("0.0.0.0", 8091), _HealthHandler).serve_forever,
+        daemon=True,
+    ).start()
+
     table_result.wait()
 
 
