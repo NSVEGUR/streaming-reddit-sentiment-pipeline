@@ -68,6 +68,7 @@ export function useModels() {
     queryKey: ["models"],
     queryFn: fetchModels,
     staleTime: 5 * 60_000,
+    refetchInterval: 60_000,
   });
 }
 

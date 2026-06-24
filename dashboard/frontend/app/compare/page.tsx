@@ -21,15 +21,25 @@ const RANGES = ["1h", "6h", "24h", "7d", "30d"] as const;
 const DEFAULT_KEYWORDS = ["Android", "Apple"];
 
 function exportCsv(series: Record<string, DataPoint[]>, keywords: string[]) {
-  const first = keywords[0];
-  if (!first || !series[first]) return;
-  const rows = series[first].map((p, i) => {
+  if (keywords.length === 0) return;
+  // Build a map per keyword keyed by window_start_utc for timestamp-aligned rows
+  const maps: Record<string, Map<number, DataPoint>> = {};
+  const allTimestamps = new Set<number>();
+  keywords.forEach((kw) => {
+    maps[kw] = new Map();
+    (series[kw] ?? []).forEach((p) => {
+      maps[kw].set(p.window_start_utc, p);
+      allTimestamps.add(p.window_start_utc);
+    });
+  });
+  const sortedTs = Array.from(allTimestamps).sort((a, b) => a - b);
+  const rows = sortedTs.map((ts) => {
     const row: Record<string, string | number> = {
-      window_start_utc: p.window_start_utc,
-      window_end_utc: p.window_end_utc,
+      window_start_utc: ts,
+      window_end_utc: ts + 3600,
     };
     keywords.forEach((kw) => {
-      const pt = series[kw]?.[i];
+      const pt = maps[kw].get(ts);
       row[`${kw}_positive_pct`] = pt?.positive_pct ?? "";
       row[`${kw}_negative_pct`] = pt?.negative_pct ?? "";
       row[`${kw}_total_count`] = pt?.total_count ?? "";
