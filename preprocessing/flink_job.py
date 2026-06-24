@@ -15,7 +15,7 @@ GROUP_ID = "group.preprocessing"
 
 # defaults for Docker/Flink. Override KAFKA_BROKER with localhost:9094 when running locally
 DEFAULT_BROKER = "kafka:9092"
-DEFAULT_KAFKA_CONNECTOR_JAR = "file:///jars/flink-sql-connector-kafka-1.17.0.jar"
+DEFAULT_KAFKA_CONNECTOR_JAR = "file:///opt/flink/lib/flink-sql-connector-kafka-1.17.0.jar"
 
 # converting one raw Kafka message from Schema A JSON into Schema B JSON
 # bad messages return None and are filtered out before writing to Kafka
