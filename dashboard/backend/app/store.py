@@ -1,9 +1,3 @@
-"""
-In-memory data store for Schema C sentiment results.
-
-All routers read from here. The Kafka consumer thread writes to here in production;
-mock/data.py writes to here in mock mode. Thread-safe via a single lock.
-"""
 import threading
 from typing import Optional
 
@@ -21,7 +15,6 @@ RANGE_SECONDS: dict[str, int] = {
 
 
 def upsert(keyword: str, point: dict) -> None:
-    """Insert or replace a data point for a keyword (keyed on window_start_utc)."""
     with _lock:
         if keyword not in _data:
             _data[keyword] = []
@@ -39,7 +32,6 @@ def get_series(
     limit: int = 100,
     time_range: Optional[str] = None,
 ) -> list[dict]:
-    """Return filtered, limited time series for one keyword."""
     with _lock:
         data = list(_data.get(keyword, []))
     if not data:
@@ -51,7 +43,6 @@ def get_series(
 
 
 def get_all_keywords_summary() -> list[dict]:
-    """Return each keyword with its latest snapshot and 24h delta. Used by watchlist."""
     with _lock:
         snapshot = {kw: list(pts) for kw, pts in _data.items() if pts}
 
@@ -82,7 +73,6 @@ def get_all_keywords_summary() -> list[dict]:
 
 
 def get_overview() -> dict:
-    """Compute global KPIs and movers. Used by Overview screen."""
     with _lock:
         snapshot = {kw: list(pts) for kw, pts in _data.items() if pts}
 

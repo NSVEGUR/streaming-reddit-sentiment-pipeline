@@ -1,14 +1,3 @@
-"""
-Kafka consumer for Schema C messages from sentiment.results.
-
-PRODUCTION: This module is the only live data path.
-            Started as a daemon thread at app startup when USE_MOCK=false.
-            On any connection failure it falls back to mock data automatically.
-
-To add confluent-kafka:
-    uv add confluent-kafka
-    (also requires librdkafka: brew install librdkafka  OR  apt-get install librdkafka-dev)
-"""
 import json
 import logging
 import threading
@@ -34,7 +23,7 @@ def _run(broker: str, group_id: str) -> None:
     try:
         from confluent_kafka import Consumer, KafkaError
     except ImportError:
-        logger.warning("confluent_kafka not installed — falling back to mock data")
+        logger.warning("confluent_kafka not installed - falling back to mock data")
         _fallback_to_mock()
         return
 
@@ -44,13 +33,13 @@ def _run(broker: str, group_id: str) -> None:
         "auto.offset.reset": "earliest",
     })
     c.subscribe(["sentiment.results"])
-    logger.info("Kafka consumer started — broker=%s group=%s", broker, group_id)
+    logger.info("Kafka consumer started - broker=%s group=%s", broker, group_id)
 
-    # Probe connectivity: first poll with a generous timeout
+    # Try to poll once to ensure Kafka is reachable; if not, fallback to mock data.
     try:
         msg = c.poll(timeout=8.0)
     except Exception as exc:
-        logger.warning("Kafka first poll failed (%s) — falling back to mock data", exc)
+        logger.warning("Kafka first poll failed (%s) - falling back to mock data", exc)
         c.close()
         _fallback_to_mock()
         return
@@ -93,6 +82,6 @@ def _run(broker: str, group_id: str) -> None:
 
 
 def _fallback_to_mock() -> None:
-    logger.info("Kafka unreachable — loading mock data as fallback")
+    logger.info("Kafka unreachable - loading mock data as fallback")
     from app.mock.data import seed_store
     seed_store()

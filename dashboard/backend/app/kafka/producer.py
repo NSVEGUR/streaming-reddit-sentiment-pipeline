@@ -1,12 +1,3 @@
-"""
-Kafka producer for Schema D keyword request messages.
-
-PRODUCTION: Called by POST /api/keywords when USE_MOCK=false.
-            Publishes to sentiment.keyword.requests so P5 starts producing
-            aggregates for the new keyword set.
-
-In mock mode _producer stays None and publish_keywords() is a no-op.
-"""
 import json
 import logging
 import time
@@ -21,18 +12,14 @@ def init(broker: str) -> None:
     try:
         from confluent_kafka import Producer
         _producer = Producer({"bootstrap.servers": broker})
-        logger.info("Kafka producer initialised — broker=%s", broker)
+        logger.info("Kafka producer initialised - broker=%s", broker)
     except ImportError:
-        logger.warning("confluent_kafka not installed — keyword publishes will be no-ops")
+        logger.warning("confluent_kafka not installed - keyword publishes will be no-ops")
     except Exception as exc:
-        logger.warning("Kafka producer init failed (%s) — keyword publishes will be no-ops", exc)
+        logger.warning("Kafka producer init failed (%s) - keyword publishes will be no-ops", exc)
 
 
 def publish_keywords(keywords: list[str]) -> bool:
-    """
-    Publish Schema D to sentiment.keyword.requests.
-    Returns True if published, False if mock / unavailable.
-    """
     if _producer is None:
         return False
     try:
