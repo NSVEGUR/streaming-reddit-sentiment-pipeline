@@ -1,0 +1,5 @@
+\beamer@sectionintoc {1}{Motivation \& Architecture}{3}{0}{1}
+\beamer@sectionintoc {2}{Data Pipeline}{6}{0}{2}
+\beamer@sectionintoc {3}{Machine Learning}{10}{0}{3}
+\beamer@sectionintoc {4}{Dashboard}{13}{0}{4}
+\beamer@sectionintoc {5}{Results \& Deployment}{16}{0}{5}
