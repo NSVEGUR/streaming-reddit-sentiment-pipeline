@@ -61,8 +61,7 @@ def get_all_keywords_summary() -> list[dict]:
         points_24h = [p for p in points if p["window_start_utc"] >= cutoff]
         prev_points = [p for p in points if p["window_end_utc"] <= cutoff]
 
-        prev_pct = prev_points[-1]["positive_pct"] if prev_points else latest["positive_pct"]
-        delta = round(latest["positive_pct"] - prev_pct, 1)
+        delta = round(latest["positive_pct"] - prev_points[-1]["positive_pct"], 1) if prev_points else None
         total_24h = sum(p["total_count"] for p in points_24h)
 
         result.append({
@@ -124,8 +123,7 @@ def get_overview() -> dict:
         if active_since is None or first_ts < active_since:
             active_since = first_ts
 
-        prev_pct = prev_pts[-1]["positive_pct"] if prev_pts else latest["positive_pct"]
-        delta = round(latest["positive_pct"] - prev_pct, 1)
+        delta = round(latest["positive_pct"] - prev_pts[-1]["positive_pct"], 1) if prev_pts else 0.0
         movers.append({
             "keyword": kw,
             "delta_24h": delta,

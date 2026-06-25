@@ -12,8 +12,10 @@ import { useStreamSentiment, useKeywords } from "@/hooks/use-queries";
 import type { DataPoint } from "@/lib/types";
 
 function sentimentColor(pct: number) {
-  if (pct >= 65) return "bg-emerald-500/20 text-emerald-600 dark:text-emerald-400 border-emerald-500/30";
-  if (pct >= 50) return "bg-yellow-500/20 text-yellow-600 dark:text-yellow-400 border-yellow-500/30";
+  if (pct >= 65)
+    return "bg-emerald-500/20 text-emerald-600 dark:text-emerald-400 border-emerald-500/30";
+  if (pct >= 50)
+    return "bg-yellow-500/20 text-yellow-600 dark:text-yellow-400 border-yellow-500/30";
   return "bg-red-500/20 text-red-600 dark:text-red-400 border-red-500/30";
 }
 
@@ -23,7 +25,9 @@ function WindowCard({ point, keyword }: { point: DataPoint; keyword: string }) {
       <div className="flex items-center gap-2">
         <span className="text-xs font-medium">{keyword}</span>
         {point.subreddit && (
-          <span className="text-xs font-mono text-muted-foreground">{point.subreddit}</span>
+          <span className="text-xs font-mono text-muted-foreground">
+            {point.subreddit}
+          </span>
         )}
         <span className="text-xs text-muted-foreground ml-auto">
           {format(new Date(point.window_start_utc * 1000), "MMM d, HH:mm")}
@@ -36,7 +40,9 @@ function WindowCard({ point, keyword }: { point: DataPoint; keyword: string }) {
         />
       </div>
       <div className="flex items-center justify-between gap-2">
-        <span className="text-xs text-muted-foreground">{point.total_count} comments</span>
+        <span className="text-xs text-muted-foreground">
+          {point.total_count} comments
+        </span>
         <Badge
           variant="outline"
           className={`shrink-0 text-xs ${sentimentColor(point.positive_pct)}`}
@@ -46,7 +52,8 @@ function WindowCard({ point, keyword }: { point: DataPoint; keyword: string }) {
       </div>
       {point.original_body && (
         <p className="text-xs text-muted-foreground italic line-clamp-1 border-t pt-1.5">
-          &ldquo;{point.original_body.slice(0, 120)}{point.original_body.length > 120 ? "…" : ""}&rdquo;
+          &ldquo;{point.original_body.slice(0, 120)}
+          {point.original_body.length > 120 ? "…" : ""}&rdquo;
         </p>
       )}
     </div>
@@ -66,25 +73,27 @@ export default function StreamPage() {
 
   const windowsPerHr =
     last5.length >= 2
-      ? ((last5.length - 1) /
-          ((last5[last5.length - 1].window_start_utc - last5[0].window_start_utc) / 3600)).toFixed(1)
-      : "—";
+      ? (
+          (last5.length - 1) /
+          ((last5[last5.length - 1].window_start_utc -
+            last5[0].window_start_utc) /
+            3600)
+        ).toFixed(1)
+      : "-";
 
   const totalProcessed = points.reduce((s, p) => s + p.total_count, 0);
 
-  const latencyPoints = points.filter((p) => p.processing_latency_ms != null);
-  const avgLagMs = latencyPoints.length > 0
-    ? Math.round(latencyPoints.reduce((s, p) => s + (p.processing_latency_ms ?? 0), 0) / latencyPoints.length)
-    : null;
+  const avgCommentsPerWindow =
+    points.length > 0 ? Math.round(totalProcessed / points.length) : null;
 
   const kpiItems = [
     { label: "Windows/hr", value: windowsPerHr },
     { label: "Comments in view", value: totalProcessed.toLocaleString() },
     { label: "Active keywords", value: availableKeywords.length },
     {
-      label: "Avg pipeline lag",
-      value: avgLagMs != null ? `${avgLagMs}ms` : "N/A",
-      sublabel: avgLagMs != null ? "window-to-consumer" : "no data yet",
+      label: "Comments/window",
+      value: avgCommentsPerWindow?.toLocaleString() ?? "-",
+      sublabel: "avg per 1-hr window",
     },
   ];
 
@@ -107,7 +116,9 @@ export default function StreamPage() {
 
       {isLoading ? (
         <div className="grid grid-cols-4 gap-3">
-          {Array.from({ length: 4 }).map((_, i) => <Skeleton key={i} className="h-20" />)}
+          {Array.from({ length: 4 }).map((_, i) => (
+            <Skeleton key={i} className="h-20" />
+          ))}
         </div>
       ) : (
         <KpiStrip items={kpiItems} />
@@ -115,7 +126,9 @@ export default function StreamPage() {
 
       {/* Filter chips */}
       <div className="flex flex-wrap gap-2">
-        <span className="text-xs text-muted-foreground self-center">Keyword:</span>
+        <span className="text-xs text-muted-foreground self-center">
+          Keyword:
+        </span>
         {availableKeywords.map((kw) => (
           <Badge
             key={kw}
@@ -130,15 +143,21 @@ export default function StreamPage() {
 
       <div className="grid grid-cols-3 gap-4">
         <div className="col-span-2 space-y-2">
-          <h2 className="text-sm font-medium">Recent windows — {keyword}</h2>
+          <h2 className="text-sm font-medium">Recent windows - {keyword}</h2>
           {isLoading ? (
             <div className="space-y-2">
-              {Array.from({ length: 8 }).map((_, i) => <Skeleton key={i} className="h-16" />)}
+              {Array.from({ length: 8 }).map((_, i) => (
+                <Skeleton key={i} className="h-16" />
+              ))}
             </div>
           ) : (
             <div className="space-y-2 max-h-[520px] overflow-y-auto">
               {[...points].reverse().map((p) => (
-                <WindowCard key={p.window_start_utc} point={p} keyword={keyword} />
+                <WindowCard
+                  key={p.window_start_utc}
+                  point={p}
+                  keyword={keyword}
+                />
               ))}
               {points.length === 0 && (
                 <p className="text-sm text-muted-foreground py-8 text-center">
@@ -183,18 +202,29 @@ export default function StreamPage() {
               <CardTitle className="text-sm">Recent comments</CardTitle>
             </CardHeader>
             <CardContent className="space-y-2 max-h-[220px] overflow-y-auto">
-              {[...points].reverse().filter((p) => p.original_body).slice(0, 6).length === 0 ? (
-                <p className="text-xs text-muted-foreground">Comment bodies flow in production</p>
+              {[...points]
+                .reverse()
+                .filter((p) => p.original_body)
+                .slice(0, 6).length === 0 ? (
+                <p className="text-xs text-muted-foreground">
+                  Comment bodies flow in production
+                </p>
               ) : (
-                [...points].reverse().filter((p) => p.original_body).slice(0, 6).map((p, i) => (
-                  <div key={i} className="border-l-2 border-muted pl-2">
-                    <p className="text-xs text-muted-foreground mb-0.5">
-                      {p.subreddit && <span className="font-mono mr-1">{p.subreddit}</span>}
-                      {format(new Date(p.window_start_utc * 1000), "HH:mm")}
-                    </p>
-                    <p className="text-xs line-clamp-2">{p.original_body}</p>
-                  </div>
-                ))
+                [...points]
+                  .reverse()
+                  .filter((p) => p.original_body)
+                  .slice(0, 6)
+                  .map((p, i) => (
+                    <div key={i} className="border-l-2 border-muted pl-2">
+                      <p className="text-xs text-muted-foreground mb-0.5">
+                        {p.subreddit && (
+                          <span className="font-mono mr-1">{p.subreddit}</span>
+                        )}
+                        {format(new Date(p.window_start_utc * 1000), "HH:mm")}
+                      </p>
+                      <p className="text-xs line-clamp-2">{p.original_body}</p>
+                    </div>
+                  ))
               )}
             </CardContent>
           </Card>

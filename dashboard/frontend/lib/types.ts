@@ -17,7 +17,7 @@ export interface KeywordSummary {
   keyword: string;
   latest_positive_pct: number;
   latest_negative_pct: number;
-  delta_24h: number;
+  delta_24h: number | null;
   total_count_24h: number;
   last_seen_utc: number | null;
 }

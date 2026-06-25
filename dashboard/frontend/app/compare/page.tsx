@@ -7,7 +7,11 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "@/components/ui/popover";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Skeleton } from "@/components/ui/skeleton";
 import { KpiStrip } from "@/components/dashboard/kpi-strip";
@@ -47,7 +51,10 @@ function exportCsv(series: Record<string, DataPoint[]>, keywords: string[]) {
     return row;
   });
   const headers = Object.keys(rows[0] ?? {});
-  const csv = [headers.join(","), ...rows.map((r) => headers.map((h) => r[h]).join(","))].join("\n");
+  const csv = [
+    headers.join(","),
+    ...rows.map((r) => headers.map((h) => r[h]).join(",")),
+  ].join("\n");
   const url = URL.createObjectURL(new Blob([csv], { type: "text/csv" }));
   const a = document.createElement("a");
   a.href = url;
@@ -61,7 +68,7 @@ function ComparePageContent() {
   const searchParams = useSearchParams();
   const initialKws = searchParams.getAll("kw");
   const [keywords, setKeywords] = useState<string[]>(
-    initialKws.length > 0 ? initialKws : DEFAULT_KEYWORDS
+    initialKws.length > 0 ? initialKws : DEFAULT_KEYWORDS,
   );
   const [range, setRange] = useState("7d");
   const [addOpen, setAddOpen] = useState(false);
@@ -75,7 +82,7 @@ function ComparePageContent() {
       kws.forEach((k) => params.append("kw", k));
       router.replace(`/compare?${params}`);
     },
-    [router]
+    [router],
   );
 
   function removeKeyword(kw: string) {
@@ -86,7 +93,7 @@ function ComparePageContent() {
   }
 
   function addKeyword(kw: string) {
-    if (keywords.includes(kw) || keywords.length >= 3) return;  // max 3 for performance
+    if (keywords.includes(kw) || keywords.length >= 3) return; // max 3 for performance
     const next = [...keywords, kw];
     setKeywords(next);
     updateUrl(next);
@@ -99,25 +106,31 @@ function ComparePageContent() {
   const firstKwData = series[keywords[0]] ?? [];
   const mergedForVolume: DataPoint[] = firstKwData.map((p, i) => ({
     ...p,
-    total_count: keywords.reduce((s, kw) => s + (series[kw]?.[i]?.total_count ?? 0), 0),
+    total_count: keywords.reduce(
+      (s, kw) => s + (series[kw]?.[i]?.total_count ?? 0),
+      0,
+    ),
   }));
 
-  const latencyPoints = allDataPoints.filter((p) => p.processing_latency_ms != null);
-  const avgLatencyMs = latencyPoints.length > 0
-    ? Math.round(latencyPoints.reduce((s, p) => s + (p.processing_latency_ms ?? 0), 0) / latencyPoints.length)
-    : null;
+  const avgCommentsPerWindow =
+    allDataPoints.length > 0
+      ? Math.round(totalComments / allDataPoints.length)
+      : null;
 
   const kpiItems = [
     { label: "Total comments", value: totalComments.toLocaleString() },
     ...keywords.slice(0, 2).map((kw) => {
       const pts = series[kw] ?? [];
-      const avg = pts.length > 0 ? pts.reduce((s, p) => s + p.positive_pct, 0) / pts.length : 0;
+      const avg =
+        pts.length > 0
+          ? pts.reduce((s, p) => s + p.positive_pct, 0) / pts.length
+          : 0;
       return { label: `${kw} avg pos%`, value: `${avg.toFixed(1)}%` };
     }),
     {
-      label: "Avg pipeline lag",
-      value: avgLatencyMs != null ? `${avgLatencyMs}ms` : "N/A",
-      sublabel: avgLatencyMs != null ? "window-to-consumer" : "no data yet",
+      label: "Comments/window",
+      value: avgCommentsPerWindow?.toLocaleString() ?? "-",
+      sublabel: "avg per 1-hr window",
     },
   ];
 
@@ -130,7 +143,11 @@ function ComparePageContent() {
       <div className="flex flex-wrap items-center gap-3">
         <div className="flex flex-wrap gap-2">
           {keywords.map((kw) => (
-            <Badge key={kw} variant="secondary" className="gap-1 px-3 py-1 text-sm">
+            <Badge
+              key={kw}
+              variant="secondary"
+              className="gap-1 px-3 py-1 text-sm"
+            >
               {kw}
               <button
                 onClick={() => removeKeyword(kw)}
@@ -145,13 +162,20 @@ function ComparePageContent() {
 
         <Popover open={addOpen} onOpenChange={setAddOpen}>
           <PopoverTrigger asChild>
-            <Button variant="outline" size="sm" className="h-7 gap-1" disabled={keywords.length >= 3}>
+            <Button
+              variant="outline"
+              size="sm"
+              className="h-7 gap-1"
+              disabled={keywords.length >= 3}
+            >
               <Plus className="h-3.5 w-3.5" /> Add
             </Button>
           </PopoverTrigger>
           <PopoverContent className="w-48 p-2">
             {availableToAdd.length === 0 ? (
-              <p className="text-xs text-muted-foreground px-2">No more keywords available</p>
+              <p className="text-xs text-muted-foreground px-2">
+                No more keywords available
+              </p>
             ) : (
               availableToAdd.map((kw) => (
                 <button
@@ -190,13 +214,17 @@ function ComparePageContent() {
 
       {isError && (
         <Alert variant="destructive">
-          <AlertDescription>Backend unreachable — ensure FastAPI is running.</AlertDescription>
+          <AlertDescription>
+            Backend unreachable - ensure FastAPI is running.
+          </AlertDescription>
         </Alert>
       )}
 
       {isLoading ? (
         <div className="grid grid-cols-4 gap-3">
-          {Array.from({ length: 4 }).map((_, i) => <Skeleton key={i} className="h-20" />)}
+          {Array.from({ length: 4 }).map((_, i) => (
+            <Skeleton key={i} className="h-20" />
+          ))}
         </div>
       ) : (
         <KpiStrip items={kpiItems} />
@@ -204,7 +232,9 @@ function ComparePageContent() {
 
       <Card className="bg-card/50">
         <CardHeader>
-          <CardTitle className="text-base">Positive sentiment over time</CardTitle>
+          <CardTitle className="text-base">
+            Positive sentiment over time
+          </CardTitle>
         </CardHeader>
         <CardContent>
           {isLoading ? (
@@ -215,17 +245,25 @@ function ComparePageContent() {
         </CardContent>
       </Card>
 
-      <div className={`grid gap-4 ${keywords.length <= 2 ? "grid-cols-2" : keywords.length === 3 ? "grid-cols-3" : "grid-cols-2"}`}>
+      <div
+        className={`grid gap-4 ${keywords.length <= 2 ? "grid-cols-2" : keywords.length === 3 ? "grid-cols-3" : "grid-cols-2"}`}
+      >
         {keywords.map((kw) => (
           <Card key={kw}>
             <CardHeader className="pb-2">
-              <CardTitle className="text-sm">{kw} — pos vs neg composition</CardTitle>
+              <CardTitle className="text-sm">
+                {kw} - pos vs neg composition
+              </CardTitle>
             </CardHeader>
             <CardContent>
               {isLoading ? (
                 <Skeleton className="h-[160px] w-full" />
               ) : (
-                <StackedAreaChart data={series[kw] ?? []} keyword={kw} height={160} />
+                <StackedAreaChart
+                  data={series[kw] ?? []}
+                  keyword={kw}
+                  height={160}
+                />
               )}
             </CardContent>
           </Card>
@@ -254,20 +292,30 @@ function ComparePageContent() {
             {keywords.map((kw) => {
               const counts: Record<string, number> = {};
               (series[kw] ?? []).forEach((p) => {
-                if (p.subreddit) counts[p.subreddit] = (counts[p.subreddit] ?? 0) + p.total_count;
+                if (p.subreddit)
+                  counts[p.subreddit] =
+                    (counts[p.subreddit] ?? 0) + p.total_count;
               });
-              const top = Object.entries(counts).sort((a, b) => b[1] - a[1]).slice(0, 3);
-              if (top.length === 0) return (
-                <p key={kw} className="text-xs text-muted-foreground mb-2">
-                  {kw}: no subreddit data
-                </p>
-              );
+              const top = Object.entries(counts)
+                .sort((a, b) => b[1] - a[1])
+                .slice(0, 3);
+              if (top.length === 0)
+                return (
+                  <p key={kw} className="text-xs text-muted-foreground mb-2">
+                    {kw}: no subreddit data
+                  </p>
+                );
               return (
                 <div key={kw} className="mb-3 last:mb-0">
                   <p className="text-xs font-medium mb-1">{kw}</p>
                   {top.map(([sub, count]) => (
-                    <div key={sub} className="flex items-center justify-between text-xs mb-0.5">
-                      <span className="font-mono text-muted-foreground truncate mr-2">{sub}</span>
+                    <div
+                      key={sub}
+                      className="flex items-center justify-between text-xs mb-0.5"
+                    >
+                      <span className="font-mono text-muted-foreground truncate mr-2">
+                        {sub}
+                      </span>
                       <span className="shrink-0">{count.toLocaleString()}</span>
                     </div>
                   ))}

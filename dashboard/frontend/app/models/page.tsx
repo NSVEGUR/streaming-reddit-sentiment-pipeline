@@ -19,8 +19,10 @@ import { VolumeBarChart } from "@/components/dashboard/volume-bar-chart";
 import { useModels, useDrift } from "@/hooks/use-queries";
 
 function driftColor(score: number) {
-  if (score < 3) return "text-emerald-600 dark:text-emerald-400 border-emerald-500/40 bg-emerald-500/10";
-  if (score < 6) return "text-yellow-600 dark:text-yellow-400 border-yellow-500/40 bg-yellow-500/10";
+  if (score < 3)
+    return "text-emerald-600 dark:text-emerald-400 border-emerald-500/40 bg-emerald-500/10";
+  if (score < 6)
+    return "text-yellow-600 dark:text-yellow-400 border-yellow-500/40 bg-yellow-500/10";
   return "text-destructive border-destructive/40 bg-destructive/10";
 }
 
@@ -33,9 +35,12 @@ export default function ModelsPage() {
 
   const kpiItems = [
     { label: "Versions", value: versions.length },
-    { label: "Production model", value: latest?.version ?? "—" },
-    { label: "Prod accuracy", value: latest ? `${(latest.accuracy * 100).toFixed(1)}%` : "—" },
-    { label: "Embedding", value: latest?.embedding ?? "—" },
+    { label: "Production model", value: latest?.version ?? "-" },
+    {
+      label: "Prod accuracy",
+      value: latest ? `${(latest.accuracy * 100).toFixed(1)}%` : "-",
+    },
+    { label: "Embedding", value: latest?.embedding ?? "-" },
     { label: "Retrain schedule", value: "Weekly" },
   ];
 
@@ -61,7 +66,9 @@ export default function ModelsPage() {
 
       {isLoading ? (
         <div className="grid grid-cols-5 gap-3">
-          {Array.from({ length: 5 }).map((_, i) => <Skeleton key={i} className="h-20" />)}
+          {Array.from({ length: 5 }).map((_, i) => (
+            <Skeleton key={i} className="h-20" />
+          ))}
         </div>
       ) : (
         <KpiStrip items={kpiItems} />
@@ -77,7 +84,8 @@ export default function ModelsPage() {
               <Skeleton className="h-40 w-full" />
             ) : versions.length === 0 ? (
               <p className="text-sm text-muted-foreground py-6 text-center">
-                No model versions available. Ensure the model registry volume is mounted and training has completed.
+                No model versions available. Ensure the model registry volume is
+                mounted and training has completed.
               </p>
             ) : (
               <Table>
@@ -105,19 +113,29 @@ export default function ModelsPage() {
                         </div>
                       </TableCell>
                       <TableCell className="text-sm text-muted-foreground">
-                        {format(new Date(v.trained_at_utc * 1000), "MMM d, yyyy")}
+                        {format(
+                          new Date(v.trained_at_utc * 1000),
+                          "MMM d, yyyy",
+                        )}
                       </TableCell>
-                      <TableCell>{v.training_samples.toLocaleString()}</TableCell>
+                      <TableCell>
+                        {v.training_samples.toLocaleString()}
+                      </TableCell>
                       <TableCell>
                         <div className="flex items-center gap-2">
-                          <Progress value={v.accuracy * 100} className="w-16 h-1.5" />
+                          <Progress
+                            value={v.accuracy * 100}
+                            className="w-16 h-1.5"
+                          />
                           <span className="text-sm tabular-nums">
                             {(v.accuracy * 100).toFixed(1)}%
                           </span>
                         </div>
                       </TableCell>
                       <TableCell className="text-sm">{v.embedding}</TableCell>
-                      <TableCell className="text-sm text-muted-foreground">{v.notes}</TableCell>
+                      <TableCell className="text-sm text-muted-foreground">
+                        {v.notes}
+                      </TableCell>
                     </TableRow>
                   ))}
                 </TableBody>
@@ -150,94 +168,156 @@ export default function ModelsPage() {
         </Card>
       </div>
 
-      {/* Model comparison — only shown when 2+ versions exist */}
-      {versions.length >= 2 && (() => {
-        const prev = versions[versions.length - 2];
-        const curr = versions[versions.length - 1];
-        const accDelta = Math.round((curr.accuracy - prev.accuracy) * 1000) / 10;
-        const sampleDelta = Math.round(curr.training_samples / prev.training_samples * 10) / 10;
-        const prevFn = prev.confusion_matrix?.[1]?.[0] ?? null;
-        const currFn = curr.confusion_matrix?.[1]?.[0] ?? null;
-        const fnDelta = prevFn !== null && currFn !== null ? prevFn - currFn : null;
-        return (
-          <Card className="border-primary/20 bg-primary/5">
-            <CardHeader className="pb-2">
-              <CardTitle className="text-sm flex items-center gap-2">
-                Retraining improvement — {prev.version} → {curr.version}
-                <Badge className="text-xs bg-emerald-500/20 text-emerald-600 dark:text-emerald-400 border-emerald-500/40">
-                  +{accDelta}% accuracy
-                </Badge>
-              </CardTitle>
-            </CardHeader>
-            <CardContent>
-              <div className="grid grid-cols-3 gap-6 text-sm">
-                <div>
-                  <p className="text-xs text-muted-foreground mb-1">Accuracy</p>
-                  <p className="font-medium">{(prev.accuracy * 100).toFixed(1)}% → {(curr.accuracy * 100).toFixed(1)}%</p>
-                  <p className="text-xs text-emerald-600 dark:text-emerald-400">+{accDelta}%</p>
-                </div>
-                <div>
-                  <p className="text-xs text-muted-foreground mb-1">Training samples</p>
-                  <p className="font-medium">{prev.training_samples.toLocaleString()} → {curr.training_samples.toLocaleString()}</p>
-                  <p className="text-xs text-emerald-600 dark:text-emerald-400">{sampleDelta}× more data</p>
-                </div>
-                {fnDelta !== null && (
+      {/* Model comparison - only shown when 2+ versions exist */}
+      {versions.length >= 2 &&
+        (() => {
+          const prev = versions[versions.length - 2];
+          const curr = versions[versions.length - 1];
+          const accDelta =
+            Math.round((curr.accuracy - prev.accuracy) * 1000) / 10;
+          const sampleDelta =
+            Math.round((curr.training_samples / prev.training_samples) * 10) /
+            10;
+          const prevFn = prev.confusion_matrix?.[1]?.[0] ?? null;
+          const currFn = curr.confusion_matrix?.[1]?.[0] ?? null;
+          const fnDelta =
+            prevFn !== null && currFn !== null ? prevFn - currFn : null;
+          return (
+            <Card className="border-primary/20 bg-primary/5">
+              <CardHeader className="pb-2">
+                <CardTitle className="text-sm flex items-center gap-2">
+                  Retraining improvement - {prev.version} → {curr.version}
+                  <Badge className="text-xs bg-emerald-500/20 text-emerald-600 dark:text-emerald-400 border-emerald-500/40">
+                    +{accDelta}% accuracy
+                  </Badge>
+                </CardTitle>
+              </CardHeader>
+              <CardContent>
+                <div className="grid grid-cols-3 gap-6 text-sm">
                   <div>
-                    <p className="text-xs text-muted-foreground mb-1">False negatives reduced</p>
-                    <p className="font-medium">{prevFn?.toLocaleString()} → {currFn?.toLocaleString()}</p>
-                    <p className="text-xs text-emerald-600 dark:text-emerald-400">{fnDelta > 0 ? `−${fnDelta.toLocaleString()} fewer` : "same"}</p>
+                    <p className="text-xs text-muted-foreground mb-1">
+                      Accuracy
+                    </p>
+                    <p className="font-medium">
+                      {(prev.accuracy * 100).toFixed(1)}% →{" "}
+                      {(curr.accuracy * 100).toFixed(1)}%
+                    </p>
+                    <p className="text-xs text-emerald-600 dark:text-emerald-400">
+                      +{accDelta}%
+                    </p>
                   </div>
-                )}
-              </div>
-            </CardContent>
-          </Card>
-        );
-      })()}
+                  <div>
+                    <p className="text-xs text-muted-foreground mb-1">
+                      Training samples
+                    </p>
+                    <p className="font-medium">
+                      {prev.training_samples.toLocaleString()} →{" "}
+                      {curr.training_samples.toLocaleString()}
+                    </p>
+                    <p className="text-xs text-emerald-600 dark:text-emerald-400">
+                      {sampleDelta}× more data
+                    </p>
+                  </div>
+                  {fnDelta !== null && (
+                    <div>
+                      <p className="text-xs text-muted-foreground mb-1">
+                        False negatives reduced
+                      </p>
+                      <p className="font-medium">
+                        {prevFn?.toLocaleString()} → {currFn?.toLocaleString()}
+                      </p>
+                      <p className="text-xs text-emerald-600 dark:text-emerald-400">
+                        {fnDelta > 0
+                          ? `−${fnDelta.toLocaleString()} fewer`
+                          : "same"}
+                      </p>
+                    </div>
+                  )}
+                </div>
+              </CardContent>
+            </Card>
+          );
+        })()}
 
       <div className="grid grid-cols-2 gap-4">
         {/* Confusion Matrix */}
         <Card>
           <CardHeader className="pb-2">
-            <CardTitle className="text-sm">Confusion matrix — {latest?.version ?? "latest"}</CardTitle>
+            <CardTitle className="text-sm">
+              Confusion matrix - {latest?.version ?? "latest"}
+            </CardTitle>
           </CardHeader>
           <CardContent>
             {isLoading ? (
               <Skeleton className="h-[160px] w-full" />
             ) : !latest?.confusion_matrix ? (
               <p className="text-xs text-muted-foreground py-4 text-center">
-                Not yet available — waiting for model training output
+                Not yet available - waiting for model training output
               </p>
-            ) : (() => {
-              const [[tn, fp], [fn, tp]] = latest.confusion_matrix;
-              const total = tn + fp + fn + tp;
-              const cells = [
-                { label: "TN", value: tn, sub: "True Negative",  color: "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300" },
-                { label: "FP", value: fp, sub: "False Positive", color: "bg-yellow-500/15 text-yellow-700 dark:text-yellow-300" },
-                { label: "FN", value: fn, sub: "False Negative", color: "bg-yellow-500/15 text-yellow-700 dark:text-yellow-300" },
-                { label: "TP", value: tp, sub: "True Positive",  color: "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300" },
-              ];
-              return (
-                <div className="space-y-2">
-                  <div className="flex gap-2 text-xs text-muted-foreground mb-1">
-                    <span className="w-1/2 text-center">Predicted Neg</span>
-                    <span className="w-1/2 text-center">Predicted Pos</span>
+            ) : (
+              (() => {
+                const [[tn, fp], [fn, tp]] = latest.confusion_matrix;
+                const total = tn + fp + fn + tp;
+                const cells = [
+                  {
+                    label: "TN",
+                    value: tn,
+                    sub: "True Negative",
+                    color:
+                      "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300",
+                  },
+                  {
+                    label: "FP",
+                    value: fp,
+                    sub: "False Positive",
+                    color:
+                      "bg-yellow-500/15 text-yellow-700 dark:text-yellow-300",
+                  },
+                  {
+                    label: "FN",
+                    value: fn,
+                    sub: "False Negative",
+                    color:
+                      "bg-yellow-500/15 text-yellow-700 dark:text-yellow-300",
+                  },
+                  {
+                    label: "TP",
+                    value: tp,
+                    sub: "True Positive",
+                    color:
+                      "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300",
+                  },
+                ];
+                return (
+                  <div className="space-y-2">
+                    <div className="flex gap-2 text-xs text-muted-foreground mb-1">
+                      <span className="w-1/2 text-center">Predicted Neg</span>
+                      <span className="w-1/2 text-center">Predicted Pos</span>
+                    </div>
+                    <div className="grid grid-cols-2 gap-2">
+                      {cells.map((c) => (
+                        <div
+                          key={c.label}
+                          className={`rounded-lg p-3 text-center ${c.color}`}
+                        >
+                          <div className="text-lg font-bold">
+                            {c.value.toLocaleString()}
+                          </div>
+                          <div className="text-xs font-medium">{c.label}</div>
+                          <div className="text-xs opacity-75">{c.sub}</div>
+                          <div className="text-xs opacity-60">
+                            {((c.value / total) * 100).toFixed(1)}%
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                    <p className="text-xs text-muted-foreground text-center">
+                      Total test samples: {total.toLocaleString()}
+                    </p>
                   </div>
-                  <div className="grid grid-cols-2 gap-2">
-                    {cells.map((c) => (
-                      <div key={c.label} className={`rounded-lg p-3 text-center ${c.color}`}>
-                        <div className="text-lg font-bold">{c.value.toLocaleString()}</div>
-                        <div className="text-xs font-medium">{c.label}</div>
-                        <div className="text-xs opacity-75">{c.sub}</div>
-                        <div className="text-xs opacity-60">{((c.value / total) * 100).toFixed(1)}%</div>
-                      </div>
-                    ))}
-                  </div>
-                  <p className="text-xs text-muted-foreground text-center">
-                    Total test samples: {total.toLocaleString()}
-                  </p>
-                </div>
-              );
-            })()}
+                );
+              })()
+            )}
           </CardContent>
         </Card>
 
@@ -247,7 +327,10 @@ export default function ModelsPage() {
             <CardTitle className="text-sm flex items-center gap-2">
               Drift index
               {driftData && (
-                <Badge variant="outline" className={`text-xs ${driftColor(driftData.drift_score)}`}>
+                <Badge
+                  variant="outline"
+                  className={`text-xs ${driftColor(driftData.drift_score)}`}
+                >
                   {driftData.drift_score.toFixed(2)} σ
                 </Badge>
               )}
@@ -259,15 +342,23 @@ export default function ModelsPage() {
             ) : (
               <div className="space-y-2">
                 <p className="text-xs text-muted-foreground mb-3">
-                  Std deviation of positive_pct over last 7 days. Low = stable predictions.
+                  Std deviation of positive_pct over last 7 days. Low = stable
+                  predictions.
                 </p>
                 {driftData.keywords.map((k) => (
-                  <div key={k.keyword} className="flex items-center justify-between gap-2 text-xs">
-                    <span className="font-medium w-20 truncate">{k.keyword}</span>
+                  <div
+                    key={k.keyword}
+                    className="flex items-center justify-between gap-2 text-xs"
+                  >
+                    <span className="font-medium w-20 truncate">
+                      {k.keyword}
+                    </span>
                     <div className="flex-1 h-1.5 bg-muted rounded-full overflow-hidden">
                       <div
                         className="h-full bg-chart-1 rounded-full"
-                        style={{ width: `${Math.min(100, (k.std_dev / 10) * 100)}%` }}
+                        style={{
+                          width: `${Math.min(100, (k.std_dev / 10) * 100)}%`,
+                        }}
                       />
                     </div>
                     <span className="tabular-nums w-14 text-right text-muted-foreground">

@@ -18,7 +18,7 @@ const geistMono = Geist_Mono({
 
 export const metadata: Metadata = {
   title: "Sentiment Dashboard",
-  description: "Reddit sentiment analysis — Team M4 W1",
+  description: "Reddit sentiment analysis - Team M4 W1",
 };
 
 export default function RootLayout({
