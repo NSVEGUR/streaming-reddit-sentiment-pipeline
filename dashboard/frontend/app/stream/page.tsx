@@ -9,6 +9,7 @@ import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Skeleton } from "@/components/ui/skeleton";
 import { KpiStrip } from "@/components/dashboard/kpi-strip";
 import { useStreamSentiment, useKeywords } from "@/hooks/use-queries";
+import { decodeHtmlEntities } from "@/lib/utils";
 import type { DataPoint } from "@/lib/types";
 
 function sentimentColor(pct: number) {
@@ -52,7 +53,7 @@ function WindowCard({ point, keyword }: { point: DataPoint; keyword: string }) {
       </div>
       {point.original_body && (
         <p className="text-xs text-muted-foreground italic line-clamp-1 border-t pt-1.5">
-          &ldquo;{point.original_body.slice(0, 120)}
+          &ldquo;{decodeHtmlEntities(point.original_body).slice(0, 120)}
           {point.original_body.length > 120 ? "…" : ""}&rdquo;
         </p>
       )}
@@ -222,7 +223,7 @@ export default function StreamPage() {
                         )}
                         {format(new Date(p.window_start_utc * 1000), "HH:mm")}
                       </p>
-                      <p className="text-xs line-clamp-2">{p.original_body}</p>
+                      <p className="text-xs line-clamp-2">{decodeHtmlEntities(p.original_body!)}</p>
                     </div>
                   ))
               )}

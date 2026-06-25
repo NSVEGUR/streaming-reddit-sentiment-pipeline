@@ -11,6 +11,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { KpiStrip } from "@/components/dashboard/kpi-strip";
 import { SentimentLineChart } from "@/components/dashboard/sentiment-line-chart";
 import { useSentiment, useKeywords } from "@/hooks/use-queries";
+import { decodeHtmlEntities } from "@/lib/utils";
 import type { DataPoint } from "@/lib/types";
 
 function computeStats(data: DataPoint[]) {
@@ -277,7 +278,7 @@ export default function KeywordDeepDivePage({
                       {p.subreddit && <span className="font-mono mr-2">{p.subreddit}</span>}
                       {format(new Date(p.window_start_utc * 1000), "MMM d, HH:mm")}
                     </p>
-                    <p className="text-xs line-clamp-2">{p.original_body}</p>
+                    <p className="text-xs line-clamp-2">{decodeHtmlEntities(p.original_body!)}</p>
                   </div>
                 ))
               )
