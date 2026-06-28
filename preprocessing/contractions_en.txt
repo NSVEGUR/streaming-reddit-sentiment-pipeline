@@ -1,3 +1,4 @@
+# negation contractions
 don't=do not
 didn't=did not
 doesn't=does not
@@ -13,23 +14,67 @@ hadn't=had not
 shouldn't=should not
 wouldn't=would not
 couldn't=could not
-i'm=i am
-you're=you are
-we're=we are
-they're=they are
+ain't=not
+mightn't=might not
+mustn't=must not
+needn't=need not
+
+# have contractions
 i've=i have
 you've=you have
 we've=we have
 they've=they have
+might've=might have
+must've=must have
+should've=should have
+could've=could have
+would've=would have
+
+
+# will contractions
 i'll=i will
 you'll=you will
 we'll=we will
 they'll=they will
+she'll=she will
+he'll=he will
+it'll=it will
+that'll=that will
+who'll=who will
+what'll=what will
+there'll=there will
+
+# is are am contractions 
+i'm=i am
+you're=you are
+we're=we are
+they're=they are
 it's=it is
 that's=that is
 there's=there is
-he'll=he will
-it'll=it will
-should've=should have
-could've=could have
-would've=would have
+here's=here is
+where's=where is
+who's=who is
+what's=what is
+
+# Other useful contractions
+let's=let us
+y'all=you all
+
+# Informal Reddit forms without apostrophes
+dont=do not
+doesnt=does not
+didnt=did not
+isnt=is not
+arent=are not
+wasnt=was not
+werent=were not
+cant=can not
+wont=will not
+couldnt=could not
+wouldnt=would not
+shouldnt=should not
+havent=have not
+hasnt=has not
+hadnt=had not
+aint=not
