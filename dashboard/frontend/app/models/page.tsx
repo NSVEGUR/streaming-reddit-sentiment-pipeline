@@ -95,6 +95,9 @@ export default function ModelsPage() {
                     <TableHead>Trained</TableHead>
                     <TableHead>Samples</TableHead>
                     <TableHead>Accuracy</TableHead>
+                    <TableHead>Precision</TableHead>
+                    <TableHead>Recall</TableHead>
+                    <TableHead>F1</TableHead>
                     <TableHead>Embedding</TableHead>
                     <TableHead>Notes</TableHead>
                   </TableRow>
@@ -131,6 +134,15 @@ export default function ModelsPage() {
                             {(v.accuracy * 100).toFixed(1)}%
                           </span>
                         </div>
+                      </TableCell>
+                      <TableCell className="text-sm tabular-nums">
+                        {v.precision != null ? `${(v.precision * 100).toFixed(1)}%` : "—"}
+                      </TableCell>
+                      <TableCell className="text-sm tabular-nums">
+                        {v.recall != null ? `${(v.recall * 100).toFixed(1)}%` : "—"}
+                      </TableCell>
+                      <TableCell className="text-sm tabular-nums">
+                        {v.f1 != null ? `${(v.f1 * 100).toFixed(1)}%` : "—"}
                       </TableCell>
                       <TableCell className="text-sm">{v.embedding}</TableCell>
                       <TableCell className="text-sm text-muted-foreground">
@@ -182,6 +194,18 @@ export default function ModelsPage() {
           const currFn = curr.confusion_matrix?.[1]?.[0] ?? null;
           const fnDelta =
             prevFn !== null && currFn !== null ? prevFn - currFn : null;
+          const precDelta =
+            prev.precision != null && curr.precision != null
+              ? Math.round((curr.precision - prev.precision) * 1000) / 10
+              : null;
+          const recDelta =
+            prev.recall != null && curr.recall != null
+              ? Math.round((curr.recall - prev.recall) * 1000) / 10
+              : null;
+          const f1Delta =
+            prev.f1 != null && curr.f1 != null
+              ? Math.round((curr.f1 - prev.f1) * 1000) / 10
+              : null;
           return (
             <Card className="border-primary/20 bg-primary/5">
               <CardHeader className="pb-2">
@@ -193,7 +217,7 @@ export default function ModelsPage() {
                 </CardTitle>
               </CardHeader>
               <CardContent>
-                <div className="grid grid-cols-3 gap-6 text-sm">
+                <div className="grid grid-cols-3 gap-4 text-sm">
                   <div>
                     <p className="text-xs text-muted-foreground mb-1">
                       Accuracy
@@ -230,6 +254,39 @@ export default function ModelsPage() {
                         {fnDelta > 0
                           ? `−${fnDelta.toLocaleString()} fewer`
                           : "same"}
+                      </p>
+                    </div>
+                  )}
+                  {precDelta !== null && (
+                    <div>
+                      <p className="text-xs text-muted-foreground mb-1">Precision</p>
+                      <p className="font-medium">
+                        {(prev.precision! * 100).toFixed(1)}% → {(curr.precision! * 100).toFixed(1)}%
+                      </p>
+                      <p className={`text-xs ${precDelta >= 0 ? "text-emerald-600 dark:text-emerald-400" : "text-destructive"}`}>
+                        {precDelta >= 0 ? `+${precDelta}%` : `${precDelta}%`}
+                      </p>
+                    </div>
+                  )}
+                  {recDelta !== null && (
+                    <div>
+                      <p className="text-xs text-muted-foreground mb-1">Recall</p>
+                      <p className="font-medium">
+                        {(prev.recall! * 100).toFixed(1)}% → {(curr.recall! * 100).toFixed(1)}%
+                      </p>
+                      <p className={`text-xs ${recDelta >= 0 ? "text-emerald-600 dark:text-emerald-400" : "text-destructive"}`}>
+                        {recDelta >= 0 ? `+${recDelta}%` : `${recDelta}%`}
+                      </p>
+                    </div>
+                  )}
+                  {f1Delta !== null && (
+                    <div>
+                      <p className="text-xs text-muted-foreground mb-1">F1 Score</p>
+                      <p className="font-medium">
+                        {(prev.f1! * 100).toFixed(1)}% → {(curr.f1! * 100).toFixed(1)}%
+                      </p>
+                      <p className={`text-xs ${f1Delta >= 0 ? "text-emerald-600 dark:text-emerald-400" : "text-destructive"}`}>
+                        {f1Delta >= 0 ? `+${f1Delta}%` : `${f1Delta}%`}
                       </p>
                     </div>
                   )}
