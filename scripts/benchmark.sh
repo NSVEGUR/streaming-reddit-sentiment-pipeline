@@ -72,31 +72,12 @@ echo "========================================"
 echo "PARTITION BREAKDOWN"
 echo "========================================"
 
-echo ""
-echo "reddit.comments.raw:"
-docker exec kafka kafka-run-class.sh kafka.tools.GetOffsetShell \
-    --broker-list localhost:9092 \
-    --topic reddit.comments.raw 2>/dev/null | \
-    awk -F: '{printf "  Partition %s: %s messages\n", $2, $3}'
-
-echo ""
-echo "reddit.comments.filtered:"
-docker exec kafka kafka-run-class.sh kafka.tools.GetOffsetShell \
-    --broker-list localhost:9092 \
-    --topic reddit.comments.filtered 2>/dev/null | \
-    awk -F: '{printf "  Partition %s: %s messages\n", $2, $3}'
-
-echo ""
-echo "reddit.comments.clean:"
-docker exec kafka kafka-run-class.sh kafka.tools.GetOffsetShell \
-    --broker-list localhost:9092 \
-    --topic reddit.comments.clean 2>/dev/null | \
-    awk -F: '{printf "  Partition %s: %s messages\n", $2, $3}'
-
-echo ""
-echo "sentiment.results:"
-docker exec kafka kafka-run-class.sh kafka.tools.GetOffsetShell \
-    --broker-list localhost:9092 \
-    --topic sentiment.results 2>/dev/null | \
-    awk -F: '{printf "  Partition %s: %s messages\n", $2, $3}'
+for topic in reddit.comments.raw reddit.comments.filtered reddit.comments.clean sentiment.results; do
+    echo ""
+    echo "$topic:"
+    docker exec kafka kafka-run-class.sh kafka.tools.GetOffsetShell \
+        --broker-list localhost:9092 \
+        --topic $topic 2>/dev/null | \
+        awk -F: '{printf "  Partition %s: %s messages\n", $2, $3}'
+done
 echo "========================================"
