@@ -1,0 +1,18 @@
+# clear bot phrases
+i am a bot
+i'm a bot
+this action was performed automatically
+
+# automatic removal phrases
+automatically removed
+your post has been automatically removed
+your comment has been automatically removed
+your submission has been automatically removed
+your post has been removed
+your comment has been removed
+your submission has been removed
+
+# moderation contact phrases
+contact the moderators
+message the moderators
+automoderator
