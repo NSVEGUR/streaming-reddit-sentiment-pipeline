@@ -18,6 +18,9 @@ STOPWORDS_FILE = Path(__file__).with_name("stopwords_en.txt")
 # path to contractions list 
 CONTRACTIONS_FILE = Path(__file__).with_name("contractions_en.txt")
 
+# path to bot/moderation template patterns
+BOT_PATTERNS_FILE = Path(__file__).with_name("bot_patterns.txt")
+
 # defining unicode ranges for common emojis 
 EMOJI_PATTERN = re.compile(
     "["
@@ -29,6 +32,9 @@ EMOJI_PATTERN = re.compile(
     "]",
     flags=re.UNICODE,
 )
+
+# common text emoticons used as sentiment signals in Reddit comments
+EMOTICON_PATTERN = re.compile(r"(?<![\w/])(?:[:;=8xX][-o*]?[)(DPp/\\]|<3)(?!\w)")
 
 def load_stopwords(path=STOPWORDS_FILE):
     # loads english stopwords from text file 
@@ -44,7 +50,8 @@ def load_contractions(path=CONTRACTIONS_FILE):
         for line in file:
             line = line.strip()
 
-            if not line:
+            # skip empty lines and section comments in contractions_en.txt
+            if not line or line.startswith("#"):
                 continue
 
             contraction, expanded = line.split("=", 1)
@@ -52,8 +59,18 @@ def load_contractions(path=CONTRACTIONS_FILE):
 
     return contractions
 
+def load_bot_patterns(path=BOT_PATTERNS_FILE):
+    # loads repeated bot/moderation phrases that should not become tokens for sentiment analysis
+    with open(path, "r", encoding="utf-8") as file:
+        return [
+            line.strip().lower()
+            for line in file
+            if line.strip() and not line.startswith("#")
+        ]
+
 STOPWORDS = load_stopwords()
 CONTRACTIONS = load_contractions()
+BOT_PATTERNS = load_bot_patterns()
 
 # function to detect language of Reddit comment 
 def detect_language(text):
@@ -73,6 +90,11 @@ def detect_language(text):
 def is_placeholder_comment(text):
     # [removed] and [deleted] are Reddit placeholders and should not become sentiment tokens
     return text.strip().lower() in {"[removed]", "[deleted]"}
+
+# checking whether a comment is a repeated bot/moderation template
+def is_bot_or_moderation_comment(text):
+    text_for_check = text.lower()
+    return any(pattern in text_for_check for pattern in BOT_PATTERNS)
 
 # function to replace full URLs with one "url" token
 def replace_urls(text):
@@ -95,24 +117,44 @@ def expand_contractions(text):
     # comments have both types of apostrophies - ' and ’, hence changing curly apostrophes to straight apostrophes before expansion
     text = text.replace("’", "'")
 
+    def match_contraction_case(expanded, original):
+        if original.isupper():
+            return expanded.upper()
+        if original[:1].isupper():
+            return expanded.capitalize()
+        return expanded
+
     for contraction, expanded in CONTRACTIONS.items():
         pattern = r"\b{}\b".format(re.escape(contraction))
-        text = re.sub(pattern, expanded, text, flags=re.IGNORECASE)
+        text = re.sub(
+            pattern,
+            lambda match: match_contraction_case(expanded, match.group(0)),
+            text,
+            flags=re.IGNORECASE,
+        )
 
     return text
 
 # function to tokenize comment 
 def tokenize(text):
     emoji_tokens = []
+    emoticon_tokens = []
 
     # replacing emojis with temporary placeholders so that they are not removed during tokenization
     def protect_emoji(match):
         placeholder = "__EMOJI_{}__".format(len(emoji_tokens))
         emoji_tokens.append(match.group(0))
         return " {} ".format(placeholder)
+
+    # replacing text emoticons with temporary placeholders so punctuation splitting does not remove them
+    def protect_emoticon(match):
+        placeholder = "__EMOTICON_{}__".format(len(emoticon_tokens))
+        emoticon_tokens.append(match.group(0))
+        return " {} ".format(placeholder)
     
-    # protect emojis before splitting text into tokens 
+    # protect emojis and text emoticons before splitting text into tokens 
     text = EMOJI_PATTERN.sub(protect_emoji, text)
+    text = EMOTICON_PATTERN.sub(protect_emoticon, text)
 
     # separate punctuation marks so that they become individual tokens 
     text = re.sub(r"([!?]+)", r" \1 ", text)
@@ -134,6 +176,12 @@ def tokenize(text):
             tokens.append(emoji_tokens[index])
             continue
 
+        # restore original text emoticon token
+        if token.startswith("__EMOTICON_") and token.endswith("__"):
+            index = int(token[11:-2])
+            tokens.append(emoticon_tokens[index])
+            continue
+
         # keep "!?" exact match for sentiment preservation 
         if re.fullmatch(r"[!?]+", token):
             tokens.append(token)
@@ -143,14 +191,14 @@ def tokenize(text):
         if re.fullmatch(r"\d+", token):
             continue
 
-        token = token.lower()
+        token_for_check = token.lower()
 
-        # removing stopwords 
-        if token in STOPWORDS:
+        # remove stopwords case-insensitively, but keep original casing for useful tokens
+        if token_for_check in STOPWORDS:
             continue
 
         # removing short tokens which are unlikely to be useful 
-        if len(token) <= 1:
+        if len(token_for_check) <= 1:
             continue
 
         tokens.append(token)
@@ -162,6 +210,7 @@ def preprocess_comment(raw):
     """
     Transforms raw Reddit comment into a cleaned comment. Processing includes:
     - Handling [removed] and [deleted] comments as traceable records with empty tokens
+    - Handling bot/moderation templates as traceable records with empty tokens
     - Cleaning Reddit/HTML markup
     - Replacing URLs with a URL token
     - Expanding contractions before tokenization
@@ -180,6 +229,17 @@ def preprocess_comment(raw):
 
     # keeping placeholder comments traceable, but not sending fake words to sentiment analysis
     if is_placeholder_comment(body):
+        return {
+            "id": raw["id"],
+            "created_utc": raw["created_utc"],
+            "subreddit": raw["subreddit"],
+            "language": "unknown",
+            "tokens": [],
+            "original_body": body,
+        }
+
+    # keeping bot/moderation templates traceable, but not using them as sentiment text
+    if is_bot_or_moderation_comment(body):
         return {
             "id": raw["id"],
             "created_utc": raw["created_utc"],
