@@ -55,6 +55,7 @@ def stage1_basic_clean(message: str) -> str:
 
 
 # stage 2 - full cleaning via cleaner.py
+#eg Tokenization, lowercasing, punctuation removal, etc.
 def stage2_full_clean(message: str) -> str:
     try:
         raw = json.loads(message)
@@ -67,6 +68,7 @@ def stage2_full_clean(message: str) -> str:
 
 def main():
     env = StreamExecutionEnvironment.get_execution_environment()
+    # set parallelism to 5 for better throughput according to the new architecture
     env.set_parallelism(5)
 
     # stage 1 - raw -> filtered (drop placeholders)
