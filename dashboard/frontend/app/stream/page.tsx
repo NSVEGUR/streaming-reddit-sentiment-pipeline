@@ -9,16 +9,9 @@ import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Skeleton } from "@/components/ui/skeleton";
 import { KpiStrip } from "@/components/dashboard/kpi-strip";
 import { useStreamSentiment, useKeywords } from "@/hooks/use-queries";
-import { decodeHtmlEntities } from "@/lib/utils";
+import { decodeHtmlEntities, sentimentBg, sentimentBadgeClass } from "@/lib/utils";
 import type { DataPoint } from "@/lib/types";
 
-function sentimentColor(pct: number) {
-  if (pct >= 65)
-    return "bg-emerald-500/20 text-emerald-600 dark:text-emerald-400 border-emerald-500/30";
-  if (pct >= 50)
-    return "bg-yellow-500/20 text-yellow-600 dark:text-yellow-400 border-yellow-500/30";
-  return "bg-red-500/20 text-red-600 dark:text-red-400 border-red-500/30";
-}
 
 function WindowCard({ point, keyword }: { point: DataPoint; keyword: string }) {
   return (
@@ -36,7 +29,7 @@ function WindowCard({ point, keyword }: { point: DataPoint; keyword: string }) {
       </div>
       <div className="w-full h-1.5 rounded-full bg-muted overflow-hidden">
         <div
-          className="h-full rounded-full bg-emerald-500"
+          className={`h-full rounded-full ${sentimentBg(point.positive_pct)}`}
           style={{ width: `${point.positive_pct}%` }}
         />
       </div>
@@ -46,7 +39,7 @@ function WindowCard({ point, keyword }: { point: DataPoint; keyword: string }) {
         </span>
         <Badge
           variant="outline"
-          className={`shrink-0 text-xs ${sentimentColor(point.positive_pct)}`}
+          className={`shrink-0 text-xs ${sentimentBadgeClass(point.positive_pct)}`}
         >
           {point.positive_pct.toFixed(0)}% pos
         </Badge>
@@ -103,7 +96,7 @@ export default function StreamPage() {
   return (
     <div className="space-y-6 max-w-7xl">
       <div>
-        <h1 className="text-2xl font-bold">Live Stream</h1>
+        <h1 className="text-3xl font-bold tracking-tight">Live Stream</h1>
         <p className="text-sm text-muted-foreground mt-0.5">
           Recent sentiment windows · polling every 5s
         </p>

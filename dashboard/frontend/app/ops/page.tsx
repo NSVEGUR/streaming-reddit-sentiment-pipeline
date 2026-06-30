@@ -53,7 +53,7 @@ export default function OpsPage() {
   return (
     <div className="space-y-6 max-w-7xl">
       <div>
-        <h1 className="text-2xl font-bold">Ops & Pipeline</h1>
+        <h1 className="text-3xl font-bold tracking-tight">Ops & Pipeline</h1>
         <p className="text-sm text-muted-foreground mt-0.5">
           Service health, Kafka topics, and infrastructure status
         </p>
@@ -75,7 +75,7 @@ export default function OpsPage() {
 
       {/* Service cards */}
       <div>
-        <h2 className="text-sm font-medium mb-3">Services</h2>
+        <h2 className="text-base font-semibold mb-3">Services</h2>
         {pipelineLoading ? (
           <div className="grid grid-cols-4 gap-3">
             {Array.from({ length: 8 }).map((_, i) => <Skeleton key={i} className="h-24" />)}

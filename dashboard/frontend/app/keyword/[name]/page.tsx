@@ -11,7 +11,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { KpiStrip } from "@/components/dashboard/kpi-strip";
 import { SentimentLineChart } from "@/components/dashboard/sentiment-line-chart";
 import { useSentiment, useKeywords } from "@/hooks/use-queries";
-import { decodeHtmlEntities } from "@/lib/utils";
+import { decodeHtmlEntities, sentimentBg } from "@/lib/utils";
 import type { DataPoint } from "@/lib/types";
 
 function computeStats(data: DataPoint[]) {
@@ -157,8 +157,8 @@ export default function KeywordDeepDivePage({
                     outerRadius={80}
                     dataKey="value"
                   >
-                    <Cell fill="var(--chart-1)" />
-                    <Cell fill="var(--chart-3)" />
+                    <Cell fill="var(--sentiment-positive)" />
+                    <Cell fill="var(--sentiment-negative)" />
                   </Pie>
                   <Tooltip
                     contentStyle={{
@@ -209,7 +209,7 @@ export default function KeywordDeepDivePage({
                       </span>
                       <div className="flex-1 h-2 bg-muted rounded-full overflow-hidden">
                         <div
-                          className={`h-full rounded-full ${avgPct >= 60 ? "bg-emerald-500" : avgPct >= 45 ? "bg-yellow-500" : "bg-red-500"}`}
+                          className={`h-full rounded-full ${sentimentBg(avgPct)}`}
                           style={{ width: `${avgPct}%` }}
                         />
                       </div>

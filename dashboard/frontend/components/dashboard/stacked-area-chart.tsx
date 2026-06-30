@@ -62,8 +62,8 @@ export function StackedAreaChart({ data, height = 200 }: StackedAreaChartProps) 
           dataKey="positive_pct"
           name="Positive"
           stackId="1"
-          stroke="var(--chart-1)"
-          fill="var(--chart-1)"
+          stroke="var(--sentiment-positive)"
+          fill="var(--sentiment-positive)"
           fillOpacity={0.6}
         />
         <Area
@@ -71,8 +71,8 @@ export function StackedAreaChart({ data, height = 200 }: StackedAreaChartProps) 
           dataKey="negative_pct"
           name="Negative"
           stackId="1"
-          stroke="var(--chart-3)"
-          fill="var(--chart-3)"
+          stroke="var(--sentiment-negative)"
+          fill="var(--sentiment-negative)"
           fillOpacity={0.6}
         />
       </AreaChart>

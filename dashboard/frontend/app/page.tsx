@@ -60,7 +60,7 @@ export default function OverviewPage() {
   return (
     <div className="space-y-6 max-w-7xl">
       <div>
-        <h1 className="text-2xl font-bold">Overview</h1>
+        <h1 className="text-3xl font-bold tracking-tight">Overview</h1>
         <p className="text-sm text-muted-foreground mt-0.5">
           What changed in the last 24 hours
         </p>

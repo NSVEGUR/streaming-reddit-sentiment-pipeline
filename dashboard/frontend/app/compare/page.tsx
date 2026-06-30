@@ -140,6 +140,11 @@ function ComparePageContent() {
 
   return (
     <div className="space-y-6 max-w-7xl">
+      <div>
+        <h1 className="text-3xl font-bold tracking-tight">Compare</h1>
+        <p className="text-sm text-muted-foreground mt-0.5">Side-by-side keyword sentiment comparison</p>
+      </div>
+
       <div className="flex flex-wrap items-center gap-3">
         <div className="flex flex-wrap gap-2">
           {keywords.map((kw) => (

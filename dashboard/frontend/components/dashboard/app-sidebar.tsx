@@ -12,9 +12,14 @@ import {
   Cpu,
   Sun,
   Moon,
+  Palette,
   TrendingUp,
   Search,
+  Check,
+  Type,
 } from "lucide-react";
+import { useColorTheme, COLOR_THEMES } from "@/lib/hooks/use-color-theme";
+import { useFont, FONTS } from "@/lib/hooks/use-font";
 import {
   Sidebar,
   SidebarContent,
@@ -27,6 +32,13 @@ import {
   SidebarMenuItem,
   SidebarTrigger,
 } from "@/components/ui/sidebar";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
@@ -44,6 +56,11 @@ export function AppSidebar() {
   const { theme, setTheme } = useTheme();
   const [mounted, setMounted] = useState(false);
   useEffect(() => setMounted(true), []);
+  const { colorTheme, setColorTheme } = useColorTheme();
+  const { font, setFont } = useFont();
+
+  const activeTheme = COLOR_THEMES.find((t) => t.id === colorTheme);
+  const activeFont = FONTS.find((f) => f.id === font);
 
   return (
     <Sidebar collapsible="icon">
@@ -92,6 +109,7 @@ export function AppSidebar() {
       </SidebarContent>
 
       <SidebarFooter className="border-t">
+        {/* Dark/light toggle */}
         <Button
           variant="ghost"
           size="sm"
@@ -115,6 +133,101 @@ export function AppSidebar() {
               : "Toggle theme"}
           </span>
         </Button>
+
+        {/* Color theme dropdown */}
+        {mounted && (
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button
+                variant="ghost"
+                size="sm"
+                className="w-full justify-start gap-2 group-data-[collapsible=icon]:justify-center"
+              >
+                <Palette className="h-4 w-4 shrink-0" />
+                <span className="group-data-[collapsible=icon]:hidden flex-1 text-left">
+                  {activeTheme?.label ?? "Theme"}
+                </span>
+                <div className="flex gap-0.5 group-data-[collapsible=icon]:hidden">
+                  {activeTheme?.swatches.map((c, i) => (
+                    <span
+                      key={i}
+                      className="h-2.5 w-2.5 rounded-full shrink-0"
+                      style={{ backgroundColor: c }}
+                    />
+                  ))}
+                </div>
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent side="top" align="start" className="w-48">
+              <DropdownMenuLabel className="text-xs text-muted-foreground">
+                Color theme
+              </DropdownMenuLabel>
+              {COLOR_THEMES.map((t) => (
+                <DropdownMenuItem
+                  key={t.id}
+                  onClick={() => setColorTheme(t.id)}
+                  className={cn(
+                    "flex items-center gap-2 cursor-pointer",
+                    colorTheme === t.id && "bg-accent"
+                  )}
+                >
+                  <div className="flex gap-0.5 shrink-0">
+                    {t.swatches.map((c, i) => (
+                      <span
+                        key={i}
+                        className="h-3 w-3 rounded-full"
+                        style={{ backgroundColor: c }}
+                      />
+                    ))}
+                  </div>
+                  <span className="flex-1">{t.label}</span>
+                  {colorTheme === t.id && (
+                    <Check className="h-3 w-3 shrink-0" />
+                  )}
+                </DropdownMenuItem>
+              ))}
+            </DropdownMenuContent>
+          </DropdownMenu>
+        )}
+
+        {/* Font dropdown */}
+        {mounted && (
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button
+                variant="ghost"
+                size="sm"
+                className="w-full justify-start gap-2 group-data-[collapsible=icon]:justify-center"
+              >
+                <Type className="h-4 w-4 shrink-0" />
+                <span className="group-data-[collapsible=icon]:hidden">
+                  {activeFont?.label ?? "Font"}
+                </span>
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent side="top" align="start" className="w-44">
+              <DropdownMenuLabel className="text-xs text-muted-foreground">
+                Font
+              </DropdownMenuLabel>
+              {FONTS.map((f) => (
+                <DropdownMenuItem
+                  key={f.id}
+                  onClick={() => setFont(f.id)}
+                  className={cn(
+                    "flex items-center gap-2 cursor-pointer",
+                    font === f.id && "bg-accent"
+                  )}
+                >
+                  <span className="flex-1">{f.label}</span>
+                  <span className="text-xs text-muted-foreground">
+                    {f.description}
+                  </span>
+                  {font === f.id && <Check className="h-3 w-3 shrink-0" />}
+                </DropdownMenuItem>
+              ))}
+            </DropdownMenuContent>
+          </DropdownMenu>
+        )}
       </SidebarFooter>
     </Sidebar>
   );

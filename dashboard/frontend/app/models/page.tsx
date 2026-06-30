@@ -52,7 +52,7 @@ export default function ModelsPage() {
   return (
     <div className="space-y-6 max-w-7xl">
       <div>
-        <h1 className="text-2xl font-bold">Model Registry</h1>
+        <h1 className="text-3xl font-bold tracking-tight">Model Registry</h1>
         <p className="text-sm text-muted-foreground mt-0.5">
           Trained model versions, accuracy history, and performance comparison
         </p>
