@@ -1,15 +1,3 @@
-"""
-Mock Kafka producer — publishes Schema C messages to sentiment.results.
-
-Pumps all 4320 mock data points (720 windows × 6 keywords) to the real Kafka
-topic so you can test the backend Kafka consumer without needing Flink running.
-
-Usage (from dashboard/backend/):
-    python -m app.mock.producer                          # all keywords, 50 msg/s
-    python -m app.mock.producer --speed 5                # slow-motion, easy to watch
-    python -m app.mock.producer --keywords Android Apple # subset of keywords
-    python -m app.mock.producer --broker localhost:9094 --speed 100
-"""
 import argparse
 import json
 import time
@@ -28,7 +16,7 @@ def main() -> None:
     try:
         from confluent_kafka import Producer
     except ImportError:
-        print("ERROR: confluent-kafka not installed — run: pip install confluent-kafka")
+        print("ERROR: confluent-kafka not installed - run: pip install confluent-kafka")
         sys.exit(1)
 
     producer = Producer({"bootstrap.servers": args.broker})
@@ -57,10 +45,10 @@ def main() -> None:
                     print(f"  {sent}/{total} sent...")
                 time.sleep(delay)
     except KeyboardInterrupt:
-        print(f"\nStopped early — {sent} messages sent.")
+        print(f"\nStopped early - {sent} messages sent.")
 
     producer.flush(timeout=5)
-    print(f"\nDone — {sent}/{total} messages published to sentiment.results.")
+    print(f"\nDone - {sent}/{total} messages published to sentiment.results.")
 
 
 if __name__ == "__main__":

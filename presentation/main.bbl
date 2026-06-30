@@ -1,0 +1,100 @@
+% $ biblatex auxiliary file $
+% $ biblatex bbl format version 3.3 $
+% Do not modify the above lines!
+%
+% This is an auxiliary file used by the 'biblatex' package.
+% This file may safely be deleted. It will be recreated as
+% required.
+%
+\begingroup
+\makeatletter
+\@ifundefined{ver@biblatex.sty}
+  {\@latex@error
+     {Missing 'biblatex' package}
+     {The bibliography requires the 'biblatex' package.}
+      \aftergroup\endinput}
+  {}
+\endgroup
+
+\datalist[entry]{none/global//global/global/global}
+  \entry{pushshift}{inproceedings}{}{}
+    \name{author}{5}{}{%
+      {{hash=BJ}{%
+         family={Baumgartner},
+         familyi={B\bibinitperiod},
+         given={Jason},
+         giveni={J\bibinitperiod},
+      }}%
+      {{hash=ZS}{%
+         family={Zannettou},
+         familyi={Z\bibinitperiod},
+         given={Savvas},
+         giveni={S\bibinitperiod},
+      }}%
+      {{hash=KB}{%
+         family={Keegan},
+         familyi={K\bibinitperiod},
+         given={Brian},
+         giveni={B\bibinitperiod},
+      }}%
+      {{hash=SM}{%
+         family={Squire},
+         familyi={S\bibinitperiod},
+         given={Megan},
+         giveni={M\bibinitperiod},
+      }}%
+      {{hash=BJ}{%
+         family={Blackburn},
+         familyi={B\bibinitperiod},
+         given={Jeremy},
+         giveni={J\bibinitperiod},
+      }}%
+    }
+    \strng{namehash}{BJ+1}
+    \strng{fullhash}{BJZSKBSMBJ1}
+    \field{labelnamesource}{author}
+    \field{labeltitlesource}{title}
+    \field{booktitle}{Proceedings of the International {AAAI} Conference on Web
+  and Social Media}
+    \field{pages}{830\bibrangedash 839}
+    \field{title}{The Pushshift Reddit Dataset}
+    \field{volume}{14}
+    \field{year}{2020}
+  \endentry
+
+  \entry{wankhade2022}{article}{}{}
+    \name{author}{3}{}{%
+      {{hash=WM}{%
+         family={Wankhade},
+         familyi={W\bibinitperiod},
+         given={Mayur},
+         giveni={M\bibinitperiod},
+      }}%
+      {{hash=RACS}{%
+         family={Rao},
+         familyi={R\bibinitperiod},
+         given={Annavarapu Chandra\bibnamedelima Sekhara},
+         giveni={A\bibinitperiod\bibinitdelim C\bibinitperiod\bibinitdelim
+  S\bibinitperiod},
+      }}%
+      {{hash=KC}{%
+         family={Kulkarni},
+         familyi={K\bibinitperiod},
+         given={Chaitanya},
+         giveni={C\bibinitperiod},
+      }}%
+    }
+    \strng{namehash}{WM+1}
+    \strng{fullhash}{WMRACSKC1}
+    \field{labelnamesource}{author}
+    \field{labeltitlesource}{title}
+    \field{number}{7}
+    \field{pages}{5731\bibrangedash 5780}
+    \field{title}{A survey on sentiment analysis methods, applications, and
+  challenges}
+    \field{volume}{55}
+    \field{journaltitle}{Artificial Intelligence Review}
+    \field{year}{2022}
+  \endentry
+\enddatalist
+\endinput

@@ -73,6 +73,7 @@ def test_write_model_registry_creates_contract_files(tmp_path: Path):
     assert (version_dir / "vectorizer.pkl").exists()
     assert (version_dir / "metadata.json").exists()
     assert (registry_path / "latest").exists()
+    assert (registry_path / "latest").readlink() == Path("v1")
 
     metadata = json.loads((version_dir / "metadata.json").read_text(encoding="utf-8"))
     assert metadata["version"] == "v1"

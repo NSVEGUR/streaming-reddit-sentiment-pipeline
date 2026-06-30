@@ -48,13 +48,16 @@ export function AppSidebar() {
   return (
     <Sidebar collapsible="icon">
       <SidebarHeader className="border-b">
-        <div className="flex items-center gap-2 px-1 py-1">
+        {/* Expanded - icon + label + trigger */}
+        <div className="flex items-center gap-2 px-1 py-1 group-data-[collapsible=icon]:hidden">
           <TrendingUp className="h-5 w-5 text-primary shrink-0" />
-          <span className="font-semibold text-sm truncate group-data-[collapsible=icon]:hidden">
-            Sentiment
-          </span>
+          <span className="font-semibold text-sm truncate">Sentiment</span>
+          <SidebarTrigger className="ml-auto" />
         </div>
-        <SidebarTrigger className="-ml-1 group-data-[collapsible=icon]:hidden" />
+        {/* Collapsed - trigger only, centered */}
+        <div className="hidden group-data-[collapsible=icon]:flex justify-center py-1">
+          <SidebarTrigger />
+        </div>
       </SidebarHeader>
 
       <SidebarContent>
@@ -66,11 +69,15 @@ export function AppSidebar() {
                   href === "/"
                     ? pathname === "/"
                     : href.startsWith("/keyword/")
-                    ? pathname.startsWith("/keyword/")
-                    : pathname.startsWith(href);
+                      ? pathname.startsWith("/keyword/")
+                      : pathname.startsWith(href);
                 return (
                   <SidebarMenuItem key={href}>
-                    <SidebarMenuButton asChild isActive={active} tooltip={label}>
+                    <SidebarMenuButton
+                      asChild
+                      isActive={active}
+                      tooltip={label}
+                    >
                       <Link href={href}>
                         <Icon className="h-4 w-4" />
                         <span>{label}</span>
@@ -97,8 +104,15 @@ export function AppSidebar() {
           ) : (
             <Moon className="h-4 w-4 shrink-0" />
           )}
-          <span className="group-data-[collapsible=icon]:hidden" suppressHydrationWarning>
-            {mounted ? (theme === "dark" ? "Light mode" : "Dark mode") : "Toggle theme"}
+          <span
+            className="group-data-[collapsible=icon]:hidden"
+            suppressHydrationWarning
+          >
+            {mounted
+              ? theme === "dark"
+                ? "Light mode"
+                : "Dark mode"
+              : "Toggle theme"}
           </span>
         </Button>
       </SidebarFooter>

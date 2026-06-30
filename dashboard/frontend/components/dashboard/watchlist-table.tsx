@@ -12,12 +12,22 @@ import {
 } from "@/components/ui/table";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Badge } from "@/components/ui/badge";
-import { ArrowUpDown, TrendingUp, TrendingDown, Minus, ChevronRight } from "lucide-react";
+import {
+  ArrowUpDown,
+  TrendingUp,
+  TrendingDown,
+  Minus,
+  ChevronRight,
+} from "lucide-react";
 import { Button } from "@/components/ui/button";
 import type { KeywordSummary } from "@/lib/types";
 import { format } from "date-fns";
 
-type SortKey = "keyword" | "latest_positive_pct" | "delta_24h" | "total_count_24h";
+type SortKey =
+  | "keyword"
+  | "latest_positive_pct"
+  | "delta_24h"
+  | "total_count_24h";
 
 interface WatchlistTableProps {
   keywords: KeywordSummary[];
@@ -44,9 +54,11 @@ export function WatchlistTable({ keywords, isLoading }: WatchlistTableProps) {
     if (typeof av === "string" && typeof bv === "string") {
       return sortDir === "asc" ? av.localeCompare(bv) : bv.localeCompare(av);
     }
+    const an = av ?? (sortDir === "asc" ? Infinity : -Infinity);
+    const bn = bv ?? (sortDir === "asc" ? Infinity : -Infinity);
     return sortDir === "asc"
-      ? (av as number) - (bv as number)
-      : (bv as number) - (av as number);
+      ? (an as number) - (bn as number)
+      : (bn as number) - (an as number);
   });
 
   function SortButton({ col }: { col: SortKey }) {
@@ -97,7 +109,9 @@ export function WatchlistTable({ keywords, isLoading }: WatchlistTableProps) {
           <TableRow
             key={kw.keyword}
             className="cursor-pointer hover:bg-muted/50 group/row"
-            onClick={() => router.push(`/keyword/${encodeURIComponent(kw.keyword)}`)}
+            onClick={() =>
+              router.push(`/keyword/${encodeURIComponent(kw.keyword)}`)
+            }
           >
             <TableCell className="font-medium">{kw.keyword}</TableCell>
             <TableCell>
@@ -112,28 +126,37 @@ export function WatchlistTable({ keywords, isLoading }: WatchlistTableProps) {
               </div>
             </TableCell>
             <TableCell>
-              <span
-                className={
-                  kw.delta_24h > 0
-                    ? "text-emerald-500 flex items-center gap-0.5"
-                    : kw.delta_24h < 0
-                    ? "text-red-500 flex items-center gap-0.5"
-                    : "text-muted-foreground flex items-center gap-0.5"
-                }
-              >
-                {kw.delta_24h > 0 ? (
-                  <TrendingUp className="h-3.5 w-3.5" />
-                ) : kw.delta_24h < 0 ? (
-                  <TrendingDown className="h-3.5 w-3.5" />
-                ) : (
-                  <Minus className="h-3.5 w-3.5" />
-                )}
-                {kw.delta_24h > 0 ? "+" : ""}{kw.delta_24h.toFixed(1)}%
-              </span>
+              {kw.delta_24h == null ? (
+                <span className="text-muted-foreground text-xs">-</span>
+              ) : (
+                <span
+                  className={
+                    kw.delta_24h > 0
+                      ? "text-emerald-500 flex items-center gap-0.5"
+                      : kw.delta_24h < 0
+                        ? "text-red-500 flex items-center gap-0.5"
+                        : "text-muted-foreground flex items-center gap-0.5"
+                  }
+                >
+                  {kw.delta_24h > 0 ? (
+                    <TrendingUp className="h-3.5 w-3.5" />
+                  ) : kw.delta_24h < 0 ? (
+                    <TrendingDown className="h-3.5 w-3.5" />
+                  ) : (
+                    <Minus className="h-3.5 w-3.5" />
+                  )}
+                  {kw.delta_24h > 0 ? "+" : ""}
+                  {kw.delta_24h.toFixed(1)}%
+                </span>
+              )}
             </TableCell>
             <TableCell>{kw.total_count_24h.toLocaleString()}</TableCell>
             <TableCell className="text-muted-foreground text-sm">
-              {format(new Date(kw.last_seen_utc * 1000), "MMM d, HH:mm")}
+              {kw.last_seen_utc ? (
+                format(new Date(kw.last_seen_utc * 1000), "MMM d, HH:mm")
+              ) : (
+                <span className="italic text-xs">waiting for data…</span>
+              )}
             </TableCell>
             <TableCell>
               <ChevronRight className="h-4 w-4 text-muted-foreground opacity-0 group-hover/row:opacity-100 transition-opacity" />
@@ -142,7 +165,10 @@ export function WatchlistTable({ keywords, isLoading }: WatchlistTableProps) {
         ))}
         {sorted.length === 0 && (
           <TableRow>
-            <TableCell colSpan={5} className="text-center text-muted-foreground py-8">
+            <TableCell
+              colSpan={5}
+              className="text-center text-muted-foreground py-8"
+            >
               No keywords tracked yet. Add some below.
             </TableCell>
           </TableRow>

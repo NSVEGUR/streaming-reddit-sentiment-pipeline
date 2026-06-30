@@ -15,24 +15,30 @@ logger = logging.getLogger(__name__)
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    # ── startup ───────────────────────────────────────────────────────────────
+    # startup
     if settings.use_mock:
-        logger.info("USE_MOCK=true — seeding store from mock data (no Kafka needed)")
+        logger.info("USE_MOCK=true - seeding store from mock data (no Kafka needed)")
         from app.mock.data import seed_store
         seed_store()
     else:
-        # PRODUCTION: start Kafka consumer thread.
-        # Falls back to mock data automatically if broker is unreachable.
         logger.info(
-            "USE_MOCK=false — starting Kafka consumer (broker=%s)", settings.kafka_broker
+            "USE_MOCK=false - starting Kafka consumer (broker=%s)", settings.kafka_broker
         )
         from app.kafka import producer, consumer
+        from app.routers.keywords import FIXED_KEYWORDS
+        import app.store as store
+        # Set fixed keywords immediately so UI shows them before Kafka replay finishes
+        store.set_active_keywords(FIXED_KEYWORDS)
         producer.init(settings.kafka_broker)
+        # Also publish to Kafka so ml-inference re-syncs on restart
+        from app.kafka.producer import publish_keywords
+        publish_keywords(FIXED_KEYWORDS)
+        logger.info("Default keywords set and published: %s", FIXED_KEYWORDS)
         consumer.start(settings.kafka_broker, settings.kafka_consumer_group)
 
     yield
 
-    # ── shutdown ──────────────────────────────────────────────────────────────
+    # shutdown 
     if not settings.use_mock:
         from app.kafka import producer
         producer.flush()
@@ -52,7 +58,7 @@ app = FastAPI(
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],   # PRODUCTION: tighten to ["http://localhost:3000", "http://<VM_IP>:3000"]
+    allow_origins=["*"],
     allow_methods=["GET", "POST"],
     allow_headers=["*"],
 )

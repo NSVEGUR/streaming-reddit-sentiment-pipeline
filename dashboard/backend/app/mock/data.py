@@ -1,19 +1,6 @@
-"""
-Deterministic mock data generator.
-
-Produces 30 days of hourly Schema C sentiment results for 6 keywords.
-Called once at startup when USE_MOCK=true (or when Kafka is unreachable).
-
-Data characteristics:
-  - Base timestamp: 1554076800 = Apr 1, 2019 00:00 UTC (matches TopicA.pdf dataset range)
-  - 720 hourly windows per keyword  (30 days × 24 hours)
-  - Positive % follows a seeded sine wave per keyword for realistic variation
-  - Total count varies by weekday (150–400) vs weekend (50–180)
-  - Android controversy spike on day 15 (windows 336–360): positive_pct drops to ~40%
-  - model_version: "mock-v1" for all records
-"""
 import math
 from datetime import datetime, timezone
+import time
 
 BASE_UTC = 1_554_076_800  # Apr 1, 2019 00:00 UTC
 WINDOW_HOURS = 720        # 30 days × 24 h
@@ -107,7 +94,7 @@ MOCK_MODELS: list[dict] = [
         "accuracy": 0.91,
         "f1": 0.90,
         "embedding": "word2vec-300d",
-        "notes": "Best accuracy to date — current production",
+        "notes": "Best accuracy to date - current production",
         "is_latest": True,
         "confusion_matrix": [[4095, 405], [360, 4140]],
     },
@@ -168,13 +155,61 @@ def _generate_window(keyword: str, window_index: int) -> dict:
 
 
 def seed_store() -> None:
-    """
-    Load all mock data into the store.
-    Safe to call multiple times — upsert is idempotent.
-    """
     import app.store as store
     for keyword in KEYWORDS:
         for i in range(WINDOW_HOURS):
             point = _generate_window(keyword, i)
             store.upsert(keyword, point)
     store.set_active_keywords(list(KEYWORDS.keys()))
+
+def _mock_status() -> dict:
+    now = int(time.time())
+    services = [
+        "kafka", "zookeeper", "flink-jobmanager", "flink-taskmanager",
+        "data-provider", "preprocessing", "ml-trainer", "ml-inference",
+        "dashboard-frontend",
+    ]
+    rows = [{"name": s, "status": "mock", "checked_at_utc": now} for s in services]
+    rows.append({"name": "dashboard-backend", "status": "ok", "checked_at_utc": now})
+    rows.sort(key=lambda r: r["name"])
+    return {"services": rows}
+
+
+def _mock_flink_jobs() -> dict:
+    now_ms = int(time.time() * 1000)
+    start = now_ms - 3_600_000  # pretend jobs started 1h ago
+    return {
+        "jobs": [
+            {"id": "mock-job-001", "name": "Reddit Comments Preprocessing", "state": "RUNNING", "duration_ms": now_ms - start},
+            {"id": "mock-job-002", "name": "Sentiment Inference & Aggregation", "state": "RUNNING", "duration_ms": now_ms - start},
+        ],
+        "reachable": True,
+    }
+
+
+def _mock_kafka_topics() -> dict:
+    return {
+        "topics": [
+            {"name": "reddit.comments.raw",          "partitions": 1, "lag": 0, "msg_in_rate": 14.2},
+            {"name": "reddit.comments.clean",         "partitions": 1, "lag": 0, "msg_in_rate": 13.8},
+            {"name": "sentiment.results",             "partitions": 1, "lag": 0, "msg_in_rate": 0.28},
+            {"name": "sentiment.keyword.requests",    "partitions": 1, "lag": 0, "msg_in_rate": 0.01},
+        ]
+    }
+
+def _mock_drift() -> dict:
+    from app.mock.data import KEYWORDS
+    import math
+    keywords = []
+    for i, kw in enumerate(KEYWORDS):
+        cfg = KEYWORDS[kw]
+        # amplitude of the sine wave gives realistic std dev estimate
+        std = round(cfg["amplitude"] * 0.7 + 0.5, 2)
+        keywords.append({
+            "keyword": kw,
+            "std_dev": std,
+            "mean_pct": cfg["mean"],
+            "windows": 168,
+        })
+    overall = round(sum(k["std_dev"] for k in keywords) / len(keywords), 2)
+    return {"drift_score": overall, "keywords": keywords}

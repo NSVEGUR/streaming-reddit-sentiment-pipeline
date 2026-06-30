@@ -7,15 +7,23 @@ import { TrendingUp, TrendingDown } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Skeleton } from "@/components/ui/skeleton";
-import { KpiStrip } from "@/components/dashboard/KpiStrip";
-import { WatchlistTable } from "@/components/dashboard/WatchlistTable";
-import { KeywordManager } from "@/components/dashboard/KeywordManager";
+import { KpiStrip } from "@/components/dashboard/kpi-strip";
+import { WatchlistTable } from "@/components/dashboard/watchlist-table";
+import { KeywordManager } from "@/components/dashboard/keyword-manager";
 import { useOverview, useKeywords } from "@/hooks/use-queries";
 
 export default function OverviewPage() {
   const router = useRouter();
-  const { data: overview, isLoading: overviewLoading, isError: overviewError } = useOverview();
-  const { data: kwData, isLoading: kwLoading, isError: kwError } = useKeywords();
+  const {
+    data: overview,
+    isLoading: overviewLoading,
+    isError: overviewError,
+  } = useOverview();
+  const {
+    data: kwData,
+    isLoading: kwLoading,
+    isError: kwError,
+  } = useKeywords();
 
   useEffect(() => {
     function onKey(e: KeyboardEvent) {
@@ -32,13 +40,19 @@ export default function OverviewPage() {
   const kpiItems = overview
     ? [
         { label: "Keywords tracked", value: overview.total_keywords },
-        { label: "Avg positive %", value: `${overview.avg_positive_pct.toFixed(1)}%` },
-        { label: "Comments (24h)", value: overview.total_comments_24h.toLocaleString() },
+        {
+          label: "Avg positive %",
+          value: `${overview.avg_positive_pct.toFixed(1)}%`,
+        },
+        {
+          label: "Comments (24h)",
+          value: overview.total_comments_24h.toLocaleString(),
+        },
         {
           label: "Active since",
           value: overview.active_since_utc
             ? format(new Date(overview.active_since_utc * 1000), "MMM d, yyyy")
-            : "—",
+            : "-",
         },
       ]
     : [];
@@ -55,7 +69,7 @@ export default function OverviewPage() {
       {(overviewError || kwError) && (
         <Alert variant="destructive">
           <AlertDescription>
-            Backend unreachable — ensure FastAPI is running on port 8000.
+            Backend unreachable - ensure FastAPI is running on port 8000.
           </AlertDescription>
         </Alert>
       )}
@@ -82,7 +96,9 @@ export default function OverviewPage() {
               <CardContent>
                 <div className="flex items-center gap-2">
                   <TrendingUp className="h-5 w-5 text-emerald-500" />
-                  <span className="text-lg font-semibold">{overview.movers[0].keyword}</span>
+                  <span className="text-lg font-semibold">
+                    {overview.movers[0].keyword}
+                  </span>
                   <span className="text-emerald-500 text-sm font-medium ml-auto">
                     +{overview.movers[0].delta_24h.toFixed(1)}%
                   </span>
@@ -118,11 +134,16 @@ export default function OverviewPage() {
           <CardHeader>
             <div className="flex items-center justify-between">
               <CardTitle className="text-base">Watchlist</CardTitle>
-              <span className="text-xs text-muted-foreground">Click a row to deep-dive →</span>
+              <span className="text-xs text-muted-foreground">
+                Click a row to deep-dive →
+              </span>
             </div>
           </CardHeader>
           <CardContent>
-            <WatchlistTable keywords={kwData?.keywords ?? []} isLoading={kwLoading} />
+            <WatchlistTable
+              keywords={kwData?.keywords ?? []}
+              isLoading={kwLoading}
+            />
           </CardContent>
         </Card>
 

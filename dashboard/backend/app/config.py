@@ -10,10 +10,5 @@ class Settings(BaseSettings):
 
     model_config = {"env_file": ".env", "env_file_encoding": "utf-8"}
 
-    # PRODUCTION:
-    #   USE_MOCK=false
-    #   KAFKA_BROKER=kafka:9092          (inside Docker network)
-    #   MODEL_REGISTRY_PATH=/models      (mounted shared volume)
-
 
 settings = Settings()

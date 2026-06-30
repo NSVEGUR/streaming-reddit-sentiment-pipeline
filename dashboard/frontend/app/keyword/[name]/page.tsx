@@ -8,9 +8,10 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Skeleton } from "@/components/ui/skeleton";
-import { KpiStrip } from "@/components/dashboard/KpiStrip";
-import { SentimentLineChart } from "@/components/dashboard/SentimentLineChart";
+import { KpiStrip } from "@/components/dashboard/kpi-strip";
+import { SentimentLineChart } from "@/components/dashboard/sentiment-line-chart";
 import { useSentiment, useKeywords } from "@/hooks/use-queries";
+import { decodeHtmlEntities } from "@/lib/utils";
 import type { DataPoint } from "@/lib/types";
 
 function computeStats(data: DataPoint[]) {
@@ -177,37 +178,49 @@ export default function KeywordDeepDivePage({
 
         <Card className="col-span-2">
           <CardHeader className="pb-2">
-            <CardTitle className="text-sm">Language distribution</CardTitle>
+            <CardTitle className="text-sm">Sentiment by language</CardTitle>
           </CardHeader>
           <CardContent>
             {isLoading ? (
               <Skeleton className="h-[200px] w-full" />
             ) : langEntries.length === 0 ? (
               <p className="text-xs text-muted-foreground">No language data available</p>
-            ) : (
-              <div className="space-y-3">
-                <p className="text-xs text-muted-foreground mb-4">
-                  Language breakdown across {dataPoints.length} sentiment windows
-                </p>
-                {langEntries.map(([lang, count]) => {
-                  const pct = Math.round((count / dataPoints.length) * 100);
-                  const label: Record<string, string> = { en: "English", de: "German", fr: "French", es: "Spanish", unknown: "Unknown" };
-                  return (
+            ) : (() => {
+              const LANG_LABEL: Record<string, string> = { en: "English", de: "German", fr: "French", es: "Spanish", unknown: "Unknown" };
+              const langSentiment: Record<string, { totalPct: number; count: number }> = {};
+              dataPoints.forEach((p) => {
+                const lang = p.language ?? "unknown";
+                if (!langSentiment[lang]) langSentiment[lang] = { totalPct: 0, count: 0 };
+                langSentiment[lang].totalPct += p.positive_pct;
+                langSentiment[lang].count += 1;
+              });
+              const entries = Object.entries(langSentiment)
+                .map(([lang, { totalPct, count }]) => ({ lang, avgPct: Math.round(totalPct / count * 10) / 10, count }))
+                .sort((a, b) => b.count - a.count);
+              return (
+                <div className="space-y-3">
+                  <p className="text-xs text-muted-foreground mb-4">
+                    Avg positive sentiment per language · {dataPoints.length} windows
+                  </p>
+                  {entries.map(({ lang, avgPct, count }) => (
                     <div key={lang} className="flex items-center gap-3">
                       <span className="text-xs font-medium w-20 shrink-0">
-                        {label[lang] ?? lang.toUpperCase()}
+                        {LANG_LABEL[lang] ?? lang.toUpperCase()}
                       </span>
                       <div className="flex-1 h-2 bg-muted rounded-full overflow-hidden">
-                        <div className="h-full bg-chart-1 rounded-full" style={{ width: `${pct}%` }} />
+                        <div
+                          className={`h-full rounded-full ${avgPct >= 60 ? "bg-emerald-500" : avgPct >= 45 ? "bg-yellow-500" : "bg-red-500"}`}
+                          style={{ width: `${avgPct}%` }}
+                        />
                       </div>
-                      <span className="text-xs text-muted-foreground tabular-nums w-16 text-right">
-                        {pct}% ({count})
+                      <span className="text-xs tabular-nums w-20 text-right text-muted-foreground">
+                        {avgPct}% · {count}w
                       </span>
                     </div>
-                  );
-                })}
-              </div>
-            )}
+                  ))}
+                </div>
+              );
+            })()}
           </CardContent>
         </Card>
       </div>
@@ -226,7 +239,6 @@ export default function KeywordDeepDivePage({
                 if (p.subreddit) counts[p.subreddit] = (counts[p.subreddit] ?? 0) + p.total_count;
               });
               const top = Object.entries(counts).sort((a, b) => b[1] - a[1]).slice(0, 5);
-              const total = top.reduce((s, [, c]) => s + c, 0);
               if (top.length === 0) return (
                 <p className="text-xs text-muted-foreground">Subreddit data flows in production</p>
               );
@@ -266,7 +278,7 @@ export default function KeywordDeepDivePage({
                       {p.subreddit && <span className="font-mono mr-2">{p.subreddit}</span>}
                       {format(new Date(p.window_start_utc * 1000), "MMM d, HH:mm")}
                     </p>
-                    <p className="text-xs line-clamp-2">{p.original_body}</p>
+                    <p className="text-xs line-clamp-2">{decodeHtmlEntities(p.original_body!)}</p>
                   </div>
                 ))
               )

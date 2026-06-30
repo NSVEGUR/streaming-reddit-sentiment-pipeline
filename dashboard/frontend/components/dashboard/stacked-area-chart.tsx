@@ -7,6 +7,7 @@ import {
   YAxis,
   CartesianGrid,
   Tooltip,
+  Legend,
   ResponsiveContainer,
 } from "recharts";
 import { format } from "date-fns";
@@ -55,9 +56,11 @@ export function StackedAreaChart({ data, height = 200 }: StackedAreaChartProps) 
             name === "positive_pct" ? "Positive" : "Negative",
           ]}
         />
+        <Legend wrapperStyle={{ fontSize: 11 }} />
         <Area
           type="monotone"
           dataKey="positive_pct"
+          name="Positive"
           stackId="1"
           stroke="var(--chart-1)"
           fill="var(--chart-1)"
@@ -66,6 +69,7 @@ export function StackedAreaChart({ data, height = 200 }: StackedAreaChartProps) 
         <Area
           type="monotone"
           dataKey="negative_pct"
+          name="Negative"
           stackId="1"
           stroke="var(--chart-3)"
           fill="var(--chart-3)"

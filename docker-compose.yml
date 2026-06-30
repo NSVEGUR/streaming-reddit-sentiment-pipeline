@@ -1,5 +1,4 @@
 services:
-
   zookeeper:
     image: wurstmeister/zookeeper:latest
     container_name: zookeeper
@@ -53,6 +52,8 @@ services:
   preprocessing:
     build: ./preprocessing
     container_name: preprocessing
+    ports:
+      - "8090:8090"
     environment:
       - KAFKA_BROKER=kafka:9092
     depends_on:
@@ -65,11 +66,13 @@ services:
       context: .
       dockerfile: ml/inference/Dockerfile
     container_name: ml-inference
+    ports:
+      - "8091:8091"
     environment:
       - KAFKA_BROKER=kafka:9092
       - MODEL_REGISTRY_PATH=/models
       - WINDOW_SECONDS=3600
-      - KEYWORDS=Android,Apple
+      - KEYWORDS=Android,Apple,Samsung,Google,iPhone,Linux
       - KEYWORD_MODE=DYNAMIC
     volumes:
       - ./models:/models

@@ -18,7 +18,10 @@ interface KpiStripProps {
 
 export function KpiStrip({ items, className }: KpiStripProps) {
   return (
-    <div className={cn("grid gap-3", className)} style={{ gridTemplateColumns: `repeat(${items.length}, minmax(0, 1fr))` }}>
+    <div
+      className={cn("grid gap-3", className)}
+      style={{ gridTemplateColumns: `repeat(${items.length}, minmax(0, 1fr))` }}
+    >
       {items.map((item) => (
         <Card key={item.label} className="py-3">
           <CardContent className="px-4 py-0">
@@ -30,7 +33,9 @@ export function KpiStrip({ items, className }: KpiStripProps) {
                 {item.value}
               </span>
               {item.unit && (
-                <span className="text-sm text-muted-foreground">{item.unit}</span>
+                <span className="text-sm text-muted-foreground">
+                  {item.unit}
+                </span>
               )}
             </div>
             {item.delta !== undefined && (
@@ -40,16 +45,18 @@ export function KpiStrip({ items, className }: KpiStripProps) {
                   item.delta > 0
                     ? "text-emerald-500"
                     : item.delta < 0
-                    ? "text-red-500"
-                    : "text-muted-foreground"
+                      ? "text-red-500"
+                      : "text-muted-foreground",
                 )}
               >
-                {item.delta > 0 ? "↑" : item.delta < 0 ? "↓" : "—"}{" "}
+                {item.delta > 0 ? "↑" : item.delta < 0 ? "↓" : "-"}{" "}
                 {Math.abs(item.delta).toFixed(1)}%
               </p>
             )}
             {item.sublabel && (
-              <p className="text-xs text-muted-foreground mt-0.5">{item.sublabel}</p>
+              <p className="text-xs text-muted-foreground mt-0.5">
+                {item.sublabel}
+              </p>
             )}
           </CardContent>
         </Card>

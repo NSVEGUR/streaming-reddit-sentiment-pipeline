@@ -1,9 +1,3 @@
-"""
-In-memory data store for Schema C sentiment results.
-
-All routers read from here. The Kafka consumer thread writes to here in production;
-mock/data.py writes to here in mock mode. Thread-safe via a single lock.
-"""
 import threading
 from typing import Optional
 
@@ -21,7 +15,6 @@ RANGE_SECONDS: dict[str, int] = {
 
 
 def upsert(keyword: str, point: dict) -> None:
-    """Insert or replace a data point for a keyword (keyed on window_start_utc)."""
     with _lock:
         if keyword not in _data:
             _data[keyword] = []
@@ -39,7 +32,6 @@ def get_series(
     limit: int = 100,
     time_range: Optional[str] = None,
 ) -> list[dict]:
-    """Return filtered, limited time series for one keyword."""
     with _lock:
         data = list(_data.get(keyword, []))
     if not data:
@@ -51,12 +43,17 @@ def get_series(
 
 
 def get_all_keywords_summary() -> list[dict]:
-    """Return each keyword with its latest snapshot and 24h delta. Used by watchlist."""
     with _lock:
         snapshot = {kw: list(pts) for kw, pts in _data.items() if pts}
+        active = list(_active_keywords)
+
+    # When active keywords are set, only show those — respects removals even if _data still has old entries
+    visible = set(active) if active else set(snapshot.keys())
 
     result = []
     for kw, points in snapshot.items():
+        if kw not in visible:
+            continue
         latest = points[-1]
         now_approx = latest["window_end_utc"]
         cutoff = now_approx - 86_400
@@ -64,8 +61,7 @@ def get_all_keywords_summary() -> list[dict]:
         points_24h = [p for p in points if p["window_start_utc"] >= cutoff]
         prev_points = [p for p in points if p["window_end_utc"] <= cutoff]
 
-        prev_pct = prev_points[-1]["positive_pct"] if prev_points else latest["positive_pct"]
-        delta = round(latest["positive_pct"] - prev_pct, 1)
+        delta = round(latest["positive_pct"] - prev_points[-1]["positive_pct"], 1) if prev_points else None
         total_24h = sum(p["total_count"] for p in points_24h)
 
         result.append({
@@ -77,12 +73,24 @@ def get_all_keywords_summary() -> list[dict]:
             "last_seen_utc": latest["window_end_utc"],
         })
 
+    # Include active keywords that have no data yet so the UI shows them immediately
+    tracked = {r["keyword"] for r in result}
+    for kw in active:
+        if kw not in tracked:
+            result.append({
+                "keyword": kw,
+                "latest_positive_pct": 0.0,
+                "latest_negative_pct": 0.0,
+                "delta_24h": 0.0,
+                "total_count_24h": 0,
+                "last_seen_utc": None,
+            })
+
     result.sort(key=lambda r: r["keyword"])
     return result
 
 
 def get_overview() -> dict:
-    """Compute global KPIs and movers. Used by Overview screen."""
     with _lock:
         snapshot = {kw: list(pts) for kw, pts in _data.items() if pts}
 
@@ -115,8 +123,7 @@ def get_overview() -> dict:
         if active_since is None or first_ts < active_since:
             active_since = first_ts
 
-        prev_pct = prev_pts[-1]["positive_pct"] if prev_pts else latest["positive_pct"]
-        delta = round(latest["positive_pct"] - prev_pct, 1)
+        delta = round(latest["positive_pct"] - prev_pts[-1]["positive_pct"], 1) if prev_pts else 0.0
         movers.append({
             "keyword": kw,
             "delta_24h": delta,
@@ -144,6 +151,16 @@ def set_active_keywords(keywords: list[str]) -> None:
 def get_active_keywords() -> list[str]:
     with _lock:
         return list(_active_keywords)
+
+
+def get_visible_keywords() -> list[str]:
+    """Active keywords if set, otherwise all keywords that have data.
+    Use this instead of get_active_keywords() so drift/alerts work
+    after a backend restart before keywords are re-published."""
+    with _lock:
+        if _active_keywords:
+            return list(_active_keywords)
+        return [kw for kw, pts in _data.items() if pts]
 
 
 def clear() -> None:

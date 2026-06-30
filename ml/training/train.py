@@ -154,7 +154,7 @@ def write_model_registry(
     if temp.exists() or temp.is_symlink():
         temp.unlink()
     try:
-        temp.symlink_to(version_dir.resolve(), target_is_directory=True)
+        temp.symlink_to(version_dir.name, target_is_directory=True)
         os.replace(temp, latest)
     except OSError:
         if latest.exists() or latest.is_symlink():
