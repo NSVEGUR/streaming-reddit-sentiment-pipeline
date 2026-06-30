@@ -10,12 +10,24 @@ from pyflink.datastream.connectors.kafka import (
     KafkaSink,
     KafkaSource,
 )
-from cleaner import preprocess_comment
 
+from cleaner import stage_1_fast_clean, stage_2_heavy_nlp
+
+# --- ENVIRONMENT & CONFIGURATION ---
 BROKER = os.getenv("KAFKA_BROKER", "kafka:9092")
 
+# Hardcoded to 5 to map exactly 1:1 with our Kafka topic partitions. 
+# Prevents idle TaskManager slots and avoids data skew.
+# Change it when implementing Autoscaling
+PARALLELISM = 5 
 
-def build_source(topic, group_id):
+# --- KAFKA CONNECTORS ---
+# We use SimpleStringSchema across the board and handle JSON serialization 
+# manually inside the map functions. It avoids Flink's strict type-system 
+# headaches when dealing with deeply nested or schema-less JSON payloads.
+
+def build_source(topic: str, group_id: str) -> KafkaSource:
+    """Constructs a Kafka Source to read raw strings from the earliest available offset."""
     return (
         KafkaSource.builder()
         .set_bootstrap_servers(BROKER)
@@ -27,7 +39,8 @@ def build_source(topic, group_id):
     )
 
 
-def build_sink(topic):
+def build_sink(topic: str) -> KafkaSink:
+    """Constructs a Kafka Sink to write processed strings back to the broker."""
     return (
         KafkaSink.builder()
         .set_bootstrap_servers(BROKER)
@@ -40,65 +53,84 @@ def build_sink(topic):
         .build()
     )
 
+# --- PROCESSING LOGIC ---
+# This stage is divided into 2 distinct Flink jobs to optimize resource usage and 
+# avoid unnecessary NLP processing on irrelevant messages.
 
-# stage 1 - just filter out placeholders, pass everything else through unchanged
-def stage1_basic_clean(message: str) -> str:
+def process_stage_1(message: str) -> str:
+    """
+    Deserializes raw JSON, executes the fast-pass cleaning (HTML/URLs), 
+    and evaluates if the message should bypass NLP processing.
+    Fast-pass cleanup (HTML/URLs). 
+    Try/except acts as a dead-letter filter—malformed messages are 
+    caught here and returning None allows us to filter them out downstream.
+    """
     try:
         raw = json.loads(message)
-        body = raw.get("body", "")
-        if body.strip().lower() in {"[removed]", "[deleted]", ""}:
-            return None
-        return message
+        intermediate_data = stage_1_fast_clean(raw)
+        return json.dumps(intermediate_data, ensure_ascii=False)
     except Exception as e:
-        print("stage1 error:", e)
+        print(f"Stage 1 Execution Error: {e}")
         return None
 
 
-# stage 2 - full cleaning via cleaner.py
-#eg Tokenization, lowercasing, punctuation removal, etc.
-def stage2_full_clean(message: str) -> str:
+def process_stage_2(message: str) -> str:
+    """
+    Deserializes intermediate JSON, executes heavy NLP tasks (tokenization, 
+    langdetect) only if valid, and outputs the final Schema B payload.
+    Fast-pass cleanup (HTML/URLs). 
+    Try/except acts as a dead-letter filter—malformed messages are 
+    caught here and returning None allows us to filter them out downstream.
+    """
     try:
-        raw = json.loads(message)
-        clean = preprocess_comment(raw)
-        return json.dumps(clean, ensure_ascii=False)
+        intermediate_data = json.loads(message)
+        final_clean_data = stage_2_heavy_nlp(intermediate_data)
+        return json.dumps(final_clean_data, ensure_ascii=False)
     except Exception as e:
-        print("stage2 error:", e)
+        print(f"Stage 2 Execution Error: {e}")
         return None
 
 
 def main():
+    
+    
     env = StreamExecutionEnvironment.get_execution_environment()
-    # set parallelism to 5 for better throughput according to the new architecture
-    env.set_parallelism(5)
+    env.set_parallelism(PARALLELISM) 
+    
+    # Ensures Flink workers use the local python env with our pip dependencies 
+    env.set_python_executable("python3")
 
-    # stage 1 - raw -> filtered (drop placeholders)
-    raw_stream = env.from_source(
-        build_source("reddit.comments.raw", "group.preprocessing.stage1"),
-        WatermarkStrategy.no_watermarks(),
-        "source-raw"
-    )
-
-    filtered_stream = (
-        raw_stream
-        .map(stage1_basic_clean, output_type=Types.STRING())
+    # ---------------------------------------------------------
+    # STAGE 1: Raw Ingestion & Light Filtering
+    # ---------------------------------------------------------
+    (
+        env.from_source(
+            build_source("reddit.comments.raw", "group.preprocessing.stage1"),
+            WatermarkStrategy.no_watermarks(),
+            "source-raw"
+        )
+        .map(process_stage_1, output_type=Types.STRING())
         .filter(lambda x: x is not None)
-    )
-    filtered_stream.sink_to(build_sink("reddit.comments.filtered"))
-
-    # stage 2 - filtered -> clean (full cleaning)
-    filtered_input = env.from_source(
-        build_source("reddit.comments.filtered", "group.preprocessing.stage2"),
-        WatermarkStrategy.no_watermarks(),
-        "source-filtered"
+        .sink_to(build_sink("reddit.comments.filtered")) 
     )
 
-    clean_stream = (
-        filtered_input
-        .map(stage2_full_clean, output_type=Types.STRING())
-        .filter(lambda x: x is not None)
+    # ---------------------------------------------------------
+    # STAGE 2: Heavy NLP & Final Output
+    # ---------------------------------------------------------
+    # Reads from the intermediate topic created above. This decoupled 
+    # approach gives us a buffer in Kafka if the heavy NLP tasks lag behind.
+    (
+        env.from_source(
+            build_source("reddit.comments.filtered", "group.preprocessing.stage2"),
+            WatermarkStrategy.no_watermarks(),
+            "source-filtered"
+        )
+        .map(process_stage_2, output_type=Types.STRING())
+        .filter(lambda x: x is not None) # Drop NLP failures
+        .sink_to(build_sink("reddit.comments.clean"))
     )
-    clean_stream.sink_to(build_sink("reddit.comments.clean"))
 
+    # Trigger Cluster Execution
     env.execute("reddit-preprocessing-pipeline")
 
 
