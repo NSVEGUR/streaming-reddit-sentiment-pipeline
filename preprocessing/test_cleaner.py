@@ -319,7 +319,7 @@ def test_replacing_urls():
     clean = preprocess_comment(raw)
 
     assert "Template" in clean["tokens"]
-    assert "URL" in clean["tokens"]
+    assert "URL" not in clean["tokens"]
     assert "https" not in clean["tokens"]
     assert "imgur" not in clean["tokens"]
     assert "com" not in clean["tokens"]
@@ -411,7 +411,7 @@ if __name__ == "__main__":
         ("Single-word language case: language is unknown", test_single_word_language_is_unknown),
         ("Two-word language case: language is unknown", test_two_word_language_is_unknown),
         ("Short sentiment case: useful tokens are preserved", test_short_sentiment_tokens_preserved),
-        ("URL case: link fragments are replaced", test_replacing_urls),
+        ("URL case: link fragments are removed", test_replacing_urls),
         ("Schema case: output contains only Schema B fields", test_schema_b_fields_only),
         ("Markup case: HTML entities and Reddit quotes are cleaned", test_html_and_reddit_markdown_cleaning),
         ("Zero-width case: x200b marker is removed", test_zero_width_marker_removed),
