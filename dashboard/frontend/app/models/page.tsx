@@ -136,13 +136,17 @@ export default function ModelsPage() {
                         </div>
                       </TableCell>
                       <TableCell className="text-sm tabular-nums">
-                        {v.precision != null ? `${(v.precision * 100).toFixed(1)}%` : "—"}
+                        {v.precision != null
+                          ? `${(v.precision * 100).toFixed(1)}%`
+                          : "-"}
                       </TableCell>
                       <TableCell className="text-sm tabular-nums">
-                        {v.recall != null ? `${(v.recall * 100).toFixed(1)}%` : "—"}
+                        {v.recall != null
+                          ? `${(v.recall * 100).toFixed(1)}%`
+                          : "-"}
                       </TableCell>
                       <TableCell className="text-sm tabular-nums">
-                        {v.f1 != null ? `${(v.f1 * 100).toFixed(1)}%` : "—"}
+                        {v.f1 != null ? `${(v.f1 * 100).toFixed(1)}%` : "-"}
                       </TableCell>
                       <TableCell className="text-sm">{v.embedding}</TableCell>
                       <TableCell className="text-sm text-muted-foreground">
@@ -259,33 +263,48 @@ export default function ModelsPage() {
                   )}
                   {precDelta !== null && (
                     <div>
-                      <p className="text-xs text-muted-foreground mb-1">Precision</p>
-                      <p className="font-medium">
-                        {(prev.precision! * 100).toFixed(1)}% → {(curr.precision! * 100).toFixed(1)}%
+                      <p className="text-xs text-muted-foreground mb-1">
+                        Precision
                       </p>
-                      <p className={`text-xs ${precDelta >= 0 ? "text-emerald-600 dark:text-emerald-400" : "text-destructive"}`}>
+                      <p className="font-medium">
+                        {(prev.precision! * 100).toFixed(1)}% →{" "}
+                        {(curr.precision! * 100).toFixed(1)}%
+                      </p>
+                      <p
+                        className={`text-xs ${precDelta >= 0 ? "text-emerald-600 dark:text-emerald-400" : "text-destructive"}`}
+                      >
                         {precDelta >= 0 ? `+${precDelta}%` : `${precDelta}%`}
                       </p>
                     </div>
                   )}
                   {recDelta !== null && (
                     <div>
-                      <p className="text-xs text-muted-foreground mb-1">Recall</p>
-                      <p className="font-medium">
-                        {(prev.recall! * 100).toFixed(1)}% → {(curr.recall! * 100).toFixed(1)}%
+                      <p className="text-xs text-muted-foreground mb-1">
+                        Recall
                       </p>
-                      <p className={`text-xs ${recDelta >= 0 ? "text-emerald-600 dark:text-emerald-400" : "text-destructive"}`}>
+                      <p className="font-medium">
+                        {(prev.recall! * 100).toFixed(1)}% →{" "}
+                        {(curr.recall! * 100).toFixed(1)}%
+                      </p>
+                      <p
+                        className={`text-xs ${recDelta >= 0 ? "text-emerald-600 dark:text-emerald-400" : "text-destructive"}`}
+                      >
                         {recDelta >= 0 ? `+${recDelta}%` : `${recDelta}%`}
                       </p>
                     </div>
                   )}
                   {f1Delta !== null && (
                     <div>
-                      <p className="text-xs text-muted-foreground mb-1">F1 Score</p>
-                      <p className="font-medium">
-                        {(prev.f1! * 100).toFixed(1)}% → {(curr.f1! * 100).toFixed(1)}%
+                      <p className="text-xs text-muted-foreground mb-1">
+                        F1 Score
                       </p>
-                      <p className={`text-xs ${f1Delta >= 0 ? "text-emerald-600 dark:text-emerald-400" : "text-destructive"}`}>
+                      <p className="font-medium">
+                        {(prev.f1! * 100).toFixed(1)}% →{" "}
+                        {(curr.f1! * 100).toFixed(1)}%
+                      </p>
+                      <p
+                        className={`text-xs ${f1Delta >= 0 ? "text-emerald-600 dark:text-emerald-400" : "text-destructive"}`}
+                      >
                         {f1Delta >= 0 ? `+${f1Delta}%` : `${f1Delta}%`}
                       </p>
                     </div>

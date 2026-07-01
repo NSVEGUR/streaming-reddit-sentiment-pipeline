@@ -148,6 +148,7 @@ start_all() {
     docker compose up -d \
         zookeeper kafka flink-jobmanager flink-taskmanager \
         preprocessing ml-inference kafka-ui \
+        redis redis-insight \
         dashboard-backend dashboard-frontend
 
     wait_for_kafka
@@ -158,10 +159,11 @@ start_all() {
     echo ""
     echo -e "  ${BOLD}Dashboard:${NC}  http://$vm_ip:3000"
     echo -e "  ${BOLD}API docs:${NC}   http://$vm_ip:8000/docs"
-    echo -e "  ${BOLD}Kafka UI:${NC}   http://$vm_ip:8080"
-    echo -e "  ${BOLD}Flink UI:${NC}   http://$vm_ip:8081"
+    echo -e "  ${BOLD}Kafka UI:${NC}    http://$vm_ip:8080"
+    echo -e "  ${BOLD}Flink UI:${NC}    http://$vm_ip:8081"
+    echo -e "  ${BOLD}RedisInsight:${NC} http://$vm_ip:5540"
     echo ""
-    echo -e "  ${YELLOW}Make sure GCP firewall allows TCP: 3000, 8000, 8080, 8081${NC}"
+    echo -e "  ${YELLOW}Make sure GCP firewall allows TCP: 3000, 8000, 8080, 8081, 5540${NC}"
     echo ""
     echo "Now feed data:"
     echo -e "  ${CYAN}./scripts/cloud_dashboard.sh producer${NC}         (500K comments, ~25 min total)"
@@ -234,8 +236,9 @@ show_status() {
     info "=== Public URLs ==="
     printf "  %-20s %s\n" "Dashboard"  "http://$vm_ip:3000"
     printf "  %-20s %s\n" "API docs"   "http://$vm_ip:8000/docs"
-    printf "  %-20s %s\n" "Kafka UI"   "http://$vm_ip:8080"
-    printf "  %-20s %s\n" "Flink UI"   "http://$vm_ip:8081"
+    printf "  %-20s %s\n" "Kafka UI"    "http://$vm_ip:8080"
+    printf "  %-20s %s\n" "Flink UI"    "http://$vm_ip:8081"
+    printf "  %-20s %s\n" "RedisInsight" "http://$vm_ip:5540"
 }
 
 stop_services() {

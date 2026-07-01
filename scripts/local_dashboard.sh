@@ -50,8 +50,8 @@ header()  { echo -e "\n${BOLD}${GREEN}$*${NC}\n"; }
 
 # ── helpers ───────────────────────────────────────────────────────────────────
 
-INFRA_SERVICES="zookeeper kafka flink-jobmanager flink-taskmanager preprocessing ml-inference kafka-ui"
-ALL_SERVICES="zookeeper kafka flink-jobmanager flink-taskmanager preprocessing ml-inference kafka-ui dashboard-backend dashboard-frontend"
+INFRA_SERVICES="zookeeper kafka flink-jobmanager flink-taskmanager preprocessing ml-inference kafka-ui redis"
+ALL_SERVICES="zookeeper kafka flink-jobmanager flink-taskmanager preprocessing ml-inference kafka-ui redis redis-insight dashboard-backend dashboard-frontend"
 
 wait_for_kafka() {
     info "Waiting for Kafka topics to be ready..."
@@ -83,7 +83,7 @@ start_infra() {
     cd "$REPO_ROOT"
     docker compose up -d $INFRA_SERVICES
     wait_for_kafka
-    success "Infra up → Kafka UI: http://localhost:8080 | Flink UI: http://localhost:8081"
+    success "Infra up → Kafka UI: http://localhost:8080 | Flink UI: http://localhost:8081 | RedisInsight: http://localhost:5540"
     echo ""
     echo "Now run in separate terminals:"
     echo -e "  ${CYAN}./scripts/local_dashboard.sh backend${NC}   (local backend, hot-reload)"
@@ -225,6 +225,7 @@ show_status() {
     printf "  %-20s %s\n" "API docs"    "http://localhost:8000/docs"
     printf "  %-20s %s\n" "Kafka UI"    "http://localhost:8080"
     printf "  %-20s %s\n" "Flink UI"    "http://localhost:8081"
+    printf "  %-20s %s\n" "RedisInsight" "http://localhost:5540"
 }
 
 print_help() {

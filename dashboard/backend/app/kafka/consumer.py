@@ -19,22 +19,19 @@ def start(broker: str, group_id: str) -> None:
 
 
 def _run(broker: str, group_id: str) -> None:
-    # PRODUCTION: consumes Schema C from sentiment.results.
     try:
         from confluent_kafka import Consumer, KafkaError
     except ImportError:
-        logger.warning("confluent_kafka not installed - falling back to mock data")
-        _fallback_to_mock()
+        logger.warning("confluent_kafka not installed - consumer thread exiting (dashboard shows Redis-restored or empty data)")
         return
 
     c = Consumer({
         "bootstrap.servers": broker,
         "group.id": group_id,
-        "enable.auto.commit": False,  # never commit — always replay from beginning on restart
+        "enable.auto.commit": False,  
     })
 
-    # Use assign() + OFFSET_BEGINNING to bypass any previously committed offsets.
-    # subscribe() respects committed offsets; assign() with explicit offset does not.
+
     try:
         from confluent_kafka import TopicPartition, OFFSET_BEGINNING
         meta = c.list_topics("sentiment.results", timeout=5)
@@ -45,18 +42,15 @@ def _run(broker: str, group_id: str) -> None:
         c.assign(partitions)
         logger.info("Kafka consumer assigned to sentiment.results from OFFSET_BEGINNING (%d partitions)", len(partitions))
     except Exception as exc:
-        logger.warning("Kafka assign failed (%s) - falling back to mock data", exc)
+        logger.warning("Kafka assign failed (%s) - consumer thread exiting (Kafka unavailable)", exc)
         c.close()
-        _fallback_to_mock()
         return
 
-    # Probe connectivity
     try:
         msg = c.poll(timeout=3.0)
     except Exception as exc:
-        logger.warning("Kafka first poll failed (%s) - falling back to mock data", exc)
+        logger.warning("Kafka first poll failed (%s) - consumer thread exiting", exc)
         c.close()
-        _fallback_to_mock()
         return
 
     import app.store as store
@@ -76,7 +70,6 @@ def _run(broker: str, group_id: str) -> None:
                 "subreddit":             data.get("subreddit"),
                 "original_body":         data.get("original_body"),
                 "language":              data.get("language", "unknown"),
-                # Only meaningful for live data — historical replays (>1h old) show None
                 "processing_latency_ms": (
                     max(0, int((time.time() - data["window_end_utc"]) * 1000))
                     if time.time() - data["window_end_utc"] < 3600
@@ -101,7 +94,3 @@ def _run(broker: str, group_id: str) -> None:
         _process(msg)
 
 
-def _fallback_to_mock() -> None:
-    logger.info("Kafka unreachable - loading mock data as fallback")
-    from app.mock.data import seed_store
-    seed_store()

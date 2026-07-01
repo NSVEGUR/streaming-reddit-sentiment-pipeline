@@ -156,10 +156,11 @@ def _generate_window(keyword: str, window_index: int) -> dict:
 
 def seed_store() -> None:
     import app.store as store
-    for keyword in KEYWORDS:
-        for i in range(WINDOW_HOURS):
-            point = _generate_window(keyword, i)
-            store.upsert(keyword, point)
+    data = {
+        keyword: [_generate_window(keyword, i) for i in range(WINDOW_HOURS)]
+        for keyword in KEYWORDS
+    }
+    store.bulk_load(data)  # bypasses Redis write-through - mock data must never reach Redis
     store.set_active_keywords(list(KEYWORDS.keys()))
 
 def _mock_status() -> dict:
@@ -171,6 +172,7 @@ def _mock_status() -> dict:
     ]
     rows = [{"name": s, "status": "mock", "checked_at_utc": now} for s in services]
     rows.append({"name": "dashboard-backend", "status": "ok", "checked_at_utc": now})
+    rows.append({"name": "redis", "status": "mock", "checked_at_utc": now})
     rows.sort(key=lambda r: r["name"])
     return {"services": rows}
 

@@ -93,6 +93,25 @@ services:
       - kafka
     restart: unless-stopped
 
+  redis:
+    image: redis:7-alpine
+    container_name: redis
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis-data:/data
+    command: redis-server --appendonly yes
+    restart: unless-stopped
+
+  redis-insight:
+    image: redis/redisinsight:latest
+    container_name: redis-insight
+    ports:
+      - "5540:5540"
+    depends_on:
+      - redis
+    restart: unless-stopped
+
   dashboard-backend:
     build: ./dashboard/backend
     container_name: dashboard-backend
@@ -102,10 +121,12 @@ services:
       - USE_MOCK=false
       - KAFKA_BROKER=kafka:9092
       - MODEL_REGISTRY_PATH=/models
+      - REDIS_URL=redis://redis:6379
     volumes:
       - ./models:/models
     depends_on:
       - kafka
+      - redis
     restart: unless-stopped
 
   dashboard-frontend:
@@ -122,4 +143,6 @@ services:
 
 volumes:
   model-registry:
+    driver: local
+  redis-data:
     driver: local

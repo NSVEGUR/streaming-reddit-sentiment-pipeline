@@ -15,6 +15,7 @@ RANGE_SECONDS: dict[str, int] = {
 
 
 def upsert(keyword: str, point: dict) -> None:
+    from app import redis_client
     with _lock:
         if keyword not in _data:
             _data[keyword] = []
@@ -22,9 +23,11 @@ def upsert(keyword: str, point: dict) -> None:
         for i, existing in enumerate(bucket):
             if existing["window_start_utc"] == point["window_start_utc"]:
                 bucket[i] = point
-                return
-        bucket.append(point)
-        bucket.sort(key=lambda p: p["window_start_utc"])
+                break
+        else:
+            bucket.append(point)
+            bucket.sort(key=lambda p: p["window_start_utc"])
+    redis_client.save_point(keyword, point) 
 
 
 def get_series(
@@ -47,7 +50,6 @@ def get_all_keywords_summary() -> list[dict]:
         snapshot = {kw: list(pts) for kw, pts in _data.items() if pts}
         active = list(_active_keywords)
 
-    # When active keywords are set, only show those — respects removals even if _data still has old entries
     visible = set(active) if active else set(snapshot.keys())
 
     result = []
@@ -73,7 +75,6 @@ def get_all_keywords_summary() -> list[dict]:
             "last_seen_utc": latest["window_end_utc"],
         })
 
-    # Include active keywords that have no data yet so the UI shows them immediately
     tracked = {r["keyword"] for r in result}
     for kw in active:
         if kw not in tracked:
@@ -143,9 +144,11 @@ def get_overview() -> dict:
 
 
 def set_active_keywords(keywords: list[str]) -> None:
+    from app import redis_client
     global _active_keywords
     with _lock:
         _active_keywords = list(keywords)
+    redis_client.save_keywords(keywords)
 
 
 def get_active_keywords() -> list[str]:
@@ -154,13 +157,16 @@ def get_active_keywords() -> list[str]:
 
 
 def get_visible_keywords() -> list[str]:
-    """Active keywords if set, otherwise all keywords that have data.
-    Use this instead of get_active_keywords() so drift/alerts work
-    after a backend restart before keywords are re-published."""
     with _lock:
         if _active_keywords:
             return list(_active_keywords)
         return [kw for kw, pts in _data.items() if pts]
+
+
+def bulk_load(data: dict[str, list[dict]]) -> None:
+    with _lock:
+        for keyword, points in data.items():
+            _data[keyword] = sorted(points, key=lambda p: p["window_start_utc"])
 
 
 def clear() -> None:

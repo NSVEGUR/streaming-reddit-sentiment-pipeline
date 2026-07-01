@@ -10,4 +10,5 @@ dependencies = [
     # confluent-kafka requires librdkafka on the host (installed in Dockerfile via apt).
     # Guarded import — mock mode works without it locally.
     "confluent-kafka",
+    "redis>=5.0",
 ]

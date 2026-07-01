@@ -15,7 +15,6 @@ logger = logging.getLogger(__name__)
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    # startup
     if settings.use_mock:
         logger.info("USE_MOCK=true - seeding store from mock data (no Kafka needed)")
         from app.mock.data import seed_store
@@ -27,18 +26,29 @@ async def lifespan(app: FastAPI):
         from app.kafka import producer, consumer
         from app.routers.keywords import FIXED_KEYWORDS
         import app.store as store
-        # Set fixed keywords immediately so UI shows them before Kafka replay finishes
-        store.set_active_keywords(FIXED_KEYWORDS)
+        from app import redis_client as _rc
+
+        _rc.connect()
+
+        restored_data = _rc.load_all_data()
+        if restored_data:
+            store.bulk_load(restored_data)
+            logger.info("Restored data for %d keywords from Redis", len(restored_data))
+
+        stored_kws = _rc.load_keywords()
+        keywords_to_start = stored_kws if stored_kws is not None else FIXED_KEYWORDS
+        if stored_kws:
+            logger.info("Restored keywords from Redis: %s", stored_kws)
+
+        store.set_active_keywords(keywords_to_start)
         producer.init(settings.kafka_broker)
-        # Also publish to Kafka so ml-inference re-syncs on restart
         from app.kafka.producer import publish_keywords
-        publish_keywords(FIXED_KEYWORDS)
-        logger.info("Default keywords set and published: %s", FIXED_KEYWORDS)
+        publish_keywords(keywords_to_start)
+        logger.info("Keywords set and published: %s", keywords_to_start)
         consumer.start(settings.kafka_broker, settings.kafka_consumer_group)
 
     yield
 
-    # shutdown 
     if not settings.use_mock:
         from app.kafka import producer
         producer.flush()
