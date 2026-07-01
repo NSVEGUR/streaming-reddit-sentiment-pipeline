@@ -8,6 +8,7 @@ import pickle
 from collections import defaultdict
 from pathlib import Path
 from typing import Iterable
+from ml.inference.embedders.base import BaseEmbedder
 
 
 def latest_model_dir(registry: str | os.PathLike) -> Path:
@@ -38,7 +39,7 @@ def new_window_counts():
 def score_clean_comment(
     clean: dict,
     model,
-    embedder,
+    embedder: BaseEmbedder,
     model_version: str,
     keywords: Iterable[str],
     window_seconds: int,
