@@ -7,7 +7,6 @@ _producer = None
 
 
 def init(broker: str) -> None:
-    # PRODUCTION: initialise once at app startup
     global _producer
     try:
         from confluent_kafka import Producer

@@ -19,7 +19,6 @@ def set_keywords(payload: dict = Body(...)):
     if not keywords:
         raise HTTPException(status_code=400, detail="At least one keyword is required")
 
-    # Always include fixed keywords — they cannot be removed
     merged = list(dict.fromkeys(FIXED_KEYWORDS + [k for k in keywords if k not in FIXED_KEYWORDS]))[:10]
 
     store.set_active_keywords(merged)

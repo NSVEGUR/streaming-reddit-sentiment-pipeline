@@ -20,7 +20,7 @@ def connect() -> None:
         _client = c
         logger.info("Redis connected: %s", url)
     except Exception as exc:
-        logger.warning("Redis unavailable (%s) — running without persistence", exc)
+        logger.warning("Redis unavailable (%s) - running without persistence", exc)
         _client = None
 
 

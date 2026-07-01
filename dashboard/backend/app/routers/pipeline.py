@@ -49,7 +49,7 @@ async def get_pipeline_status():
             tm_status = "unknown"
         statuses.append({"name": "flink-taskmanager", "status": tm_status, "checked_at_utc": now})
 
-    # Kafka — AdminClient in a thread (blocking call, avoid blocking event loop)
+    # Kafka - AdminClient in a thread (blocking call, avoid blocking event loop)
     def _check_kafka() -> str:
         try:
             from confluent_kafka.admin import AdminClient
@@ -62,6 +62,13 @@ async def get_pipeline_status():
 
     kafka_status = await asyncio.to_thread(_check_kafka)
     statuses.append({"name": "kafka", "status": kafka_status, "checked_at_utc": now})
+
+    def _check_redis() -> str:
+        from app import redis_client
+        return redis_client.health()
+
+    redis_status = await asyncio.to_thread(_check_redis)
+    statuses.append({"name": "redis", "status": redis_status, "checked_at_utc": now})
 
     for name in _UNPROBED_SERVICES:
         statuses.append({"name": name, "status": "unknown", "checked_at_utc": now})
@@ -119,7 +126,7 @@ def get_kafka_topics():
 
         return {"topics": topics}
     except Exception as exc:
-        logger.error("Kafka admin call failed: %s — returning mock topics", exc)
+        logger.error("Kafka admin call failed: %s - returning mock topics", exc)
         return _mock_kafka_topics()
 
 
