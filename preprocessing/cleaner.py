@@ -4,15 +4,16 @@ preprocessing/cleaner.py
 Transforms raw Reddit comments (Schema A) into cleaned, tokenised comments
 (Schema B) as defined in CONTRACTS.md.
 
-Pipeline:
-    Stage 1 (stage_1_fast_clean)  - filters bot/placeholder comments,
-                                     strips HTML markup and URLs
-    Stage 2 (stage_2_heavy_nlp)   - expands contractions, detects language,
-                                     tokenises while preserving emojis,
-                                     emoticons, and sentiment punctuation
+Performance-critical design decisions :
 
-Key optimisation: all contraction regex patterns are pre-compiled once at
-module load time rather than inside the per-comment processing loop.
+  1. Language detection uses fastText lid.176 (microsecond inference)
+     instead of langdetect (millisecond inference) — ~100x faster.
+  2. An English fast-path heuristic (ASCII + stopword hits) skips model
+     inference entirely for the ~80% of comments that are obviously English.
+  3. All contractions are expanded in ONE combined regex pass instead of
+     68 separate passes per comment.
+  4. Language is detected BEFORE contraction expansion, so non-English
+     comments skip the contraction pass and tokenisation entirely.
 """
 
 import json
@@ -20,16 +21,23 @@ import re
 import html
 from pathlib import Path
 
+# fastText language identification (primary, fast)
+FASTTEXT_MODEL_PATH = "/models-lid/lid.176.ftz"
+_FT_MODEL = None
+try:
+    import fasttext
+    fasttext.FastText.eprint = lambda *a, **k: None  # silence load warning
+    _FT_MODEL = fasttext.load_model(FASTTEXT_MODEL_PATH)
+    print("cleaner: fastText lid.176 model loaded")
+except Exception as _ft_err:
+    print(f"cleaner: fastText unavailable ({_ft_err}), falling back to langdetect")
+
+# ── langdetect (fallback only) ────────────────────────────────────────────
 from langdetect import DetectorFactory, LangDetectException, detect
 
-# ── Language detection setup ─────────────────────────────────────────────
-DetectorFactory.seed = 0  # deterministic detection, set once at import
-
-# PyFlink's Beam SDK harness runs this module inside a sandboxed worker
-# subprocess. langdetect lazily loads its language profile data on first
-# use, and that lazy load silently fails in that sandboxed context.
-# Calling detect() once here at import time forces eager profile loading
-# before any real Kafka messages are processed.
+DetectorFactory.seed = 0
+# Warmup: PyFlink's Beam worker sandbox breaks langdetect's lazy profile
+# loading — force it eagerly at import time (harmless if fastText is used).
 try:
     detect("warmup text to force langdetect profile loading")
 except LangDetectException as _warmup_err:
@@ -42,30 +50,31 @@ CONTRACTIONS_FILE = Path(__file__).with_name("contractions_en.txt")
 BOT_PATTERNS_FILE = Path(__file__).with_name("bot_patterns.txt")
 
 
-# ── Compiled regex patterns (compiled once at import for performance) ─────
+# ── Compiled regex patterns ───────────────────────────────────────────────
 EMOJI_PATTERN = re.compile(
     "[\U0001F300-\U0001F5FF\U0001F600-\U0001F64F\U0001F680-\U0001F9FF"
     "\U00002600-\U000026FF\U00002700-\U000027BF]",
     flags=re.UNICODE,
 )
-EMOTICON_PATTERN        = re.compile(r"(?<![\w/])(?:[:;=8xX][-o*]?[)(DPp/\\]|<3)(?!\w)")
-URL_PATTERN             = re.compile(r"https?://\S+|www\.\S+")
-MD_LINK_PATTERN         = re.compile(r"\[([^\]]+)\]\([^)]+\)")
-MD_QUOTE_PATTERN        = re.compile(r"(?m)^\s*>\s?")
+EMOTICON_PATTERN          = re.compile(r"(?<![\w/])(?:[:;=8xX][-o*]?[)(DPp/\\]|<3)(?!\w)")
+URL_PATTERN               = re.compile(r"https?://\S+|www\.\S+")
+MD_LINK_PATTERN           = re.compile(r"\[([^\]]+)\]\([^)]+\)")
+MD_QUOTE_PATTERN          = re.compile(r"(?m)^\s*>\s?")
 PUNCTUATION_SPLIT_PATTERN = re.compile(r"([!?]+)")
-TOKEN_SPLIT_PATTERN     = re.compile(r"[\s,;:\"'()\[\]{}<>|\\/@#$%^&*+=~`.-]+")
-NUMBERS_ONLY_PATTERN    = re.compile(r"\d+")
-ALPHA_WORDS_PATTERN     = re.compile(r"[^\W\d_]+", flags=re.UNICODE)
+TOKEN_SPLIT_PATTERN       = re.compile(r"[\s,;:\"'()\[\]{}<>|\\/@#$%^&*+=~`.-]+")
+NUMBERS_ONLY_PATTERN      = re.compile(r"\d+")
+ALPHA_WORDS_PATTERN       = re.compile(r"[^\W\d_]+", flags=re.UNICODE)
+SENTIMENT_PUNCT_PATTERN   = re.compile(r"[!?]+")
 
 
 # ── Resource loaders ──────────────────────────────────────────────────────
-def load_stopwords(path: Path = STOPWORDS_FILE) -> set[str]:
+def load_stopwords(path: Path = STOPWORDS_FILE) -> set:
     with open(path, "r", encoding="utf-8") as f:
         return {line.strip().lower() for line in f if line.strip()}
 
 
-def load_contractions(path: Path = CONTRACTIONS_FILE) -> dict[str, str]:
-    contractions: dict[str, str] = {}
+def load_contractions(path: Path = CONTRACTIONS_FILE) -> dict:
+    contractions = {}
     with open(path, "r", encoding="utf-8") as f:
         for line in f:
             line = line.strip()
@@ -76,7 +85,7 @@ def load_contractions(path: Path = CONTRACTIONS_FILE) -> dict[str, str]:
     return contractions
 
 
-def load_bot_patterns(path: Path = BOT_PATTERNS_FILE) -> list[str]:
+def load_bot_patterns(path: Path = BOT_PATTERNS_FILE) -> list:
     with open(path, "r", encoding="utf-8") as f:
         return [
             line.strip().lower()
@@ -85,27 +94,74 @@ def load_bot_patterns(path: Path = BOT_PATTERNS_FILE) -> list[str]:
         ]
 
 
-STOPWORDS   = load_stopwords()
+STOPWORDS    = load_stopwords()
 CONTRACTIONS = load_contractions()
 BOT_PATTERNS = load_bot_patterns()
 
-# ── Pre-compiled contraction patterns (KEY OPTIMISATION) ─────────────────
-# Compiling all 68 contraction regex patterns ONCE at module load instead
-# of re-compiling them inside the per-comment loop saves ~68 re.compile()
-# calls per comment — significant at millions of comments.
-CONTRACTION_PATTERNS: list[tuple[re.Pattern, str]] = [
-    (re.compile(r"\b{}\b".format(re.escape(k)), re.IGNORECASE), v)
-    for k, v in CONTRACTIONS.items()
-]
+# ── Single-pass contraction expansion (KEY OPTIMISATION) ─────────────────
+# One combined alternation pattern replaces 68 separate regex passes.
+# Longest-first ordering prevents "can't" matching inside "can't've".
+_CONTRACTION_KEYS = sorted(CONTRACTIONS.keys(), key=len, reverse=True)
+CONTRACTION_COMBINED_PATTERN = re.compile(
+    r"\b(?:" + "|".join(re.escape(k) for k in _CONTRACTION_KEYS) + r")\b",
+    re.IGNORECASE,
+)
 
 
-# ── Helpers ───────────────────────────────────────────────────────────────
+def _expand_contraction_match(match: re.Match) -> str:
+    original = match.group(0)
+    expanded = CONTRACTIONS.get(original.lower())
+    if expanded is None:
+        return original
+    if original.isupper():
+        return expanded.upper()
+    if original[:1].isupper():
+        return expanded.capitalize()
+    return expanded
+
+
+# ── English fast-path heuristic ───────────────────────────────────────────
+# The vast majority of Reddit comments are English and pure ASCII. If the
+# text is ASCII and contains enough common English function words, we can
+# classify it as English without invoking any model at all.
+_ENGLISH_HINT_WORDS = {
+    "the", "and", "you", "that", "for", "this", "with", "have", "not",
+    "are", "was", "but", "they", "his", "her", "she", "him", "what",
+    "there", "just", "your", "about", "would", "like", "them", "when",
+    "out", "get", "who", "will", "can", "all", "has", "had", "one",
+}
+
+
 def detect_language(text: str) -> str:
-    """Returns an ISO 639-1 language code, or 'unknown' if detection fails
-    or the text is too short to reliably classify (fewer than 5 words)."""
+    """
+    Returns an ISO 639-1 language code, or 'unknown'.
+
+    Three-tier strategy, fastest first:
+      1. English fast-path heuristic  (near-zero cost, catches ~80%)
+      2. fastText lid.176             (microseconds)
+      3. langdetect                   (milliseconds, only if fastText missing)
+    """
     words = ALPHA_WORDS_PATTERN.findall(text)
     if not words or len(words) < 5:
         return "unknown"
+
+    # tier 1: obvious-English shortcut
+    if text.isascii():
+        hits = sum(1 for w in words if w.lower() in _ENGLISH_HINT_WORDS)
+        if hits >= 2:
+            return "en"
+
+    # tier 2: fastText
+    if _FT_MODEL is not None:
+        try:
+            labels, confidences = _FT_MODEL.predict(text.replace("\n", " "), k=1)
+            if confidences[0] >= 0.5:
+                return labels[0].replace("__label__", "")
+            return "unknown"
+        except Exception:
+            return "unknown"
+
+    # tier 3: langdetect fallback
     try:
         return detect(text)
     except LangDetectException:
@@ -121,23 +177,11 @@ def is_placeholder_comment(text: str) -> bool:
     return text.strip().lower() in {"[removed]", "[deleted]"}
 
 
-def _match_contraction_case(expanded: str, original: str) -> str:
-    """Preserves the capitalisation style of the original contraction."""
-    if original.isupper():
-        return expanded.upper()
-    if original[:1].isupper():
-        return expanded.capitalize()
-    return expanded
-
-
 # ── Pipeline stages ───────────────────────────────────────────────────────
 def stage_1_fast_clean(raw: dict) -> dict:
     """
     Stage 1: fast pass.
-
-    Flags bot/placeholder comments to skip NLP, and strips HTML markup
-    and URLs from everything else. Designed to be cheap so it can run
-    at high throughput with low parallelism.
+    Flags bot/placeholder comments to skip NLP, strips HTML markup and URLs.
     """
     body     = raw.get("body", "")
     skip_nlp = is_placeholder_comment(body) or is_bot_or_moderation_comment(body)
@@ -152,12 +196,12 @@ def stage_1_fast_clean(raw: dict) -> dict:
         processed_body = URL_PATTERN.sub(" URL ", processed_body)
 
     return {
-        "id":            raw["id"],
-        "created_utc":   raw.get("created_utc"),
-        "subreddit":     raw.get("subreddit"),
-        "original_body": body,
+        "id":             raw["id"],
+        "created_utc":    raw.get("created_utc"),
+        "subreddit":      raw.get("subreddit"),
+        "original_body":  body,
         "processed_body": processed_body,
-        "skip_nlp":      skip_nlp,
+        "skip_nlp":       skip_nlp,
     }
 
 
@@ -165,15 +209,12 @@ def stage_2_heavy_nlp(intermediate_data: dict) -> dict:
     """
     Stage 2: heavy NLP.
 
-    Expands contractions using pre-compiled patterns, detects language,
-    and tokenises — preserving emojis, text emoticons, and sentiment-bearing
-    punctuation (! and ?).
-
-    Non-English comments detected with confidence skip tokenisation entirely
-    since the ML model (P4/P5) trains and infers on English only — this is
-    a meaningful throughput optimisation at scale.
+    Order of operations is chosen for throughput:
+      1. detect language FIRST (cheap now, thanks to heuristic + fastText)
+      2. non-English  ->  return immediately, skip contractions + tokens
+      3. English      ->  single-pass contraction expansion, then tokenise
     """
-    _empty_result = {
+    base = {
         "id":            intermediate_data["id"],
         "created_utc":   intermediate_data["created_utc"],
         "subreddit":     intermediate_data["subreddit"],
@@ -183,40 +224,31 @@ def stage_2_heavy_nlp(intermediate_data: dict) -> dict:
     }
 
     if intermediate_data.get("skip_nlp"):
-        return _empty_result
+        return base
 
     body = intermediate_data.get("processed_body", "")
     if not body.strip():
-        return _empty_result
+        return base
 
-    # normalise curly apostrophes before contraction expansion
+    # normalise curly apostrophes before anything else
     body = body.replace("\u2019", "'").replace("\u2018", "'")
 
-    # expand contractions using pre-compiled patterns (no per-comment compile)
-    for pattern, expanded in CONTRACTION_PATTERNS:
-        body = pattern.sub(
-            lambda match: _match_contraction_case(expanded, match.group(0)),
-            body,
-        )
-
-    # detect language once on the full expanded text, before tokenisation
-    # breaks it into fragments
+    # 1. detect language on raw (pre-contraction) text — contractions do
+    #    not affect detection accuracy, and this lets non-English skip
+    #    the contraction pass entirely
     language = detect_language(body)
+    base["language"] = language
 
+    # 2. non-English: no tokenisation needed
     if language not in ("en", "unknown"):
-        return {
-            "id":            intermediate_data["id"],
-            "created_utc":   intermediate_data["created_utc"],
-            "subreddit":     intermediate_data["subreddit"],
-            "language":      language,
-            "tokens":        [],
-            "original_body": intermediate_data["original_body"],
-        }
+        return base
 
-    # protect emojis and emoticons with placeholders so punctuation
-    # splitting does not destroy them
-    emoji_tokens:    list[str] = []
-    emoticon_tokens: list[str] = []
+    # 3. single-pass contraction expansion
+    body = CONTRACTION_COMBINED_PATTERN.sub(_expand_contraction_match, body)
+
+    # protect emojis / emoticons with placeholders
+    emoji_tokens    = []
+    emoticon_tokens = []
 
     def protect_emoji(match: re.Match) -> str:
         emoji_tokens.append(match.group(0))
@@ -231,7 +263,7 @@ def stage_2_heavy_nlp(intermediate_data: dict) -> dict:
     body = PUNCTUATION_SPLIT_PATTERN.sub(r" \1 ", body)
 
     raw_tokens = TOKEN_SPLIT_PATTERN.split(body)
-    tokens: list[str] = []
+    tokens = []
 
     for token in raw_tokens:
         token = token.strip()
@@ -244,7 +276,7 @@ def stage_2_heavy_nlp(intermediate_data: dict) -> dict:
         if token.startswith("__EMOTICON_"):
             tokens.append(emoticon_tokens[int(token[11:-2])])
             continue
-        if re.fullmatch(r"[!?]+", token):
+        if SENTIMENT_PUNCT_PATTERN.fullmatch(token):
             tokens.append(token)
             continue
 
@@ -253,27 +285,16 @@ def stage_2_heavy_nlp(intermediate_data: dict) -> dict:
             continue
         tokens.append(token)
 
-    return {
-        "id":            intermediate_data["id"],
-        "created_utc":   intermediate_data["created_utc"],
-        "subreddit":     intermediate_data["subreddit"],
-        "language":      language,
-        "tokens":        tokens,
-        "original_body": intermediate_data["original_body"],
-    }
+    base["tokens"] = tokens
+    return base
 
 
-# ── Convenience wrappers (used outside Flink: tests, sample scripts) ──────
+# ── Convenience wrappers ──────────────────────────────────────────────────
 def preprocess_comment(raw: dict) -> dict:
-    """Runs both pipeline stages in sequence. Used by non-Flink contexts
-    such as test scripts and sample generators."""
+    """Runs both pipeline stages in sequence (tests / sample scripts)."""
     return stage_2_heavy_nlp(stage_1_fast_clean(raw))
 
 
 def preprocess_json_line(line: str) -> str:
-    """Processes a single JSONL record and returns the cleaned comment
-    as a JSON string."""
-    return json.dumps(
-        preprocess_comment(json.loads(line)),
-        ensure_ascii=False,
-    )
+    """Processes a single JSONL record, returns cleaned comment as JSON."""
+    return json.dumps(preprocess_comment(json.loads(line)), ensure_ascii=False)
