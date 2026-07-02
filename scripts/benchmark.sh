@@ -96,7 +96,4 @@ for topic in reddit.comments.raw reddit.comments.filtered reddit.comments.clean 
 done
 echo "========================================"
 
-mkdir -p docs/benchmark_results
-echo "$LIMIT,$FILTERED_COUNT,$CLEAN_COUNT,$PRODUCER_TIME,$TOTAL_TIME,$THROUGHPUT,$(date)" \
-    >> docs/benchmark_results/results.csv
-echo "Results saved to docs/benchmark_results/results.csv"
+
