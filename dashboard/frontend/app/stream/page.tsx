@@ -3,15 +3,27 @@
 import { useState } from "react";
 import { format } from "date-fns";
 import { AreaChart, Area, ResponsiveContainer, Tooltip } from "recharts";
+import { ChevronDown } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import { ScrollArea } from "@/components/ui/scroll-area";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Skeleton } from "@/components/ui/skeleton";
 import { KpiStrip } from "@/components/dashboard/kpi-strip";
 import { useStreamSentiment, useKeywords } from "@/hooks/use-queries";
-import { decodeHtmlEntities, sentimentBg, sentimentBadgeClass } from "@/lib/utils";
+import {
+  decodeHtmlEntities,
+  sentimentBg,
+  sentimentBadgeClass,
+} from "@/lib/utils";
 import type { DataPoint } from "@/lib/types";
-
 
 function WindowCard({ point, keyword }: { point: DataPoint; keyword: string }) {
   return (
@@ -56,10 +68,10 @@ function WindowCard({ point, keyword }: { point: DataPoint; keyword: string }) {
 
 export default function StreamPage() {
   const { data: kwData } = useKeywords();
-  const availableKeywords = (kwData?.keywords ?? []).map((k) => k.keyword);
+  const availableKeywords = (kwData?.keywords ?? []).map((k) => k.keyword).sort();
   const [selectedKeyword, setSelectedKeyword] = useState<string | null>(null);
 
-  const keyword = selectedKeyword ?? availableKeywords[0] ?? "Android";
+  const keyword = selectedKeyword ?? availableKeywords[0] ?? "";
   const { data, isLoading, isError } = useStreamSentiment(keyword);
 
   const points = (data?.data_points ?? []).slice(-20);
@@ -94,7 +106,7 @@ export default function StreamPage() {
   const sparklineData = points.map((p) => ({ v: p.total_count }));
 
   return (
-    <div className="space-y-6 max-w-7xl">
+    <div className="space-y-6">
       <div>
         <h1 className="text-3xl font-bold tracking-tight">Live Stream</h1>
         <p className="text-sm text-muted-foreground mt-0.5">
@@ -118,21 +130,30 @@ export default function StreamPage() {
         <KpiStrip items={kpiItems} />
       )}
 
-      {/* Filter chips */}
-      <div className="flex flex-wrap gap-2">
-        <span className="text-xs text-muted-foreground self-center">
-          Keyword:
-        </span>
-        {availableKeywords.map((kw) => (
-          <Badge
-            key={kw}
-            variant={keyword === kw ? "default" : "outline"}
-            className="cursor-pointer"
-            onClick={() => setSelectedKeyword(kw)}
-          >
-            {kw}
-          </Badge>
-        ))}
+      {/* Keyword selector */}
+      <div className="flex items-center gap-3">
+        <span className="text-sm text-muted-foreground">Keyword:</span>
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <Button variant="outline" size="sm" className="gap-1.5 h-8 text-sm">
+              {keyword || "Select…"}
+              <ChevronDown className="h-3.5 w-3.5 text-muted-foreground" />
+            </Button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="start" className="w-40">
+            <ScrollArea className="max-h-60">
+              {availableKeywords.map((kw) => (
+                <DropdownMenuItem
+                  key={kw}
+                  onClick={() => setSelectedKeyword(kw)}
+                  className={`text-sm cursor-pointer${kw === keyword ? " bg-accent" : ""}`}
+                >
+                  {kw}
+                </DropdownMenuItem>
+              ))}
+            </ScrollArea>
+          </DropdownMenuContent>
+        </DropdownMenu>
       </div>
 
       <div className="grid grid-cols-3 gap-4">
@@ -216,7 +237,9 @@ export default function StreamPage() {
                         )}
                         {format(new Date(p.window_start_utc * 1000), "HH:mm")}
                       </p>
-                      <p className="text-xs line-clamp-2">{decodeHtmlEntities(p.original_body!)}</p>
+                      <p className="text-xs line-clamp-2">
+                        {decodeHtmlEntities(p.original_body!)}
+                      </p>
                     </div>
                   ))
               )}

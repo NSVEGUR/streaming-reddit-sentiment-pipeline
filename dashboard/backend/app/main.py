@@ -24,7 +24,7 @@ async def lifespan(app: FastAPI):
             "USE_MOCK=false - starting Kafka consumer (broker=%s)", settings.kafka_broker
         )
         from app.kafka import producer, consumer
-        from app.routers.keywords import FIXED_KEYWORDS
+        from app.routers.keywords import ALL_DEFAULT_KEYWORDS, DEFAULT_KEYWORD_GROUPS
         import app.store as store
         from app import redis_client as _rc
 
@@ -35,8 +35,12 @@ async def lifespan(app: FastAPI):
             store.bulk_load(restored_data)
             logger.info("Restored data for %d keywords from Redis", len(restored_data))
 
+        if _rc.load_groups() is None:
+            _rc.save_groups(DEFAULT_KEYWORD_GROUPS)
+            logger.info("Seeded default keyword groups in Redis")
+
         stored_kws = _rc.load_keywords()
-        keywords_to_start = stored_kws if stored_kws is not None else FIXED_KEYWORDS
+        keywords_to_start = stored_kws if stored_kws is not None else ALL_DEFAULT_KEYWORDS
         if stored_kws:
             logger.info("Restored keywords from Redis: %s", stored_kws)
 

@@ -20,6 +20,7 @@ export interface KeywordSummary {
   delta_24h: number | null;
   total_count_24h: number;
   last_seen_utc: number | null;
+  group?: string | null;
 }
 
 export interface Mover {
@@ -88,6 +89,7 @@ export interface CompareResponse {
 
 export interface KeywordsResponse {
   keywords: KeywordSummary[];
+  groups?: Record<string, string[]>;
 }
 
 export interface PipelineStatusResponse {
@@ -106,6 +108,11 @@ export interface ModelsResponse {
 export interface SetKeywordsResponse {
   keywords: string[];
   published: boolean;
+}
+
+export interface SetKeywordsPayload {
+  keywords: string[];
+  groups?: Record<string, string[]>;
 }
 
 export interface FlinkJob {

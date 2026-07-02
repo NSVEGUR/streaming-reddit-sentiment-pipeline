@@ -1,7 +1,13 @@
 "use client";
 
 import { format } from "date-fns";
-import { CheckCircle2, AlertTriangle, HelpCircle, CircleDot, XCircle } from "lucide-react";
+import {
+  CheckCircle2,
+  AlertTriangle,
+  HelpCircle,
+  CircleDot,
+  XCircle,
+} from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import {
@@ -15,24 +21,37 @@ import {
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Skeleton } from "@/components/ui/skeleton";
 import { KpiStrip } from "@/components/dashboard/kpi-strip";
-import { usePipelineStatus, useKafkaTopics, useAlerts } from "@/hooks/use-queries";
+import {
+  usePipelineStatus,
+  useKafkaTopics,
+  useAlerts,
+} from "@/hooks/use-queries";
 import type { ServiceStatus } from "@/lib/types";
 
 function StatusIcon({ status }: { status: ServiceStatus["status"] }) {
-  if (status === "ok") return <CheckCircle2 className="h-4 w-4 text-emerald-500" />;
-  if (status === "degraded") return <AlertTriangle className="h-4 w-4 text-yellow-500" />;
-  if (status === "mock") return <CircleDot className="h-4 w-4 text-muted-foreground" />;
+  if (status === "ok")
+    return <CheckCircle2 className="h-4 w-4 text-emerald-500" />;
+  if (status === "degraded")
+    return <AlertTriangle className="h-4 w-4 text-yellow-500" />;
+  if (status === "mock")
+    return <CircleDot className="h-4 w-4 text-muted-foreground" />;
   return <HelpCircle className="h-4 w-4 text-muted-foreground" />;
 }
 
 function statusBadgeVariant(status: ServiceStatus["status"]) {
-  if (status === "ok") return "text-emerald-600 dark:text-emerald-400 border-emerald-500/40 bg-emerald-500/10";
-  if (status === "degraded") return "text-yellow-600 dark:text-yellow-400 border-yellow-500/40 bg-yellow-500/10";
+  if (status === "ok")
+    return "text-emerald-600 dark:text-emerald-400 border-emerald-500/40 bg-emerald-500/10";
+  if (status === "degraded")
+    return "text-yellow-600 dark:text-yellow-400 border-yellow-500/40 bg-yellow-500/10";
   return "text-muted-foreground";
 }
 
 export default function OpsPage() {
-  const { data: pipelineData, isLoading: pipelineLoading, isError: pipelineError } = usePipelineStatus();
+  const {
+    data: pipelineData,
+    isLoading: pipelineLoading,
+    isError: pipelineError,
+  } = usePipelineStatus();
   const { data: kafkaData, isLoading: kafkaLoading } = useKafkaTopics();
   const { data: alertsData } = useAlerts();
 
@@ -44,14 +63,18 @@ export default function OpsPage() {
   const degradedCount = services.filter((s) => s.status === "degraded").length;
 
   const kpiItems = [
-    { label: "Services ok", value: okCount, sublabel: `of ${services.length} total` },
+    {
+      label: "Services ok",
+      value: okCount,
+      sublabel: `of ${services.length} total`,
+    },
     { label: "Mock services", value: mockCount },
     { label: "Degraded", value: degradedCount },
     { label: "Firing alerts", value: alertsData?.alerts.length ?? 0 },
   ];
 
   return (
-    <div className="space-y-6 max-w-7xl">
+    <div className="space-y-6">
       <div>
         <h1 className="text-3xl font-bold tracking-tight">Ops & Pipeline</h1>
         <p className="text-sm text-muted-foreground mt-0.5">
@@ -61,13 +84,17 @@ export default function OpsPage() {
 
       {pipelineError && (
         <Alert variant="destructive">
-          <AlertDescription>Failed to reach pipeline status endpoint.</AlertDescription>
+          <AlertDescription>
+            Failed to reach pipeline status endpoint.
+          </AlertDescription>
         </Alert>
       )}
 
       {pipelineLoading ? (
         <div className="grid grid-cols-5 gap-3">
-          {Array.from({ length: 5 }).map((_, i) => <Skeleton key={i} className="h-20" />)}
+          {Array.from({ length: 5 }).map((_, i) => (
+            <Skeleton key={i} className="h-20" />
+          ))}
         </div>
       ) : (
         <KpiStrip items={kpiItems} />
@@ -78,7 +105,9 @@ export default function OpsPage() {
         <h2 className="text-base font-semibold mb-3">Services</h2>
         {pipelineLoading ? (
           <div className="grid grid-cols-4 gap-3">
-            {Array.from({ length: 8 }).map((_, i) => <Skeleton key={i} className="h-24" />)}
+            {Array.from({ length: 8 }).map((_, i) => (
+              <Skeleton key={i} className="h-24" />
+            ))}
           </div>
         ) : (
           <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3">
@@ -87,7 +116,9 @@ export default function OpsPage() {
                 <CardContent className="px-4 py-0">
                   <div className="flex items-center gap-2 mb-2">
                     <StatusIcon status={svc.status} />
-                    <span className="text-sm font-medium truncate">{svc.name}</span>
+                    <span className="text-sm font-medium truncate">
+                      {svc.name}
+                    </span>
                   </div>
                   <Badge
                     variant="outline"
@@ -125,14 +156,19 @@ export default function OpsPage() {
                 <TableBody>
                   {topics.map((t) => (
                     <TableRow key={t.name}>
-                      <TableCell className="font-mono text-xs">{t.name}</TableCell>
+                      <TableCell className="font-mono text-xs">
+                        {t.name}
+                      </TableCell>
                       <TableCell>{t.partitions}</TableCell>
                       <TableCell>{t.lag.toLocaleString()}</TableCell>
                     </TableRow>
                   ))}
                   {topics.length === 0 && (
                     <TableRow>
-                      <TableCell colSpan={3} className="text-center text-muted-foreground">
+                      <TableCell
+                        colSpan={3}
+                        className="text-center text-muted-foreground"
+                      >
                         No topics available
                       </TableCell>
                     </TableRow>
@@ -149,7 +185,10 @@ export default function OpsPage() {
             <CardTitle className="text-sm flex items-center gap-2">
               Alert rules
               {alertsData && alertsData.alerts.length > 0 && (
-                <Badge variant="outline" className="text-xs text-destructive border-destructive/40 bg-destructive/10">
+                <Badge
+                  variant="outline"
+                  className="text-xs text-destructive border-destructive/40 bg-destructive/10"
+                >
                   {alertsData.alerts.length} firing
                 </Badge>
               )}
@@ -167,10 +206,11 @@ export default function OpsPage() {
               <div className="space-y-2">
                 {alertsData.alerts.map((alert, i) => (
                   <div key={i} className="flex items-start gap-2">
-                    {alert.level === "critical"
-                      ? <XCircle className="h-3.5 w-3.5 text-destructive shrink-0 mt-0.5" />
-                      : <AlertTriangle className="h-3.5 w-3.5 text-yellow-500 shrink-0 mt-0.5" />
-                    }
+                    {alert.level === "critical" ? (
+                      <XCircle className="h-3.5 w-3.5 text-destructive shrink-0 mt-0.5" />
+                    ) : (
+                      <AlertTriangle className="h-3.5 w-3.5 text-yellow-500 shrink-0 mt-0.5" />
+                    )}
                     <span className="text-xs">{alert.message}</span>
                   </div>
                 ))}

@@ -76,11 +76,11 @@ export function useSetKeywords() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: setKeywords,
-    onMutate: async (newKeywords) => {
+    onMutate: async (payload) => {
+      const newKeywords = payload.keywords;
       await queryClient.cancelQueries({ queryKey: ["keywords"] });
-      const previous = queryClient.getQueryData<{ keywords: import("@/lib/types").KeywordSummary[] }>(["keywords"]);
-      // Optimistically add new keywords with zero values so chips appear instantly
-      queryClient.setQueryData<{ keywords: import("@/lib/types").KeywordSummary[] }>(["keywords"], (old) => {
+      const previous = queryClient.getQueryData<import("@/lib/types").KeywordsResponse>(["keywords"]);
+      queryClient.setQueryData<import("@/lib/types").KeywordsResponse>(["keywords"], (old) => {
         const existing = old?.keywords ?? [];
         const existingNames = new Set(existing.map((k) => k.keyword));
         const added = newKeywords
@@ -92,9 +92,14 @@ export function useSetKeywords() {
             delta_24h: 0,
             total_count_24h: 0,
             last_seen_utc: null,
+            group: null,
           }));
         const kept = existing.filter((k) => newKeywords.includes(k.keyword));
-        return { keywords: [...kept, ...added].sort((a, b) => a.keyword.localeCompare(b.keyword)) };
+        const groups = payload.groups ?? old?.groups;
+        return {
+          keywords: [...kept, ...added].sort((a, b) => a.keyword.localeCompare(b.keyword)),
+          groups,
+        };
       });
       return { previous };
     },
