@@ -203,8 +203,6 @@ def stage_2_heavy_nlp(intermediate_data: dict) -> dict:
     # breaks it into fragments
     language = detect_language(body)
 
-    # skip heavy tokenisation for confidently non-English comments
-    # P4 and P5 only process English — this saves significant CPU at scale
     if language not in ("en", "unknown"):
         return {
             "id":            intermediate_data["id"],
