@@ -22,6 +22,7 @@ import {
 import { Button } from "@/components/ui/button";
 import type { KeywordSummary } from "@/lib/types";
 import { format } from "date-fns";
+import { senColor } from "@/lib/utils";
 
 type SortKey =
   | "keyword"
@@ -118,8 +119,11 @@ export function WatchlistTable({ keywords, isLoading }: WatchlistTableProps) {
               <div className="flex items-center gap-2">
                 <div className="w-16 h-1.5 rounded-full bg-muted overflow-hidden">
                   <div
-                    className="h-full rounded-full bg-emerald-500"
-                    style={{ width: `${kw.latest_positive_pct}%` }}
+                    className="h-full rounded-full"
+                    style={{
+                      width: `${kw.latest_positive_pct}%`,
+                      background: `color-mix(in oklch, var(--chart-1) ${Math.round(kw.latest_positive_pct)}%, var(--chart-4))`,
+                    }}
                   />
                 </div>
                 <span>{kw.latest_positive_pct.toFixed(1)}%</span>

@@ -50,7 +50,7 @@ export default function ModelsPage() {
   }));
 
   return (
-    <div className="space-y-6 max-w-7xl">
+    <div className="space-y-6">
       <div>
         <h1 className="text-3xl font-bold tracking-tight">Model Registry</h1>
         <p className="text-sm text-muted-foreground mt-0.5">
@@ -315,7 +315,7 @@ export default function ModelsPage() {
           );
         })()}
 
-      <div className="grid grid-cols-2 gap-4">
+      <div className="grid grid-cols-3 gap-4">
         {/* Confusion Matrix */}
         <Card>
           <CardHeader className="pb-2">
@@ -339,29 +339,25 @@ export default function ModelsPage() {
                     label: "TN",
                     value: tn,
                     sub: "True Negative",
-                    color:
-                      "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300",
+                    color: "bg-emerald-500/25 text-emerald-600 dark:text-emerald-300 border border-emerald-500/30",
                   },
                   {
                     label: "FP",
                     value: fp,
                     sub: "False Positive",
-                    color:
-                      "bg-yellow-500/15 text-yellow-700 dark:text-yellow-300",
+                    color: "bg-amber-500/20 text-amber-600 dark:text-amber-300 border border-amber-500/30",
                   },
                   {
                     label: "FN",
                     value: fn,
                     sub: "False Negative",
-                    color:
-                      "bg-yellow-500/15 text-yellow-700 dark:text-yellow-300",
+                    color: "bg-amber-500/20 text-amber-600 dark:text-amber-300 border border-amber-500/30",
                   },
                   {
                     label: "TP",
                     value: tp,
                     sub: "True Positive",
-                    color:
-                      "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300",
+                    color: "bg-emerald-500/25 text-emerald-600 dark:text-emerald-300 border border-emerald-500/30",
                   },
                 ];
                 return (
@@ -398,7 +394,7 @@ export default function ModelsPage() {
         </Card>
 
         {/* Drift Index */}
-        <Card>
+        <Card className="col-span-2">
           <CardHeader className="pb-2">
             <CardTitle className="text-sm flex items-center gap-2">
               Drift index
@@ -426,7 +422,7 @@ export default function ModelsPage() {
                     key={k.keyword}
                     className="flex items-center justify-between gap-2 text-xs"
                   >
-                    <span className="font-medium w-20 truncate">
+                    <span className="font-medium w-28 shrink-0 truncate">
                       {k.keyword}
                     </span>
                     <div className="flex-1 h-1.5 bg-muted rounded-full overflow-hidden">
@@ -437,7 +433,7 @@ export default function ModelsPage() {
                         }}
                       />
                     </div>
-                    <span className="tabular-nums w-14 text-right text-muted-foreground">
+                    <span className="tabular-nums w-20 shrink-0 text-right text-muted-foreground">
                       {k.mean_pct}% ±{k.std_dev}
                     </span>
                   </div>

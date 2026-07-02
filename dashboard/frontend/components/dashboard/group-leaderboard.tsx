@@ -28,7 +28,7 @@ export function GroupLeaderboard({
   isLoading,
 }: GroupLeaderboardProps) {
   const router = useRouter();
-  const [view, setView] = useState<"dots" | "bars">("dots");
+  const [view, setView] = useState<"dots" | "heat">("dots");
 
   if (isLoading) {
     return (
@@ -85,7 +85,7 @@ export function GroupLeaderboard({
       <CardHeader className="pb-1 flex flex-row items-center justify-between space-y-0">
         <CardTitle className="text-sm">Sentiment by Topic</CardTitle>
         <div className="flex items-center gap-1">
-          {(["dots", "bars"] as const).map((v) => (
+          {(["dots", "heat"] as const).map((v) => (
             <button
               key={v}
               onClick={() => setView(v)}
@@ -157,7 +157,7 @@ export function GroupLeaderboard({
                           left: `${kw.latest_positive_pct}%`,
                           top: "50%",
                           transform: "translate(-50%, -50%)",
-                          background: senColor(kw.latest_positive_pct),
+                          background: `color-mix(in oklch, var(--chart-1) ${Math.round(kw.latest_positive_pct)}%, var(--chart-4))`,
                         }}
                       />
                     );
@@ -165,7 +165,7 @@ export function GroupLeaderboard({
                 </div>
                 <span
                   className="w-12 shrink-0 text-right text-xs font-mono tabular-nums"
-                  style={{ color: senColor(avg) }}
+                  style={{ color: "var(--chart-1)" }}
                 >
                   {avg.toFixed(1)}%
                 </span>
@@ -182,76 +182,46 @@ export function GroupLeaderboard({
           </>
         ) : (
           <>
-            {/* Column header */}
-            <div className="flex items-center gap-2 mb-3">
-              <span className="w-[96px] shrink-0" />
-              <div className="flex-1 flex justify-between text-[10px] font-mono text-muted-foreground/50">
-                <span>◄ NEGATIVE</span>
-                <span>POSITIVE ►</span>
-              </div>
-              <span className="w-[52px] shrink-0" />
-            </div>
-
-            {/* Groups */}
+            {/* Heatmap: one row per group, equal-width cells per keyword */}
             {groupEntries.map(({ name, kws, accent }, gi) => (
-              <div key={name} className={gi > 0 ? "mt-4" : ""}>
-                {/* Group header */}
-                <div className="flex items-center gap-1.5 mb-1.5">
+              <div
+                key={name}
+                className={`flex items-start gap-3${gi > 0 ? " mt-2.5" : ""}`}
+              >
+                <div className="w-[120px] shrink-0 flex items-center gap-1.5 pt-1.5">
                   <span
                     className="w-1.5 h-1.5 rounded-full shrink-0"
                     style={{ backgroundColor: accent }}
                   />
-                  <span className="text-[10px] font-mono font-semibold uppercase tracking-wide text-muted-foreground">
+                  <span className="text-[10px] font-mono font-semibold uppercase tracking-wide text-muted-foreground truncate">
                     {name}
                   </span>
                 </div>
-
-                {/* Keyword rows */}
-                {kws
-                  .slice()
-                  .sort(
-                    (a, b) => b.latest_positive_pct - a.latest_positive_pct,
-                  )
-                  .map((kw) => {
-                    const s = kw.latest_positive_pct;
-                    const leftPct = s >= 50 ? 50 : s;
-                    const widthPct = Math.abs(s - 50);
-                    return (
+                <div className="flex flex-1 gap-1.5">
+                  {kws
+                    .slice()
+                    .sort((a, b) => b.latest_positive_pct - a.latest_positive_pct)
+                    .map((kw) => (
                       <button
                         key={kw.keyword}
+                        title={`${kw.keyword} · ${kw.latest_positive_pct.toFixed(1)}% positive · ${kw.total_count_24h.toLocaleString()} comments`}
                         onClick={() =>
                           router.push(
                             `/keyword/${encodeURIComponent(kw.keyword)}`,
                           )
                         }
-                        className="flex items-center gap-2 h-6 w-full group"
+                        className="flex-1 min-w-0 rounded-lg px-2 py-1.5 text-left cursor-pointer opacity-90 hover:opacity-100 hover:scale-105 transition-all"
+                        style={{ background: `color-mix(in oklch, var(--chart-1) ${Math.max(15, Math.round(kw.latest_positive_pct))}%, oklch(0.22 0 0))` }}
                       >
-                        <span className="w-[96px] shrink-0 text-xs text-right text-muted-foreground group-hover:text-foreground transition-colors truncate">
+                        <p className="text-[11px] font-semibold leading-tight text-white/90 truncate">
                           {kw.keyword}
-                        </span>
-                        <div className="flex-1 relative h-4">
-                          <div
-                            className="absolute top-[-4px] bottom-[-4px] w-px bg-muted-foreground/20"
-                            style={{ left: "50%" }}
-                          />
-                          <div
-                            className="absolute top-[1px] h-3.5 rounded-sm"
-                            style={{
-                              left: `${leftPct}%`,
-                              width: `${Math.max(widthPct, 0.5)}%`,
-                              background: senColor(s),
-                            }}
-                          />
-                        </div>
-                        <span
-                          className="w-[52px] shrink-0 text-right text-xs font-mono tabular-nums"
-                          style={{ color: senColor(s) }}
-                        >
-                          {s.toFixed(1)}%
-                        </span>
+                        </p>
+                        <p className="text-[10px] font-mono text-white/65 leading-tight mt-0.5">
+                          {kw.latest_positive_pct.toFixed(1)}%
+                        </p>
                       </button>
-                    );
-                  })}
+                    ))}
+                </div>
               </div>
             ))}
           </>
