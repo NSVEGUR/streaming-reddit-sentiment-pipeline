@@ -7,6 +7,7 @@ import type {
   KafkaTopicsResponse,
   ModelsResponse,
   SetKeywordsResponse,
+  SetKeywordsPayload,
   FlinkJobsResponse,
   AlertsResponse,
   DriftResponse,
@@ -73,12 +74,12 @@ export function fetchAlerts(): Promise<AlertsResponse> {
 }
 
 export async function setKeywords(
-  keywords: string[]
+  payload: SetKeywordsPayload
 ): Promise<SetKeywordsResponse> {
   const res = await fetch(`${BASE}/api/keywords`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ keywords }),
+    body: JSON.stringify(payload),
   });
   if (!res.ok) throw new Error(`POST /api/keywords → ${res.status}`);
   return res.json() as Promise<SetKeywordsResponse>;

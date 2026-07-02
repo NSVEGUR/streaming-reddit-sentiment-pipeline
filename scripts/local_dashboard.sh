@@ -50,7 +50,7 @@ header()  { echo -e "\n${BOLD}${GREEN}$*${NC}\n"; }
 
 # ── helpers ───────────────────────────────────────────────────────────────────
 
-INFRA_SERVICES="zookeeper kafka flink-jobmanager flink-taskmanager preprocessing ml-inference kafka-ui redis"
+INFRA_SERVICES="zookeeper kafka flink-jobmanager flink-taskmanager preprocessing ml-inference kafka-ui redis redis-insight"
 ALL_SERVICES="zookeeper kafka flink-jobmanager flink-taskmanager preprocessing ml-inference kafka-ui redis redis-insight dashboard-backend dashboard-frontend"
 
 wait_for_kafka() {

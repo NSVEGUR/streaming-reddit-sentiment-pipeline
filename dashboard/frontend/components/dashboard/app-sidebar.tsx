@@ -17,6 +17,7 @@ import {
   Search,
   Check,
   Type,
+  Tags,
 } from "lucide-react";
 import { useColorTheme, COLOR_THEMES } from "@/lib/hooks/use-color-theme";
 import { useFont, FONTS } from "@/lib/hooks/use-font";
@@ -44,8 +45,9 @@ import { cn } from "@/lib/utils";
 
 const NAV_ITEMS = [
   { label: "Overview", icon: Home, href: "/" },
+  { label: "Keywords", icon: Tags, href: "/keywords" },
   { label: "Compare", icon: BarChart2, href: "/compare" },
-  { label: "Deep-dive", icon: Search, href: "/keyword/Android" },
+  { label: "Deep-dive", icon: Search, href: "/keyword/Amazon" },
   { label: "Stream", icon: Radio, href: "/stream" },
   { label: "Ops", icon: Activity, href: "/ops" },
   { label: "Models", icon: Cpu, href: "/models" },

@@ -1,15 +1,17 @@
 "use client";
 
 import { useEffect } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { format } from "date-fns";
-import { TrendingUp, TrendingDown } from "lucide-react";
+import { TrendingUp, TrendingDown, Tags, ArrowRight } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Skeleton } from "@/components/ui/skeleton";
+import { Button } from "@/components/ui/button";
 import { KpiStrip } from "@/components/dashboard/kpi-strip";
 import { WatchlistTable } from "@/components/dashboard/watchlist-table";
-import { KeywordManager } from "@/components/dashboard/keyword-manager";
+import { GroupLeaderboard } from "@/components/dashboard/group-leaderboard";
 import { useOverview, useKeywords } from "@/hooks/use-queries";
 
 export default function OverviewPage() {
@@ -57,8 +59,12 @@ export default function OverviewPage() {
       ]
     : [];
 
+  const groups = kwData?.groups ?? {};
+  const groupNames = Object.keys(groups);
+  const activeKeywords = kwData?.keywords ?? [];
+
   return (
-    <div className="space-y-6 max-w-7xl">
+    <div className="space-y-6">
       <div>
         <h1 className="text-3xl font-bold tracking-tight">Overview</h1>
         <p className="text-sm text-muted-foreground mt-0.5">
@@ -129,6 +135,12 @@ export default function OverviewPage() {
         </div>
       )}
 
+      <GroupLeaderboard
+        keywords={kwData?.keywords}
+        groups={kwData?.groups}
+        isLoading={kwLoading}
+      />
+
       <div className="grid grid-cols-3 gap-6">
         <Card className="col-span-2">
           <CardHeader>
@@ -141,25 +153,52 @@ export default function OverviewPage() {
           </CardHeader>
           <CardContent>
             <WatchlistTable
-              keywords={kwData?.keywords ?? []}
+              keywords={activeKeywords}
               isLoading={kwLoading}
             />
           </CardContent>
         </Card>
 
+        {/* Compact keyword summary card */}
         <Card>
-          <CardHeader>
-            <CardTitle className="text-base">Keyword Manager</CardTitle>
+          <CardHeader className="pb-3">
+            <div className="flex items-center justify-between">
+              <CardTitle className="text-base">Keywords</CardTitle>
+              <Button variant="ghost" size="sm" className="h-7 gap-1 text-xs" asChild>
+                <Link href="/keywords">
+                  Manage <ArrowRight className="h-3 w-3" />
+                </Link>
+              </Button>
+            </div>
           </CardHeader>
           <CardContent>
             {kwLoading ? (
               <div className="space-y-2">
                 {Array.from({ length: 4 }).map((_, i) => (
-                  <Skeleton key={i} className="h-6 w-20" />
+                  <Skeleton key={i} className="h-5 w-full" />
                 ))}
               </div>
             ) : (
-              <KeywordManager keywords={kwData?.keywords ?? []} />
+              <div className="space-y-3">
+                <div className="flex items-center gap-2">
+                  <Tags className="h-4 w-4 text-muted-foreground" />
+                  <span className="text-2xl font-bold tabular-nums">{activeKeywords.length}</span>
+                  <span className="text-sm text-muted-foreground">/ 50 active</span>
+                </div>
+                <div className="space-y-1.5">
+                  {groupNames.map((g) => {
+                    const count = activeKeywords.filter(
+                      (k) => groups[g]?.includes(k.keyword)
+                    ).length;
+                    return (
+                      <div key={g} className="flex items-center justify-between text-xs">
+                        <span className="text-muted-foreground truncate">{g}</span>
+                        <span className="tabular-nums font-medium shrink-0 ml-2">{count}</span>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
             )}
           </CardContent>
         </Card>

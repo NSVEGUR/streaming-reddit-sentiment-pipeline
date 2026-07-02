@@ -6,6 +6,7 @@ import redis as _redis
 logger = logging.getLogger(__name__)
 
 KEYWORDS_KEY = "dashboard:active_keywords"
+GROUPS_KEY   = "dashboard:keyword_groups"
 DATA_KEY_PREFIX = "dashboard:data:"
 
 _client: _redis.Redis | None = None
@@ -41,6 +42,26 @@ def load_keywords() -> list[str] | None:
         return json.loads(raw) if raw is not None else None
     except Exception as exc:
         logger.warning("Redis load_keywords failed: %s", exc)
+        return None
+
+
+def save_groups(groups: dict[str, list[str]]) -> None:
+    if _client is None:
+        return
+    try:
+        _client.set(GROUPS_KEY, json.dumps(groups))
+    except Exception as exc:
+        logger.warning("Redis save_groups failed: %s", exc)
+
+
+def load_groups() -> dict[str, list[str]] | None:
+    if _client is None:
+        return None
+    try:
+        raw = _client.get(GROUPS_KEY)
+        return json.loads(raw) if raw is not None else None
+    except Exception as exc:
+        logger.warning("Redis load_groups failed: %s", exc)
         return None
 
 

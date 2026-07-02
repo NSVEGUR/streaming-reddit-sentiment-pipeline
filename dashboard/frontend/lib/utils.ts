@@ -19,6 +19,23 @@ export function sentimentBadgeClass(pct: number): string {
   return "bg-red-500/20 text-red-600 dark:text-red-400 border-red-500/30";
 }
 
+export function senColor(s: number): string {
+  const t = Math.max(0, Math.min(100, s)) / 100;
+  const lerp = (a: number, b: number, x: number) =>
+    Math.round(a + (b - a) * x);
+  const hex = (r: number, g: number, b: number) =>
+    "#" +
+    [r, g, b]
+      .map((v) => Math.max(0, Math.min(255, v)).toString(16).padStart(2, "0"))
+      .join("");
+  if (t < 0.5) {
+    const u = t / 0.5;
+    return hex(lerp(0xdb, 0x6e, u), lerp(0x6b, 0x76, u), lerp(0x5c, 0x88, u));
+  }
+  const u = (t - 0.5) / 0.5;
+  return hex(lerp(0x6e, 0x53, u), lerp(0x76, 0xb0, u), lerp(0x88, 0x86, u));
+}
+
 export function decodeHtmlEntities(text: string): string {
   return text
     .replace(/&amp;/g, "&")
