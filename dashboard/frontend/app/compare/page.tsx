@@ -24,7 +24,7 @@ import { useSentimentCompare, useKeywords } from "@/hooks/use-queries";
 import type { DataPoint } from "@/lib/types";
 
 const RANGES = ["1h", "6h", "24h", "7d", "30d"] as const;
-const DEFAULT_KEYWORDS = ["Amazon", "Apple"];
+const DEFAULT_KEYWORDS = ["Amazon", "Apple", "Google"];
 
 function exportCsv(series: Record<string, DataPoint[]>, keywords: string[]) {
   if (keywords.length === 0) return;
@@ -119,7 +119,7 @@ function ComparePageContent() {
 
   const kpiItems = [
     { label: "Total comments", value: totalComments.toLocaleString() },
-    ...keywords.slice(0, 3).map((kw) => {
+    ...keywords.map((kw) => {
       const pts = series[kw] ?? [];
       const avg =
         pts.length > 0
