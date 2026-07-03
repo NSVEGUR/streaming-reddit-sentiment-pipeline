@@ -75,7 +75,8 @@ services:
       - MODEL_REGISTRY_PATH=/models
       - WINDOW_SECONDS=3600
       - KEYWORDS=Android,Apple,Samsung,Google,iPhone,Linux
-      - KEYWORD_MODE=DYNAMIC
+      - KEYWORD_MODE=STATIC
+      - HOT_RELOAD_SECONDS=60
     volumes:
       - ./models:/models
     depends_on:
@@ -148,3 +149,4 @@ volumes:
     driver: local
   redis-data:
     driver: local
+
