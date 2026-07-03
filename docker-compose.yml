@@ -34,7 +34,7 @@ services:
       - |
         FLINK_PROPERTIES=
         jobmanager.rpc.address: flink-jobmanager
-        taskmanager.numberOfTaskSlots: 6
+        taskmanager.numberOfTaskSlots: 21
 
   flink-taskmanager:
     image: flink:1.17-scala_2.12-java11
@@ -47,7 +47,7 @@ services:
       - |
         FLINK_PROPERTIES=
         jobmanager.rpc.address: flink-jobmanager
-        taskmanager.numberOfTaskSlots: 6
+        taskmanager.numberOfTaskSlots: 21
 
   preprocessing:
     build: ./preprocessing
@@ -56,6 +56,8 @@ services:
       - "8090:8090"
     environment:
       - KAFKA_BROKER=kafka:9092
+      - PARALLELISM_STAGE_1=5
+      - PARALLELISM_STAGE_2=15
     depends_on:
       - kafka
       - flink-jobmanager
