@@ -33,6 +33,7 @@ import { KpiStrip } from "@/components/dashboard/kpi-strip";
 import { SentimentLineChart } from "@/components/dashboard/sentiment-line-chart";
 import { useSentiment, useKeywords } from "@/hooks/use-queries";
 import { decodeHtmlEntities } from "@/lib/utils";
+import { VOLUME_BAR_COLOR, sentimentColor, monochromeShades } from "@/lib/chart-colors";
 import type { DataPoint } from "@/lib/types";
 
 function TimeOfDayChart({ dataPoints }: { dataPoints: DataPoint[] }) {
@@ -88,7 +89,7 @@ function TimeOfDayChart({ dataPoints }: { dataPoints: DataPoint[] }) {
           {hours.map((entry) => (
             <Cell
               key={entry.hour}
-              fill="var(--chart-1)"
+              fill={VOLUME_BAR_COLOR}
               fillOpacity={entry.count > 0 ? 0.85 : 0.1}
             />
           ))}
@@ -108,7 +109,7 @@ function TimeOfDayChart({ dataPoints }: { dataPoints: DataPoint[] }) {
                   <>
                     <p
                       className="font-semibold mt-0.5"
-                      style={{ color: "var(--chart-1)" }}
+                      style={{ color: sentimentColor(avg) }}
                     >
                       {avg.toFixed(1)}% positive
                     </p>
@@ -302,7 +303,7 @@ export default function KeywordDeepDivePage({
                       strokeWidth={0}
                     >
                       <Cell fill="var(--chart-1)" />
-                      <Cell fill="var(--muted)" fillOpacity={0.4} />
+                      <Cell fill="color-mix(in oklch, var(--chart-1) 40%, var(--card))" />
                       <Label
                         content={({ viewBox }) => {
                           if (
@@ -368,7 +369,10 @@ export default function KeywordDeepDivePage({
                     <span>Pos {stats.avgPos.toFixed(1)}%</span>
                   </div>
                   <div className="flex items-center gap-1.5">
-                    <div className="w-2.5 h-2.5 rounded-sm bg-muted/60" />
+                    <div
+                      className="w-2.5 h-2.5 rounded-sm"
+                      style={{ background: "color-mix(in oklch, var(--chart-1) 40%, var(--card))" }}
+                    />
                     <span>Neg {(100 - stats.avgPos).toFixed(1)}%</span>
                   </div>
                 </div>
@@ -403,14 +407,8 @@ export default function KeywordDeepDivePage({
                       Subreddit data flows in production
                     </p>
                   );
-                const COLORS = [
-                  "var(--chart-1)",
-                  "var(--chart-2)",
-                  "var(--chart-3)",
-                  "var(--chart-4)",
-                  "var(--chart-5)",
-                ];
                 const pieData = top.map(([name, value]) => ({ name, value }));
+                const shades = monochromeShades(pieData.length);
                 return (
                   <ResponsiveContainer width="100%" height={200}>
                     <PieChart>
@@ -426,7 +424,7 @@ export default function KeywordDeepDivePage({
                         labelLine={false}
                       >
                         {pieData.map((_, i) => (
-                          <Cell key={i} fill={COLORS[i % COLORS.length]} />
+                          <Cell key={i} fill={shades[i]} />
                         ))}
                       </Pie>
                       <Tooltip

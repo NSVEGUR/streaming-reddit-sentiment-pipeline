@@ -13,14 +13,7 @@ import {
 } from "recharts";
 import { format } from "date-fns";
 import type { DataPoint } from "@/lib/types";
-
-const CHART_COLORS = [
-  "var(--chart-1)",
-  "var(--chart-2)",
-  "var(--chart-3)",
-  "var(--chart-4)",
-  "var(--chart-5)",
-];
+import { CATEGORICAL as CHART_COLORS } from "@/lib/chart-colors";
 
 interface SentimentLineChartProps {
   series: Record<string, DataPoint[]>;

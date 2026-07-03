@@ -46,7 +46,7 @@ function statusBadgeVariant(status: ServiceStatus["status"]) {
   return "text-muted-foreground";
 }
 
-export default function OpsPage() {
+export function SystemOpsTab() {
   const {
     data: pipelineData,
     isLoading: pipelineLoading,
@@ -75,13 +75,6 @@ export default function OpsPage() {
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-3xl font-bold tracking-tight">Ops & Pipeline</h1>
-        <p className="text-sm text-muted-foreground mt-0.5">
-          Service health, Kafka topics, and infrastructure status
-        </p>
-      </div>
-
       {pipelineError && (
         <Alert variant="destructive">
           <AlertDescription>
