@@ -23,6 +23,7 @@ import {
   sentimentBg,
   sentimentBadgeClass,
 } from "@/lib/utils";
+import { VOLUME_BAR_COLOR } from "@/lib/chart-colors";
 import type { DataPoint } from "@/lib/types";
 
 function WindowCard({ point, keyword }: { point: DataPoint; keyword: string }) {
@@ -66,7 +67,7 @@ function WindowCard({ point, keyword }: { point: DataPoint; keyword: string }) {
   );
 }
 
-export default function StreamPage() {
+export function SystemStreamTab() {
   const { data: kwData } = useKeywords();
   const availableKeywords = (kwData?.keywords ?? []).map((k) => k.keyword).sort();
   const [selectedKeyword, setSelectedKeyword] = useState<string | null>(null);
@@ -107,13 +108,6 @@ export default function StreamPage() {
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-3xl font-bold tracking-tight">Live Stream</h1>
-        <p className="text-sm text-muted-foreground mt-0.5">
-          Recent sentiment windows · polling every 5s
-        </p>
-      </div>
-
       {isError && (
         <Alert variant="destructive">
           <AlertDescription>Backend unreachable.</AlertDescription>
@@ -194,8 +188,8 @@ export default function StreamPage() {
                   <Area
                     type="monotone"
                     dataKey="v"
-                    stroke="var(--chart-1)"
-                    fill="var(--chart-1)"
+                    stroke={VOLUME_BAR_COLOR}
+                    fill={VOLUME_BAR_COLOR}
                     fillOpacity={0.3}
                     dot={false}
                   />

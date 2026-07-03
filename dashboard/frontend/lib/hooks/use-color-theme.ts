@@ -1,19 +1,12 @@
 "use client";
 import { useEffect, useState } from "react";
 
-export type ColorTheme =
-  | "ocean"
-  | "sunset"
-  | "forest"
-  | "aurora"
-  | "liquid";
+export type ColorTheme = "ocean" | "sunset" | "forest";
 
 export const COLOR_THEMES = [
-  { id: "ocean"  as ColorTheme, label: "Ocean",  swatches: ["#60a5fa", "#3b82f6", "#1d4ed8"] },
-  { id: "sunset" as ColorTheme, label: "Sunset", swatches: ["#fbbf24", "#f97316", "#fb7185"] },
-  { id: "forest" as ColorTheme, label: "Forest", swatches: ["#10b981", "#14b8a6", "#84cc16"] },
-  { id: "aurora" as ColorTheme, label: "Aurora", swatches: ["#a78bfa", "#22d3ee", "#34d399"] },
-  { id: "liquid" as ColorTheme, label: "Liquid", swatches: ["#00d4cc", "#6677ff", "#cc44ee"] },
+  { id: "ocean"  as ColorTheme, label: "Ocean",  swatches: ["#2a78d6", "#1baf7a", "#eda100"] },
+  { id: "sunset" as ColorTheme, label: "Sunset", swatches: ["#eb6834", "#e87ba4", "#e34948"] },
+  { id: "forest" as ColorTheme, label: "Forest", swatches: ["#008300", "#4a3aa7", "#e34948"] },
 ] as const;
 
 const STORAGE_KEY = "dashboard-palette";

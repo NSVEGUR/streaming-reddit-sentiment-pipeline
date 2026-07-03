@@ -26,7 +26,7 @@ function driftColor(score: number) {
   return "text-destructive border-destructive/40 bg-destructive/10";
 }
 
-export default function ModelsPage() {
+export function SystemModelsTab() {
   const { data, isLoading, isError } = useModels();
   const { data: driftData } = useDrift();
 
@@ -51,13 +51,6 @@ export default function ModelsPage() {
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-3xl font-bold tracking-tight">Model Registry</h1>
-        <p className="text-sm text-muted-foreground mt-0.5">
-          Trained model versions, accuracy history, and performance comparison
-        </p>
-      </div>
-
       {isError && (
         <Alert variant="destructive">
           <AlertDescription>Failed to load model registry.</AlertDescription>

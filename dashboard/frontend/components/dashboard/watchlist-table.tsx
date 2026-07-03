@@ -22,7 +22,7 @@ import {
 import { Button } from "@/components/ui/button";
 import type { KeywordSummary } from "@/lib/types";
 import { format } from "date-fns";
-import { senColor } from "@/lib/utils";
+import { groupColor, sentimentColor } from "@/lib/chart-colors";
 
 type SortKey =
   | "keyword"
@@ -32,10 +32,12 @@ type SortKey =
 
 interface WatchlistTableProps {
   keywords: KeywordSummary[];
+  groups?: Record<string, string[]>;
   isLoading?: boolean;
 }
 
-export function WatchlistTable({ keywords, isLoading }: WatchlistTableProps) {
+export function WatchlistTable({ keywords, groups, isLoading }: WatchlistTableProps) {
+  const groupNames = Object.keys(groups ?? {});
   const router = useRouter();
   const [sortKey, setSortKey] = useState<SortKey>("latest_positive_pct");
   const [sortDir, setSortDir] = useState<"asc" | "desc">("desc");
@@ -114,7 +116,23 @@ export function WatchlistTable({ keywords, isLoading }: WatchlistTableProps) {
               router.push(`/keyword/${encodeURIComponent(kw.keyword)}`)
             }
           >
-            <TableCell className="font-medium">{kw.keyword}</TableCell>
+            <TableCell className="font-medium">
+              <div className="flex items-center gap-2">
+                {kw.keyword}
+                {kw.group && (
+                  <Badge
+                    variant="outline"
+                    className="text-[10px] py-0 px-1.5 font-normal"
+                    style={{
+                      borderColor: groupColor(kw.group, groupNames) + "60",
+                      color: groupColor(kw.group, groupNames),
+                    }}
+                  >
+                    {kw.group}
+                  </Badge>
+                )}
+              </div>
+            </TableCell>
             <TableCell>
               <div className="flex items-center gap-2">
                 <div className="w-16 h-1.5 rounded-full bg-muted overflow-hidden">
@@ -122,7 +140,7 @@ export function WatchlistTable({ keywords, isLoading }: WatchlistTableProps) {
                     className="h-full rounded-full"
                     style={{
                       width: `${kw.latest_positive_pct}%`,
-                      background: `color-mix(in oklch, var(--chart-1) ${Math.round(kw.latest_positive_pct)}%, var(--chart-4))`,
+                      background: sentimentColor(kw.latest_positive_pct),
                     }}
                   />
                 </div>

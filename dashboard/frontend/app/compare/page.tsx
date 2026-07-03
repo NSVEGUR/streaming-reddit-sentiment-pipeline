@@ -68,7 +68,7 @@ function exportCsv(series: Record<string, DataPoint[]>, keywords: string[]) {
 function ComparePageContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const initialKws = searchParams.getAll("kw");
+  const initialKws = searchParams.getAll("kw").slice(0, 6);
   const [keywords, setKeywords] = useState<string[]>(
     initialKws.length > 0 ? initialKws : DEFAULT_KEYWORDS,
   );

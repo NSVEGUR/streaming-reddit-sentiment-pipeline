@@ -7,8 +7,6 @@ import { useEffect, useState } from "react";
 import {
   Home,
   BarChart2,
-  Radio,
-  Activity,
   Cpu,
   Sun,
   Moon,
@@ -16,11 +14,8 @@ import {
   TrendingUp,
   Search,
   Check,
-  Type,
-  Tags,
 } from "lucide-react";
 import { useColorTheme, COLOR_THEMES } from "@/lib/hooks/use-color-theme";
-import { useFont, FONTS } from "@/lib/hooks/use-font";
 import {
   Sidebar,
   SidebarContent,
@@ -45,12 +40,9 @@ import { cn } from "@/lib/utils";
 
 const NAV_ITEMS = [
   { label: "Overview", icon: Home, href: "/" },
-  { label: "Keywords", icon: Tags, href: "/keywords" },
   { label: "Compare", icon: BarChart2, href: "/compare" },
   { label: "Deep-dive", icon: Search, href: "/keyword/Amazon" },
-  { label: "Stream", icon: Radio, href: "/stream" },
-  { label: "Ops", icon: Activity, href: "/ops" },
-  { label: "Models", icon: Cpu, href: "/models" },
+  { label: "System", icon: Cpu, href: "/system" },
 ];
 
 export function AppSidebar() {
@@ -59,10 +51,8 @@ export function AppSidebar() {
   const [mounted, setMounted] = useState(false);
   useEffect(() => setMounted(true), []);
   const { colorTheme, setColorTheme } = useColorTheme();
-  const { font, setFont } = useFont();
 
   const activeTheme = COLOR_THEMES.find((t) => t.id === colorTheme);
-  const activeFont = FONTS.find((f) => f.id === font);
 
   return (
     <Sidebar collapsible="icon">
@@ -186,45 +176,6 @@ export function AppSidebar() {
                   {colorTheme === t.id && (
                     <Check className="h-3 w-3 shrink-0" />
                   )}
-                </DropdownMenuItem>
-              ))}
-            </DropdownMenuContent>
-          </DropdownMenu>
-        )}
-
-        {/* Font dropdown */}
-        {mounted && (
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <Button
-                variant="ghost"
-                size="sm"
-                className="w-full justify-start gap-2 group-data-[collapsible=icon]:justify-center"
-              >
-                <Type className="h-4 w-4 shrink-0" />
-                <span className="group-data-[collapsible=icon]:hidden">
-                  {activeFont?.label ?? "Font"}
-                </span>
-              </Button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent side="top" align="start" className="w-44">
-              <DropdownMenuLabel className="text-xs text-muted-foreground">
-                Font
-              </DropdownMenuLabel>
-              {FONTS.map((f) => (
-                <DropdownMenuItem
-                  key={f.id}
-                  onClick={() => setFont(f.id)}
-                  className={cn(
-                    "flex items-center gap-2 cursor-pointer",
-                    font === f.id && "bg-accent"
-                  )}
-                >
-                  <span className="flex-1">{f.label}</span>
-                  <span className="text-xs text-muted-foreground">
-                    {f.description}
-                  </span>
-                  {font === f.id && <Check className="h-3 w-3 shrink-0" />}
                 </DropdownMenuItem>
               ))}
             </DropdownMenuContent>
