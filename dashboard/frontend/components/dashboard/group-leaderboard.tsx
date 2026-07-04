@@ -99,7 +99,6 @@ export function GroupLeaderboard({
     router.push(`/compare?${params}`);
   }
 
-  // Volume range for dot sizing
   const allVolumes = keywords
     .map((k) => k.total_count_24h)
     .filter((v) => v > 0);
@@ -118,7 +117,12 @@ export function GroupLeaderboard({
   return (
     <Card>
       <CardHeader className="pb-1 flex flex-row items-center justify-between space-y-0">
-        <CardTitle className="text-base">Sentiment by Topic</CardTitle>
+        <div className="flex flex-col gap-0.5">
+          <CardTitle className="text-base">Sentiment by Topic</CardTitle>
+          <span className="text-xs text-muted-foreground">
+            Click on group to compare
+          </span>
+        </div>
         <div className="flex items-center gap-1">
           {(["dots", "heat"] as const).map((v) => (
             <button
@@ -139,7 +143,6 @@ export function GroupLeaderboard({
       <CardContent className="pt-2">
         {view === "dots" ? (
           <>
-            {/* Axis header */}
             <div className="flex items-center gap-3 mb-0.5">
               <span className="w-30 shrink-0" />
               <div className="flex-1 flex justify-between">
@@ -155,7 +158,6 @@ export function GroupLeaderboard({
               <span className="w-12 shrink-0" />
             </div>
 
-            {/* Group rows */}
             {groupEntries.map(({ name, kws, avg }) => (
               <div key={name} className="flex items-center gap-3 h-10">
                 <GroupLabelButton
@@ -217,7 +219,6 @@ export function GroupLeaderboard({
               </div>
             ))}
 
-            {/* Legend */}
             <div className="flex items-center gap-3 mt-2 pt-2 border-t">
               <span className="w-30 shrink-0" />
               <p className="flex items-center gap-1.5 text-[10px] text-muted-foreground/60">
@@ -232,7 +233,6 @@ export function GroupLeaderboard({
           </>
         ) : (
           <>
-            {/* Heatmap: one row per group, equal-width cells per keyword */}
             {groupEntries.map(({ name, kws }, gi) => (
               <div
                 key={name}
@@ -284,7 +284,6 @@ export function GroupLeaderboard({
               </div>
             ))}
 
-            {/* Legend */}
             <div className="flex items-center gap-1.5 mt-3 pt-2 border-t text-[10px] text-muted-foreground/60">
               color = sentiment
               <span

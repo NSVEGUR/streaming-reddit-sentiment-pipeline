@@ -8,15 +8,22 @@ from confluent_kafka import Producer
 # ── Config ──────────────────────────────────────────────────
 KAFKA_BROKER = os.getenv("KAFKA_BROKER", "localhost:9094")
 DATASET_PATH = os.getenv("DATASET_PATH", "/data/RC_2019-04.zst")
-REPLAY_SPEED = float(os.getenv("REPLAY_SPEED", "100.0"))
-UTC_START = 1554076800
-UTC_END = 1555472130
+REPLAY_SPEED = float(os.getenv("REPLAY_SPEED", "1000.0"))
+UTC_START = int(os.getenv("UTC_START", "1554076800"))
+UTC_END = int(os.getenv("UTC_END", "1555472130"))
 TOPIC = "reddit.comments.raw"
 
 # ── Kafka Producer ───────────────────────────────────────────
 producer = Producer({
     "bootstrap.servers": KAFKA_BROKER,
-    "message.max.bytes": 1048576
+    "message.max.bytes": 1048576,
+    "linger.ms": 20,
+    "batch.num.messages": 10000,
+    "batch.size": 1048576,
+    "queue.buffering.max.messages": 500000,
+    "queue.buffering.max.kbytes": 1048576,
+    "compression.type": "lz4",
+    "acks": "1",
 })
 
 

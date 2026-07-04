@@ -106,7 +106,6 @@ export function KeywordManager({
     mutate({ keywords: activeKeywords, groups: nextGroups });
   }
 
-  // Build grouped display
   const grouped: Array<{ group: string | null; keywords: string[] }> = [];
   const assignedKws = new Set<string>();
   for (const g of groupNames) {
@@ -152,7 +151,6 @@ export function KeywordManager({
             </TabsTrigger>
           </TabsList>
 
-          {/* ── Keywords tab ── */}
           <TabsContent value="keywords" className="space-y-4 mt-4">
             <Card>
               <CardHeader className="pb-3">
@@ -268,7 +266,6 @@ export function KeywordManager({
             </Card>
           </TabsContent>
 
-          {/* ── Groups tab ── */}
           <TabsContent value="groups" className="space-y-4 mt-4">
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               {groupNames.map((g, gi) => (

@@ -97,10 +97,12 @@ def process_stage_2(message: str) -> Optional[str]:
 # ── Main Flink job ────────────────────────────────────────────────────────
 def main() -> None:
     from pyflink.common import WatermarkStrategy
+    from pyflink.common.restart_strategy import RestartStrategies
     from pyflink.common.serialization import SimpleStringSchema
     from pyflink.common.typeinfo import Types
     from pyflink.datastream import StreamExecutionEnvironment
     from pyflink.datastream.connectors.kafka import (
+        KafkaOffsetResetStrategy,
         KafkaOffsetsInitializer,
         KafkaRecordSerializationSchema,
         KafkaSink,
@@ -116,7 +118,9 @@ def main() -> None:
             .set_bootstrap_servers(broker)
             .set_topics(topic)
             .set_group_id(group_id)
-            .set_starting_offsets(KafkaOffsetsInitializer.earliest())
+            .set_starting_offsets(
+                KafkaOffsetsInitializer.committed_offsets(KafkaOffsetResetStrategy.EARLIEST)
+            )
             .set_value_only_deserializer(SimpleStringSchema())
             .build()
         )
@@ -136,6 +140,12 @@ def main() -> None:
 
     env = StreamExecutionEnvironment.get_execution_environment()
     env.set_python_executable("python3")
+
+
+    env.enable_checkpointing(10000)
+    env.set_restart_strategy(
+        RestartStrategies.fixed_delay_restart(3, 10000)
+    )
 
     if kafka_connector_jar:
         env.add_jars(kafka_connector_jar)

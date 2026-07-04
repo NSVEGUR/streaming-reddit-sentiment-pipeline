@@ -8,6 +8,8 @@ logger = logging.getLogger(__name__)
 KEYWORDS_KEY = "dashboard:active_keywords"
 GROUPS_KEY   = "dashboard:keyword_groups"
 DATA_KEY_PREFIX = "dashboard:data:"
+BACKFILL_STATUS_KEY = "dashboard:backfill_status"
+BACKFILL_REQUESTED_AT_KEY = "dashboard:backfill_requested_at"
 
 _client: _redis.Redis | None = None
 
@@ -98,6 +100,46 @@ def load_all_data() -> dict[str, list[dict]]:
     except Exception as exc:
         logger.warning("Redis load_all_data failed: %s", exc)
         return {}
+
+
+def save_backfill_requested_at(keyword: str, requested_at: float) -> None:
+    if _client is None:
+        return
+    try:
+        _client.hset(BACKFILL_REQUESTED_AT_KEY, keyword, requested_at)
+        _client.hdel(BACKFILL_STATUS_KEY, keyword)
+    except Exception as exc:
+        logger.warning("Redis save_backfill_requested_at failed: %s", exc)
+
+
+def load_backfill_requested_at(keyword: str) -> float | None:
+    if _client is None:
+        return None
+    try:
+        raw = _client.hget(BACKFILL_REQUESTED_AT_KEY, keyword)
+        return float(raw) if raw is not None else None
+    except Exception as exc:
+        logger.warning("Redis load_backfill_requested_at failed: %s", exc)
+        return None
+
+
+def save_backfill_status(keyword: str, status: str) -> None:
+    if _client is None:
+        return
+    try:
+        _client.hset(BACKFILL_STATUS_KEY, keyword, status)
+    except Exception as exc:
+        logger.warning("Redis save_backfill_status failed: %s", exc)
+
+
+def load_backfill_status(keyword: str) -> str | None:
+    if _client is None:
+        return None
+    try:
+        return _client.hget(BACKFILL_STATUS_KEY, keyword)
+    except Exception as exc:
+        logger.warning("Redis load_backfill_status failed: %s", exc)
+        return None
 
 
 def health() -> str:

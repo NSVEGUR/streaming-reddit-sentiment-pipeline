@@ -25,18 +25,29 @@ function buildChartData(series: Record<string, DataPoint[]>) {
   const keywords = Object.keys(series);
   if (keywords.length === 0) return [];
 
-  const first = keywords[0];
-  return (series[first] ?? []).map((point, i) => {
-    const entry: Record<string, number | string> = {
-      ts: point.window_start_utc,
-      label: format(new Date(point.window_start_utc * 1000), "MMM d HH:mm"),
-    };
-    keywords.forEach((kw) => {
-      const p = series[kw][i];
-      if (p) entry[kw] = Math.round(p.positive_pct * 10) / 10;
+  const byKeyword: Record<string, Map<number, DataPoint>> = {};
+  const allTimestamps = new Set<number>();
+  keywords.forEach((kw) => {
+    byKeyword[kw] = new Map();
+    (series[kw] ?? []).forEach((p) => {
+      byKeyword[kw].set(p.window_start_utc, p);
+      allTimestamps.add(p.window_start_utc);
     });
-    return entry;
   });
+
+  return Array.from(allTimestamps)
+    .sort((a, b) => a - b)
+    .map((ts) => {
+      const entry: Record<string, number | string> = {
+        ts,
+        label: format(new Date(ts * 1000), "MMM d HH:mm"),
+      };
+      keywords.forEach((kw) => {
+        const p = byKeyword[kw].get(ts);
+        if (p) entry[kw] = Math.round(p.positive_pct * 10) / 10;
+      });
+      return entry;
+    });
 }
 
 export function SentimentLineChart({

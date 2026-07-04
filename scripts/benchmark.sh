@@ -18,7 +18,7 @@ sleep 5
 docker exec kafka kafka-topics.sh --bootstrap-server localhost:9092 --create --topic reddit.comments.raw --partitions 5 --replication-factor 1
 docker exec kafka kafka-topics.sh --bootstrap-server localhost:9092 --create --topic reddit.comments.filtered --partitions 5 --replication-factor 1
 docker exec kafka kafka-topics.sh --bootstrap-server localhost:9092 --create --topic reddit.comments.clean --partitions 5 --replication-factor 1
-docker exec kafka kafka-topics.sh --bootstrap-server localhost:9092 --create --topic sentiment.results --partitions 3 --replication-factor 1
+docker exec kafka kafka-topics.sh --bootstrap-server localhost:9092 --create --topic sentiment.results --partitions 5 --replication-factor 1
 echo "Topics cleared and recreated."
 
 echo "[2/4] Starting Flink preprocessing..."

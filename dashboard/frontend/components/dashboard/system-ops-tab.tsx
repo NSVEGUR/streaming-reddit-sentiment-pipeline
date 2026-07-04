@@ -93,7 +93,6 @@ export function SystemOpsTab() {
         <KpiStrip items={kpiItems} />
       )}
 
-      {/* Service cards */}
       <div>
         <h2 className="text-base font-semibold mb-3">Services</h2>
         {pipelineLoading ? (
@@ -172,7 +171,6 @@ export function SystemOpsTab() {
           </CardContent>
         </Card>
 
-        {/* Alert rules */}
         <Card>
           <CardHeader className="pb-2">
             <CardTitle className="text-sm flex items-center gap-2">

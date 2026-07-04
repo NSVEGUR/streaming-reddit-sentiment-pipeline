@@ -177,7 +177,6 @@ export function SystemModelsTab() {
         </Card>
       </div>
 
-      {/* Model comparison - only shown when 2+ versions exist */}
       {versions.length >= 2 &&
         (() => {
           const prev = versions[versions.length - 2];
@@ -309,7 +308,6 @@ export function SystemModelsTab() {
         })()}
 
       <div className="grid grid-cols-3 gap-4">
-        {/* Confusion Matrix */}
         <Card>
           <CardHeader className="pb-2">
             <CardTitle className="text-sm">
@@ -386,7 +384,6 @@ export function SystemModelsTab() {
           </CardContent>
         </Card>
 
-        {/* Drift Index */}
         <Card className="col-span-2">
           <CardHeader className="pb-2">
             <CardTitle className="text-sm flex items-center gap-2">

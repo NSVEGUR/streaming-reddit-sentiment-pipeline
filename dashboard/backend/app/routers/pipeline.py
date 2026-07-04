@@ -19,7 +19,7 @@ _PRODUCTION_SERVICES: list[tuple[str, str]] = [
     ("dashboard-frontend", "http://dashboard-frontend:3000"),
 ]
 
-_UNPROBED_SERVICES: list[str] = []  # data-provider and zookeeper excluded from monitoring
+_UNPROBED_SERVICES: list[str] = []
 
 
 @router.get("/pipeline/status")
@@ -49,7 +49,6 @@ async def get_pipeline_status():
             tm_status = "unknown"
         statuses.append({"name": "flink-taskmanager", "status": tm_status, "checked_at_utc": now})
 
-    # Kafka - AdminClient in a thread (blocking call, avoid blocking event loop)
     def _check_kafka() -> str:
         try:
             from confluent_kafka.admin import AdminClient
@@ -89,7 +88,6 @@ def get_kafka_topics():
         admin = AdminClient({"bootstrap.servers": settings.kafka_broker})
         metadata = admin.list_topics(timeout=5)
 
-        # Temporary consumer to read committed offsets + watermarks for lag
         temp = Consumer({
             "bootstrap.servers": settings.kafka_broker,
             "group.id": settings.kafka_consumer_group,
@@ -98,7 +96,7 @@ def get_kafka_topics():
         topics = []
         try:
             for name, topic_meta in metadata.topics.items():
-                if name.startswith("_"):  # skip internal Kafka topics
+                if name.startswith("_"):
                     continue
                 partition_ids = list(topic_meta.partitions.keys())
                 tps = [TopicPartition(name, p) for p in partition_ids]

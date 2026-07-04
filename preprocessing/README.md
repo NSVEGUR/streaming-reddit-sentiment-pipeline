@@ -213,6 +213,18 @@ PARALLELISM_STAGE_2=15
 Stage 2 uses higher parallelism because language detection and tokenization are
 more expensive than Stage 1 cleanup.
 
+**Consumer group IDs:** Stage 1 reads `reddit.comments.raw` as `group.preprocessing.stage1`;
+Stage 2 reads `reddit.comments.filtered` as `group.preprocessing.stage2`.
+
+**Checkpointing & restart behavior:** checkpointing is enabled at a 10-second interval, and both
+stages' Kafka sources (via the shared `build_source()` helper) use
+`KafkaOffsetsInitializer.committed_offsets(KafkaOffsetResetStrategy.EARLIEST)` rather than plain
+`earliest()` — `earliest()` only governs where a brand-new job starts and never consults Kafka's
+committed offset, and checkpoint storage here is `'jobmanager'` (in-process heap, wiped on every
+container restart/recreate), so the committed Kafka offset is the only durable resume point this
+embedded job has. A container restart resumes from where it left off instead of replaying the
+whole topic.
+
 ## Running With Docker Compose
 
 From the repository root:
