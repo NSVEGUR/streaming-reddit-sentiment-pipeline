@@ -31,6 +31,7 @@ class _HealthHandler(BaseHTTPRequestHandler):
     def log_message(self, *args):
         pass
 
+
 from ml.inference.scoring import load_model, score_clean_comment
 
 MODEL_REGISTRY = os.getenv("MODEL_REGISTRY_PATH", "/models")
@@ -113,7 +114,17 @@ class SentimentInferenceBroadcastFunction(BroadcastProcessFunction):
             for keyword in active_keywords:
                 if keyword.lower() in body_lower:
                     # Pass raw parameters down the stream to be partitioned cleanly
-                    yield (keyword, window_start, window_end, int(pred), _model_version)
+                    yield (
+                        keyword,
+                        window_start,
+                        window_end,
+                        int(pred),
+                        _model_version,
+                        clean["subreddit"],
+                        clean["original_body"],
+                        clean["created_utc"],
+                        clean["language"],
+                    )
 
         except Exception as e:
             print(f"Inference error: {e}")
@@ -151,7 +162,17 @@ class WindowAggregateFunction(KeyedProcessFunction):
         self.counts_state = runtime_context.get_state(descriptor)
 
     def process_element(self, value, ctx):
-        keyword, window_start, window_end, pred, model_version = value
+        (
+            keyword,
+            window_start,
+            window_end,
+            pred,
+            model_version,
+            subreddit,
+            original_body,
+            created_utc,
+            language,
+        ) = value
 
         # Fetch current state metrics safely from Flink memory storage
         current_counts = self.counts_state.value()
@@ -180,10 +201,15 @@ class WindowAggregateFunction(KeyedProcessFunction):
             "positive_pct": positive_pct,
             "negative_pct": round(100.0 - positive_pct, 1),
             "model_version": model_version,
+            "subreddit": subreddit,
+            "original_body": original_body,
+            "created_utc": created_utc,
+            "language": language,
         }
 
         kafka_key = f"{keyword}|{window_start}"
         yield (kafka_key, json.dumps(result, ensure_ascii=False))
+
 
 def reload_model():
     """Callback function to hot-reload global variables inside the worker."""
@@ -240,7 +266,17 @@ def main():
     raw_matches = stream.connect(broadcast_keyword_stream).process(
         SentimentInferenceBroadcastFunction(TRACKED_KEYWORDS, mode=KEYWORD_MODE),
         output_type=Types.TUPLE(
-            [Types.STRING(), Types.LONG(), Types.LONG(), Types.INT(), Types.STRING()]
+            [
+                Types.STRING(),
+                Types.LONG(),
+                Types.LONG(),
+                Types.INT(),
+                Types.STRING(),
+                Types.STRING(),
+                Types.STRING(),
+                Types.LONG(),
+                Types.STRING(),
+            ]
         ),
     )
 
@@ -274,14 +310,11 @@ def main():
 
     result_table = t_env.from_data_stream(result_stream).alias("key_str", "value_str")
 
-    print(
-        "Submitting scaled sentiment-inference pipeline with cluster KeyedState"
-    )
+    print("Submitting scaled sentiment-inference pipeline with cluster KeyedState")
     table_result = result_table.execute_insert("kafka_sink")
     table_result.wait()
 
 
 if __name__ == "__main__":
     main()
-
 
