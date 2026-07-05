@@ -73,15 +73,18 @@ services:
     environment:
       - KAFKA_BROKER=kafka:9092
       - MODEL_REGISTRY_PATH=/models
+      - REDIS_URL=redis://redis:6379
       - WINDOW_SECONDS=3600
+      - COMMENT_RETENTION_SECONDS=15552000
       - KEYWORDS=Android,Apple,Samsung,Google,iPhone,Linux
-      - KEYWORD_MODE=STATIC
+      - KEYWORD_MODE=DYNAMIC
       - HOT_RELOAD_SECONDS=60
     volumes:
       - ./models:/models
     depends_on:
       - kafka
       - flink-jobmanager
+      - redis
     restart: unless-stopped
 
   kafka-ui:
@@ -125,6 +128,7 @@ services:
       - KAFKA_BROKER=kafka:9092
       - MODEL_REGISTRY_PATH=/models
       - REDIS_URL=redis://redis:6379
+      - COMMENT_RETENTION_SECONDS=15552000
     volumes:
       - ./models:/models
     depends_on:

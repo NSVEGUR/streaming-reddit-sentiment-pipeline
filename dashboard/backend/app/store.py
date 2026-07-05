@@ -30,6 +30,21 @@ def upsert(keyword: str, point: dict) -> None:
     redis_client.save_point(keyword, point) 
 
 
+def bulk_upsert(keyword: str, points: list[dict]) -> None:
+    if not points:
+        return
+    from app import redis_client
+    by_window = {point["window_start_utc"]: point for point in points}
+    with _lock:
+        existing = {
+            point["window_start_utc"]: point
+            for point in _data.get(keyword, [])
+        }
+        existing.update(by_window)
+        _data[keyword] = sorted(existing.values(), key=lambda p: p["window_start_utc"])
+    redis_client.save_points(keyword, points)
+
+
 def get_series(
     keyword: str,
     limit: int = 100,
@@ -173,3 +188,4 @@ def clear() -> None:
     with _lock:
         _data.clear()
         _active_keywords.clear()
+

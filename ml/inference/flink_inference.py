@@ -36,8 +36,13 @@ from ml.inference.scoring import load_model, score_clean_comment
 
 MODEL_REGISTRY = os.getenv("MODEL_REGISTRY_PATH", "/models")
 BROKER = os.getenv("KAFKA_BROKER", "localhost:9094")
+REDIS_URL = os.getenv("REDIS_URL", "redis://localhost:6379")
 WINDOW_SECONDS = int(os.getenv("WINDOW_SECONDS", "3600"))
 HOT_RELOAD_SECONDS = int(os.getenv("HOT_RELOAD_SECONDS", 5))
+COMMENT_RETENTION_SECONDS = int(os.getenv("COMMENT_RETENTION_SECONDS", str(180 * 24 * 3600)))
+REDIS_COMMENT_KEY_PREFIX = os.getenv("REDIS_COMMENT_KEY_PREFIX", "sentiment:comment:")
+REDIS_COMMENT_TIME_KEY = os.getenv("REDIS_COMMENT_TIME_KEY", "sentiment:comments_by_time")
+REDIS_CLEANUP_INTERVAL = int(os.getenv("REDIS_CLEANUP_INTERVAL", "10000"))
 
 KEYWORD_MODE = os.getenv("KEYWORD_MODE", "STATIC").upper()
 
@@ -60,6 +65,8 @@ class SentimentInferenceBroadcastFunction(BroadcastProcessFunction):
     def __init__(self, fallback_keywords, mode):
         self.fallback_keywords = fallback_keywords
         self.mode = mode
+        self.redis = None
+        self.processed_count = 0
 
     def open(self, runtime_context):
         """
@@ -86,6 +93,60 @@ class SentimentInferenceBroadcastFunction(BroadcastProcessFunction):
 
         watcher_thread = threading.Thread(target=watch_loop, daemon=True)
         watcher_thread.start()
+        try:
+            import redis
+
+            self.redis = redis.from_url(
+                REDIS_URL,
+                decode_responses=True,
+                socket_connect_timeout=2,
+                socket_timeout=5,
+            )
+            self.redis.ping()
+            print(f"Redis comment cache connected: {REDIS_URL}")
+        except Exception as e:
+            self.redis = None
+            print(f"Redis comment cache unavailable - continuing without cache: {e}")
+
+    def _cache_scored_comment(self, clean: dict, prediction: int) -> None:
+        if self.redis is None:
+            return
+
+        comment_id = clean.get("id")
+        created_utc = clean.get("created_utc")
+        if not comment_id or created_utc is None:
+            return
+
+        try:
+            created_utc = int(created_utc)
+            payload = {
+                "id": str(comment_id),
+                "created_utc": created_utc,
+                "subreddit": clean.get("subreddit") or "",
+                "language": clean.get("language") or "unknown",
+                "original_body": clean.get("original_body") or "",
+                "tokens": clean.get("tokens") or [],
+                "sentiment_label": int(prediction),
+                "model_version": _model_version,
+            }
+            pipe = self.redis.pipeline(transaction=False)
+            pipe.setex(
+                f"{REDIS_COMMENT_KEY_PREFIX}{comment_id}",
+                COMMENT_RETENTION_SECONDS,
+                json.dumps(payload, ensure_ascii=False),
+            )
+            pipe.zadd(REDIS_COMMENT_TIME_KEY, {str(comment_id): created_utc})
+
+            self.processed_count += 1
+            if REDIS_CLEANUP_INTERVAL > 0 and self.processed_count % REDIS_CLEANUP_INTERVAL == 0:
+                pipe.zremrangebyscore(
+                    REDIS_COMMENT_TIME_KEY,
+                    "-inf",
+                    created_utc - COMMENT_RETENTION_SECONDS,
+                )
+            pipe.execute()
+        except Exception as e:
+            print(f"Redis comment cache write failed: {e}")
 
     def process_element(self, clean_json, ctx):
         """Processes each comment coming from reddit.comments.clean"""
@@ -95,6 +156,10 @@ class SentimentInferenceBroadcastFunction(BroadcastProcessFunction):
             if not tokens:
                 return
 
+            vec = _embedder.transform_one(tokens)
+            pred = int(_clf.predict([vec])[0])
+            self._cache_scored_comment(clean, pred)
+
             if self.mode == "STATIC":
                 active_keywords = self.fallback_keywords
             else:
@@ -103,8 +168,6 @@ class SentimentInferenceBroadcastFunction(BroadcastProcessFunction):
                 if not active_keywords:
                     return
 
-            vec = _embedder.transform_one(tokens)
-            pred = _clf.predict([vec])[0]
             body_lower = clean.get("original_body", "").lower()
 
             ts = clean["created_utc"]
@@ -118,12 +181,12 @@ class SentimentInferenceBroadcastFunction(BroadcastProcessFunction):
                         keyword,
                         window_start,
                         window_end,
-                        int(pred),
+                        pred,
                         _model_version,
-                        clean["subreddit"],
-                        clean["original_body"],
-                        clean["created_utc"],
-                        clean["language"],
+                        clean.get("subreddit") or "",
+                        clean.get("original_body") or "",
+                        clean.get("created_utc"),
+                        clean.get("language") or "unknown",
                     )
 
         except Exception as e:

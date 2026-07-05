@@ -21,6 +21,7 @@ export interface KeywordSummary {
   total_count_24h: number;
   last_seen_utc: number | null;
   group?: string | null;
+  backfill_status?: "running" | "done" | "failed" | null;
 }
 
 export interface Mover {
@@ -108,6 +109,7 @@ export interface ModelsResponse {
 export interface SetKeywordsResponse {
   keywords: string[];
   published: boolean;
+  backfill_started?: string[];
 }
 
 export interface SetKeywordsPayload {
@@ -137,3 +139,4 @@ export interface Alert {
 export interface AlertsResponse {
   alerts: Alert[];
 }
+
