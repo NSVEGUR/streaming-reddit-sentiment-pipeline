@@ -20,6 +20,7 @@ import json
 import re
 import html
 from pathlib import Path
+from typing import Optional
 
 # fastText language identification (primary, fast)
 FASTTEXT_MODEL_PATH = "/models-lid/lid.176.ftz"
@@ -205,14 +206,14 @@ def stage_1_fast_clean(raw: dict) -> dict:
     }
 
 
-def stage_2_heavy_nlp(intermediate_data: dict) -> dict:
+def stage_2_heavy_nlp(intermediate_data: dict) -> Optional[dict]:
     """
     Stage 2: heavy NLP.
 
     Order of operations is chosen for throughput:
       1. detect language FIRST (cheap now, thanks to heuristic + fastText)
-      2. non-English  ->  return immediately, skip contractions + tokens
-      3. English      ->  single-pass contraction expansion, then tokenise
+      2. non-English / unknown -> drop before the clean topic
+      3. English               -> single-pass contraction expansion, then tokenise
     """
     base = {
         "id":            intermediate_data["id"],
@@ -224,11 +225,11 @@ def stage_2_heavy_nlp(intermediate_data: dict) -> dict:
     }
 
     if intermediate_data.get("skip_nlp"):
-        return base
+        return None
 
     body = intermediate_data.get("processed_body", "")
     if not body.strip():
-        return base
+        return None
 
     # normalise curly apostrophes before anything else
     body = body.replace("\u2019", "'").replace("\u2018", "'")
@@ -239,11 +240,11 @@ def stage_2_heavy_nlp(intermediate_data: dict) -> dict:
     language = detect_language(body)
     base["language"] = language
 
-    # 2. non-English: no tokenisation needed
-    if language not in ("en", "unknown"):
-        return base
+    # Only English comments are sent to the clean topic for embedding/model inference.
+    if language != "en":
+        return None
 
-    # 3. single-pass contraction expansion
+    # 2. single-pass contraction expansion
     body = CONTRACTION_COMBINED_PATTERN.sub(_expand_contraction_match, body)
 
     # protect emojis / emoticons with placeholders
@@ -290,11 +291,14 @@ def stage_2_heavy_nlp(intermediate_data: dict) -> dict:
 
 
 # ── Convenience wrappers ──────────────────────────────────────────────────
-def preprocess_comment(raw: dict) -> dict:
+def preprocess_comment(raw: dict) -> Optional[dict]:
     """Runs both pipeline stages in sequence (tests / sample scripts)."""
     return stage_2_heavy_nlp(stage_1_fast_clean(raw))
 
 
-def preprocess_json_line(line: str) -> str:
-    """Processes a single JSONL record, returns cleaned comment as JSON."""
-    return json.dumps(preprocess_comment(json.loads(line)), ensure_ascii=False)
+def preprocess_json_line(line: str) -> Optional[str]:
+    """Processes a single JSONL record, or returns None when the record is dropped."""
+    clean = preprocess_comment(json.loads(line))
+    if clean is None:
+        return None
+    return json.dumps(clean, ensure_ascii=False)

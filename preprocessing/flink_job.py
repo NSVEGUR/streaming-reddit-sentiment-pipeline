@@ -88,6 +88,8 @@ def process_stage_2(message: str) -> Optional[str]:
     try:
         intermediate_data = json.loads(message)
         final_clean_data  = stage_2_heavy_nlp(intermediate_data)
+        if final_clean_data is None:
+            return None
         return json.dumps(final_clean_data, ensure_ascii=False)
     except Exception as exc:
         print(f"[Stage 2] processing error: {exc}")

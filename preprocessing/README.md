@@ -103,16 +103,16 @@ stage_2_heavy_nlp(intermediate_data)
 This stage performs language-aware NLP and final Schema B creation:
 
 ```text
-1. If skip_nlp = True, return Schema B with language = unknown and tokens = [].
+1. If skip_nlp = True, drop the record before the clean topic.
 2. Normalize apostrophes.
 3. Detect language before tokenization.
-4. If the comment is non-English, return early with tokens = [].
-5. For English or unknown comments, expand contractions in a single regex pass.
+4. If the comment is not English, drop it before the clean topic.
+5. For English comments, expand contractions in a single regex pass.
 6. Protect emojis and text emoticons before token splitting.
 7. Tokenize the comment.
 8. Remove stopwords, numeric tokens, and very short tokens.
 9. Preserve casing, emojis, emoticons, !, and ? where useful for sentiment.
-10. Write the final Schema B record to reddit.comments.clean.
+10. Write only English Schema B records to reddit.comments.clean.
 ```
 
 ## Language Detection
@@ -265,5 +265,7 @@ For model training or inference, English comments can be selected with:
 language == "en"
 ```
 
-Comments with `tokens = []` are intentionally kept traceable but should usually
-be ignored by embedding/model stages.
+The clean topic is intentionally English-only. Placeholder, bot/moderation,
+empty-body, unknown-language, and confirmed non-English records are dropped
+before `reddit.comments.clean` so embedding/model inference does not spend work
+on unusable records.
