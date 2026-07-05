@@ -19,6 +19,7 @@ from pyflink.table import StreamTableEnvironment
 import time
 import threading
 from http.server import BaseHTTPRequestHandler, HTTPServer
+from rapidfuzz import process, fuzz
 
 
 class _HealthHandler(BaseHTTPRequestHandler):
@@ -112,7 +113,14 @@ class SentimentInferenceBroadcastFunction(BroadcastProcessFunction):
             window_end = window_start + WINDOW_SECONDS
 
             for keyword in active_keywords:
-                if keyword.lower() in body_lower:
+                matches = process.extract(
+                    keyword.lower(),
+                    body_lower.split(),
+                    scorer=fuzz.ratio,
+                    score_cutoff=85,
+                )
+
+                if matches:
                     # Pass raw parameters down the stream to be partitioned cleanly
                     yield (
                         keyword,
@@ -317,4 +325,5 @@ def main():
 
 if __name__ == "__main__":
     main()
+
 
