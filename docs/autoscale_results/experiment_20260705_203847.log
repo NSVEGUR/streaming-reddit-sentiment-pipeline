@@ -1,0 +1,479 @@
+===================================================
+AUTOSCALING EXPERIMENT — Sun Jul  5 20:38:47 UTC 2026
+Comments: 500000
+===================================================
+[SETUP] PARALLELISM_STAGE_2 reset to 3
+[SETUP] Recreating topics...
+[SETUP] Topics recreated (5 partitions each)
+[SETUP] Preprocessing running with 3 workers
+
+[RUN] Autoscaler started LIVE (pid 600430)
+[RUN] Producer starting: 500000 comments
+[20:39:26] Autoscaler started (dry_run=False)
+[20:39:26]   [monitor-only] preprocess-stage1: 3-5 workers, up>20,000 down<2,000
+[20:39:26]   [ACTIVE] preprocess-stage2: 3-15 workers, up>20,000 down<2,000
+[20:39:26]   [monitor-only] ml-inference: 5-15 workers, up>30,000 down<3,000
+Starting producer...
+  Broker:  localhost:9094
+  Dataset: /data/RC_2019-04.zst
+  Speed:   100000.0x
+  UTC:     1554076800 → 1555472130
+  Limit:   500000 comments (Testing Mode)
+
+Sent 10038 comments to Kafka...
+Sent 20095 comments to Kafka...
+Sent 30109 comments to Kafka...
+Sent 40156 comments to Kafka...
+Sent 50185 comments to Kafka...
+Sent 60221 comments to Kafka...
+Sent 70276 comments to Kafka...
+Sent 80320 comments to Kafka...
+Sent 90367 comments to Kafka...
+Sent 100391 comments to Kafka...
+Sent 110417 comments to Kafka...
+Sent 120424 comments to Kafka...
+Sent 130434 comments to Kafka...
+Sent 140494 comments to Kafka...
+Sent 150523 comments to Kafka...
+Sent 160569 comments to Kafka...
+Sent 170611 comments to Kafka...
+Sent 180615 comments to Kafka...
+Sent 190654 comments to Kafka...
+Sent 200668 comments to Kafka...
+Sent 210713 comments to Kafka...
+Sent 220753 comments to Kafka...
+Sent 230757 comments to Kafka...
+Sent 240783 comments to Kafka...
+Sent 250796 comments to Kafka...
+Sent 260820 comments to Kafka...
+Sent 270876 comments to Kafka...
+Sent 280899 comments to Kafka...
+Sent 290910 comments to Kafka...
+Sent 300964 comments to Kafka...
+Sent 311018 comments to Kafka...
+Sent 321034 comments to Kafka...
+Sent 331049 comments to Kafka...
+Sent 341051 comments to Kafka...
+Sent 351075 comments to Kafka...
+Sent 361094 comments to Kafka...
+Sent 371106 comments to Kafka...
+Sent 381108 comments to Kafka...
+Sent 391116 comments to Kafka...
+Sent 401116 comments to Kafka...
+Sent 411136 comments to Kafka...
+Sent 421177 comments to Kafka...
+Sent 431213 comments to Kafka...
+Sent 441237 comments to Kafka...
+Sent 451282 comments to Kafka...
+Sent 461299 comments to Kafka...
+Sent 471347 comments to Kafka...
+Sent 481380 comments to Kafka...
+Sent 491417 comments to Kafka...
+Total sent: 500025 comments
+[RUN] Producer finished in 13s
+[RUN] Waiting for pipeline to drain...
+[20:39:51] preprocess-stage1: lag=244,025  throughput=0 msg/s  workers=5
+  raw=500025 clean=69217 lag=430808
+[20:39:56] preprocess-stage2: lag=216,000  throughput=0 msg/s  workers=3
+[20:39:56]   SCALE UP preprocess-stage2: 3 -> 7
+[20:39:56]   Applying PARALLELISM_STAGE_2=7, recreating 'preprocessing'...
+  raw=500025 clean=109000 lag=391025
+[20:40:08]   'preprocessing' recreated.
+[20:40:10] ml-inference: in-rate/20s=0  throughput=0 msg/s  workers=5
+  raw=500025 clean=123636 lag=376389
+  raw=500025 clean=180164 lag=319861
+[20:40:35] preprocess-stage1: lag=0  throughput=16,106 msg/s  workers=5
+[20:40:40] preprocess-stage2: lag=399,401  throughput=6,687 msg/s  workers=7
+[20:40:42] ml-inference: in-rate/20s=107,466  throughput=0 msg/s  workers=5
+  raw=500025 clean=236663 lag=263362
+  raw=500025 clean=295388 lag=204637
+[20:41:07] preprocess-stage1: lag=0  throughput=11,162 msg/s  workers=5
+[20:41:12] preprocess-stage2: lag=486,183  throughput=6,816 msg/s  workers=7
+[20:41:12]   SCALE UP preprocess-stage2: 7 -> 11
+[20:41:12]   Applying PARALLELISM_STAGE_2=11, recreating 'preprocessing'...
+  raw=500025 clean=352631 lag=147394
+[20:41:23]   'preprocessing' recreated.
+[20:41:25] ml-inference: in-rate/20s=175,728  throughput=0 msg/s  workers=5
+  raw=500025 clean=400195 lag=99830
+  raw=500025 clean=433051 lag=66974
+[20:41:50] preprocess-stage1: lag=0  throughput=9,755 msg/s  workers=5
+  raw=500025 clean=495726 lag=4299
+[20:41:56] preprocess-stage2: lag=520,245  throughput=7,799 msg/s  workers=11
+[20:41:57] ml-inference: in-rate/20s=117,030  throughput=0 msg/s  workers=5
+  raw=500025 clean=557613 lag=-57588
+  raw=500025 clean=621141 lag=-121116
+[20:42:23] preprocess-stage1: lag=0  throughput=7,685 msg/s  workers=5
+[20:42:28] preprocess-stage2: lag=528,413  throughput=7,462 msg/s  workers=11
+[20:42:28]   SCALE UP preprocess-stage2: 11 -> 15
+[20:42:28]   Applying PARALLELISM_STAGE_2=15, recreating 'preprocessing'...
+  raw=500025 clean=682980 lag=-182955
+[20:42:39]   'preprocessing' recreated.
+[20:42:40] ml-inference: in-rate/20s=192,041  throughput=0 msg/s  workers=5
+  raw=500025 clean=709266 lag=-209241
+  raw=500025 clean=770195 lag=-270170
+[20:43:06] preprocess-stage1: lag=0  throughput=7,004 msg/s  workers=5
+[20:43:11] preprocess-stage2: lag=504,998  throughput=7,989 msg/s  workers=15
+[20:43:13] ml-inference: in-rate/20s=118,645  throughput=0 msg/s  workers=5
+  raw=500025 clean=831510 lag=-331485
+  raw=500025 clean=901098 lag=-401073
+[20:43:38] preprocess-stage1: lag=0  throughput=5,791 msg/s  workers=5
+  raw=500025 clean=963378 lag=-463353
+[20:43:43] preprocess-stage2: lag=465,231  throughput=7,818 msg/s  workers=15
+[20:43:45] ml-inference: in-rate/20s=153,383  throughput=0 msg/s  workers=5
+  raw=500025 clean=1030974 lag=-530949
+  raw=500025 clean=1097251 lag=-597226
+[20:44:10] preprocess-stage1: lag=0  throughput=5,818 msg/s  workers=5
+[20:44:15] preprocess-stage2: lag=421,475  throughput=7,968 msg/s  workers=15
+[20:44:17] ml-inference: in-rate/20s=158,664  throughput=0 msg/s  workers=5
+  raw=500025 clean=1162283 lag=-662258
+  raw=500025 clean=1230283 lag=-730258
+[20:44:42] preprocess-stage1: lag=0  throughput=5,917 msg/s  workers=5
+[20:44:48] preprocess-stage2: lag=386,204  throughput=7,818 msg/s  workers=15
+[20:44:49] ml-inference: in-rate/20s=158,669  throughput=0 msg/s  workers=5
+  raw=500025 clean=1294551 lag=-794526
+  raw=500025 clean=1358303 lag=-858278
+[20:45:15] preprocess-stage1: lag=0  throughput=4,357 msg/s  workers=5
+  raw=500025 clean=1436000 lag=-935975
+[20:45:20] preprocess-stage2: lag=297,806  throughput=8,450 msg/s  workers=15
+[20:45:22] ml-inference: in-rate/20s=172,885  throughput=0 msg/s  workers=5
+  raw=500025 clean=1516971 lag=-1016946
+  raw=500025 clean=1599618 lag=-1099593
+[20:45:47] preprocess-stage1: lag=0  throughput=0 msg/s  workers=5
+[20:45:52] preprocess-stage2: lag=102,181  throughput=9,716 msg/s  workers=15
+[20:45:54] ml-inference: in-rate/20s=193,727  throughput=0 msg/s  workers=5
+  raw=500025 clean=1679558 lag=-1179533
+  raw=500025 clean=1764117 lag=-1264092
+[20:46:19] preprocess-stage1: lag=0  throughput=0 msg/s  workers=5
+[20:46:24] preprocess-stage2: lag=0  throughput=9,729 msg/s  workers=15
+[20:46:24]   SCALE DOWN preprocess-stage2: 15 -> 11
+[20:46:24]   Applying PARALLELISM_STAGE_2=11, recreating 'preprocessing'...
+  raw=500025 clean=1844893 lag=-1344868
+[20:46:35]   'preprocessing' recreated.
+[20:46:37] ml-inference: in-rate/20s=250,525  throughput=0 msg/s  workers=5
+  raw=500025 clean=1915764 lag=-1415739
+  raw=500025 clean=1946061 lag=-1446036
+[20:47:02] preprocess-stage1: lag=0  throughput=4,664 msg/s  workers=5
+  raw=500025 clean=2008129 lag=-1508104
+[20:47:07] preprocess-stage2: lag=0  throughput=8,904 msg/s  workers=11
+[20:47:09] ml-inference: in-rate/20s=117,928  throughput=0 msg/s  workers=5
+  raw=500025 clean=2072975 lag=-1572950
+  raw=500025 clean=2137588 lag=-1637563
+[20:47:34] preprocess-stage1: lag=0  throughput=7,685 msg/s  workers=5
+[20:47:39] preprocess-stage2: lag=0  throughput=7,633 msg/s  workers=11
+[20:47:39]   SCALE DOWN preprocess-stage2: 11 -> 7
+[20:47:39]   Applying PARALLELISM_STAGE_2=7, recreating 'preprocessing'...
+  raw=500025 clean=2200258 lag=-1700233
+[20:47:50]   'preprocessing' recreated.
+[20:47:52] ml-inference: in-rate/20s=195,795  throughput=0 msg/s  workers=5
+  raw=500025 clean=2229487 lag=-1729462
+  raw=500025 clean=2283078 lag=-1783053
+[20:48:17] preprocess-stage1: lag=0  throughput=10,157 msg/s  workers=5
+[20:48:22] preprocess-stage2: lag=0  throughput=7,609 msg/s  workers=7
+[20:48:24] ml-inference: in-rate/20s=106,886  throughput=0 msg/s  workers=5
+  raw=500025 clean=2339353 lag=-1839328
+  raw=500025 clean=2395183 lag=-1895158
+[20:48:49] preprocess-stage1: lag=0  throughput=11,219 msg/s  workers=5
+  raw=500025 clean=2452490 lag=-1952465
+[20:48:55] preprocess-stage2: lag=0  throughput=6,671 msg/s  workers=7
+[20:48:55]   SCALE DOWN preprocess-stage2: 7 -> 3
+[20:48:55]   Applying PARALLELISM_STAGE_2=3, recreating 'preprocessing'...
+[20:49:06]   'preprocessing' recreated.
+  raw=500025 clean=2510610 lag=-2010585
+[20:49:07] ml-inference: in-rate/20s=176,720  throughput=0 msg/s  workers=5
+  raw=500025 clean=2526699 lag=-2026674
+[20:49:33] preprocess-stage1: lag=0  throughput=16,342 msg/s  workers=5
+  raw=500025 clean=2566094 lag=-2066069
+[20:49:38] preprocess-stage2: lag=189,664  throughput=5,936 msg/s  workers=3
+[20:49:40] ml-inference: in-rate/20s=75,452  throughput=0 msg/s  workers=5
+  raw=500025 clean=2607048 lag=-2107023
+  raw=500025 clean=2655093 lag=-2155068
+[20:50:05] preprocess-stage1: lag=0  throughput=14,285 msg/s  workers=5
+[20:50:10] preprocess-stage2: lag=318,829  throughput=7,200 msg/s  workers=3
+[20:50:10]   SCALE UP preprocess-stage2: 3 -> 7
+[20:50:10]   Applying PARALLELISM_STAGE_2=7, recreating 'preprocessing'...
+  raw=500025 clean=2746491 lag=-2246466
+[20:50:21]   'preprocessing' recreated.
+[20:50:22] ml-inference: in-rate/20s=211,548  throughput=0 msg/s  workers=5
+  raw=500025 clean=2800093 lag=-2300068
+  raw=500025 clean=2845454 lag=-2345429
+[20:50:47] preprocess-stage1: lag=0  throughput=6,250 msg/s  workers=5
+[20:50:53] preprocess-stage2: lag=277,865  throughput=8,665 msg/s  workers=7
+[20:50:54] ml-inference: in-rate/20s=105,074  throughput=0 msg/s  workers=5
+  raw=500025 clean=2901689 lag=-2401664
+  raw=500025 clean=2960698 lag=-2460673
+[20:51:20] preprocess-stage1: lag=0  throughput=10,976 msg/s  workers=5
+[20:51:25] preprocess-stage2: lag=358,565  throughput=6,842 msg/s  workers=7
+[20:51:25]   SCALE UP preprocess-stage2: 7 -> 11
+[20:51:25]   Applying PARALLELISM_STAGE_2=11, recreating 'preprocessing'...
+[20:51:36]   'preprocessing' recreated.
+[20:51:38] ml-inference: in-rate/20s=179,398  throughput=0 msg/s  workers=5
+[20:52:03] preprocess-stage1: lag=0  throughput=10,198 msg/s  workers=5
+[20:52:08] preprocess-stage2: lag=401,071  throughput=7,936 msg/s  workers=11
+[20:52:10] ml-inference: in-rate/20s=115,978  throughput=0 msg/s  workers=5
+[20:52:35] preprocess-stage1: lag=0  throughput=7,357 msg/s  workers=5
+[20:52:40] preprocess-stage2: lag=397,230  throughput=7,703 msg/s  workers=11
+[20:52:40]   SCALE UP preprocess-stage2: 11 -> 15
+[20:52:40]   Applying PARALLELISM_STAGE_2=15, recreating 'preprocessing'...
+[20:52:51]   'preprocessing' recreated.
+[20:52:53] ml-inference: in-rate/20s=200,653  throughput=0 msg/s  workers=5
+[20:53:18] preprocess-stage1: lag=0  throughput=7,076 msg/s  workers=5
+[20:53:24] preprocess-stage2: lag=371,656  throughput=8,241 msg/s  workers=15
+[20:53:25] ml-inference: in-rate/20s=121,555  throughput=0 msg/s  workers=5
+[20:53:51] preprocess-stage1: lag=0  throughput=5,879 msg/s  workers=5
+[20:53:56] preprocess-stage2: lag=323,701  throughput=8,127 msg/s  workers=15
+[20:54:01] ml-inference: in-rate/20s=0  throughput=0 msg/s  workers=5
+[20:54:26] preprocess-stage1: lag=0  throughput=-199,431 msg/s  workers=5
+[20:54:31] preprocess-stage2: lag=0  throughput=-183,868 msg/s  workers=15
+[20:54:31]   SCALE DOWN preprocess-stage2: 15 -> 11
+[20:54:31]   Applying PARALLELISM_STAGE_2=11, recreating 'preprocessing'...
+[20:54:31]   'preprocessing' recreated.
+[20:54:33] ml-inference: in-rate/20s=0  throughput=0 msg/s  workers=5
+[20:54:58] preprocess-stage1: lag=0  throughput=0 msg/s  workers=5
+[20:55:03] preprocess-stage2: lag=0  throughput=0 msg/s  workers=11
+[20:55:05] ml-inference: in-rate/20s=0  throughput=0 msg/s  workers=5
+[20:55:30] preprocess-stage1: lag=0  throughput=0 msg/s  workers=5
+[20:55:34] preprocess-stage2: lag=0  throughput=0 msg/s  workers=11
+[20:55:34]   SCALE DOWN preprocess-stage2: 11 -> 7
+[20:55:34]   Applying PARALLELISM_STAGE_2=7, recreating 'preprocessing'...
+[20:55:45]   'preprocessing' recreated.
+[20:55:47] ml-inference: in-rate/20s=0  throughput=0 msg/s  workers=5
+[20:56:12] preprocess-stage1: lag=0  throughput=0 msg/s  workers=5
+[20:56:17] preprocess-stage2: lag=0  throughput=0 msg/s  workers=7
+[20:56:19] ml-inference: in-rate/20s=0  throughput=0 msg/s  workers=5
+[20:56:43] preprocess-stage1: lag=0  throughput=251 msg/s  workers=5
+[20:56:48] preprocess-stage2: lag=1,524  throughput=175 msg/s  workers=7
+[20:56:48]   SCALE DOWN preprocess-stage2: 7 -> 3
+[20:56:48]   Applying PARALLELISM_STAGE_2=3, recreating 'preprocessing'...
+[20:56:59]   'preprocessing' recreated.
+[20:57:01] ml-inference: in-rate/20s=3,491  throughput=0 msg/s  workers=5
+[20:57:26] preprocess-stage1: lag=0  throughput=0 msg/s  workers=5
+[20:57:31] preprocess-stage2: lag=1,524  throughput=0 msg/s  workers=3
+[20:57:33] ml-inference: in-rate/20s=0  throughput=0 msg/s  workers=5
+[20:57:58] preprocess-stage1: lag=0  throughput=0 msg/s  workers=5
+[20:58:03] preprocess-stage2: lag=1,524  throughput=0 msg/s  workers=3
+[20:58:04] ml-inference: in-rate/20s=0  throughput=0 msg/s  workers=5
+[20:58:29] preprocess-stage1: lag=0  throughput=0 msg/s  workers=5
+[20:58:34] preprocess-stage2: lag=1,524  throughput=0 msg/s  workers=3
+[20:58:36] ml-inference: in-rate/20s=0  throughput=0 msg/s  workers=5
+[20:59:01] preprocess-stage1: lag=0  throughput=0 msg/s  workers=5
+[20:59:05] preprocess-stage2: lag=1,524  throughput=0 msg/s  workers=3
+[20:59:07] ml-inference: in-rate/20s=0  throughput=0 msg/s  workers=5
+[20:59:32] preprocess-stage1: lag=0  throughput=0 msg/s  workers=5
+[20:59:37] preprocess-stage2: lag=1,524  throughput=0 msg/s  workers=3
+[20:59:38] ml-inference: in-rate/20s=0  throughput=0 msg/s  workers=5
+[21:00:03] preprocess-stage1: lag=0  throughput=0 msg/s  workers=5
+[21:00:08] preprocess-stage2: lag=1,524  throughput=0 msg/s  workers=3
+[21:00:10] ml-inference: in-rate/20s=0  throughput=0 msg/s  workers=5
+[21:00:35] preprocess-stage1: lag=0  throughput=-251 msg/s  workers=5
+[21:00:40] preprocess-stage2: lag=0  throughput=-175 msg/s  workers=3
+[21:00:41] ml-inference: in-rate/20s=0  throughput=0 msg/s  workers=5
+[21:01:07] preprocess-stage1: lag=115,563  throughput=4,400 msg/s  workers=5
+[21:01:12] preprocess-stage2: lag=85,253  throughput=1,243 msg/s  workers=3
+[21:01:12]   SCALE UP preprocess-stage2: 3 -> 7
+[21:01:12]   Applying PARALLELISM_STAGE_2=7, recreating 'preprocessing'...
+[21:01:24]   'preprocessing' recreated.
+[21:01:25] ml-inference: in-rate/20s=50,775  throughput=0 msg/s  workers=5
+[21:01:51] preprocess-stage1: lag=181,290  throughput=11,955 msg/s  workers=5
+[21:01:56] preprocess-stage2: lag=241,855  throughput=3,754 msg/s  workers=11
+[21:01:58] ml-inference: in-rate/20s=55,101  throughput=0 msg/s  workers=5
+[21:02:23] preprocess-stage1: lag=33,293  throughput=7,332 msg/s  workers=5
+[21:02:28] preprocess-stage2: lag=280,413  throughput=5,415 msg/s  workers=11
+[21:02:28]   SCALE UP preprocess-stage2: 11 -> 15
+[21:02:28]   Applying PARALLELISM_STAGE_2=15, recreating 'preprocessing'...
+[21:02:39]   'preprocessing' recreated.
+[21:02:41] ml-inference: in-rate/20s=151,364  throughput=0 msg/s  workers=5
+[21:03:07] preprocess-stage1: lag=0  throughput=1,736 msg/s  workers=5
+[21:03:12] preprocess-stage2: lag=161,883  throughput=6,916 msg/s  workers=15
+[21:03:13] ml-inference: in-rate/20s=89,324  throughput=0 msg/s  workers=5
+[21:03:39] preprocess-stage1: lag=0  throughput=0 msg/s  workers=5
+[21:03:44] preprocess-stage2: lag=161,883  throughput=0 msg/s  workers=15
+[21:03:45] ml-inference: in-rate/20s=0  throughput=0 msg/s  workers=5
+[21:04:10] preprocess-stage1: lag=0  throughput=0 msg/s  workers=5
+[21:04:15] preprocess-stage2: lag=161,883  throughput=0 msg/s  workers=15
+[21:04:17] ml-inference: in-rate/20s=0  throughput=0 msg/s  workers=5
+[21:04:42] preprocess-stage1: lag=0  throughput=0 msg/s  workers=5
+[21:04:47] preprocess-stage2: lag=161,883  throughput=0 msg/s  workers=15
+[21:04:48] ml-inference: in-rate/20s=0  throughput=0 msg/s  workers=5
+[21:05:13] preprocess-stage1: lag=0  throughput=0 msg/s  workers=5
+[21:05:18] preprocess-stage2: lag=161,883  throughput=0 msg/s  workers=15
+[21:05:20] ml-inference: in-rate/20s=0  throughput=0 msg/s  workers=5
+[21:05:45] preprocess-stage1: lag=0  throughput=0 msg/s  workers=5
+[21:05:50] preprocess-stage2: lag=161,883  throughput=0 msg/s  workers=15
+[21:05:51] ml-inference: in-rate/20s=0  throughput=0 msg/s  workers=5
+[21:06:16] preprocess-stage1: lag=0  throughput=0 msg/s  workers=5
+[21:06:21] preprocess-stage2: lag=161,883  throughput=0 msg/s  workers=15
+[21:06:23] ml-inference: in-rate/20s=0  throughput=0 msg/s  workers=5
+[21:06:48] preprocess-stage1: lag=0  throughput=0 msg/s  workers=5
+[21:06:53] preprocess-stage2: lag=161,883  throughput=0 msg/s  workers=15
+[21:06:55] ml-inference: in-rate/20s=0  throughput=0 msg/s  workers=5
+[21:07:19] preprocess-stage1: lag=0  throughput=0 msg/s  workers=5
+[21:07:24] preprocess-stage2: lag=161,883  throughput=0 msg/s  workers=15
+[21:07:26] ml-inference: in-rate/20s=0  throughput=0 msg/s  workers=5
+[21:07:51] preprocess-stage1: lag=0  throughput=0 msg/s  workers=5
+[21:07:56] preprocess-stage2: lag=161,883  throughput=0 msg/s  workers=15
+[21:07:58] ml-inference: in-rate/20s=0  throughput=0 msg/s  workers=5
+[21:08:23] preprocess-stage1: lag=0  throughput=0 msg/s  workers=5
+[21:08:28] preprocess-stage2: lag=161,883  throughput=0 msg/s  workers=15
+[21:08:29] ml-inference: in-rate/20s=0  throughput=0 msg/s  workers=5
+[21:08:54] preprocess-stage1: lag=0  throughput=0 msg/s  workers=5
+[21:08:59] preprocess-stage2: lag=161,883  throughput=0 msg/s  workers=15
+[21:09:01] ml-inference: in-rate/20s=0  throughput=0 msg/s  workers=5
+[21:09:26] preprocess-stage1: lag=0  throughput=0 msg/s  workers=5
+[21:09:31] preprocess-stage2: lag=161,883  throughput=0 msg/s  workers=15
+[21:09:33] ml-inference: in-rate/20s=0  throughput=0 msg/s  workers=5
+[21:09:58] preprocess-stage1: lag=0  throughput=0 msg/s  workers=5
+[21:10:02] preprocess-stage2: lag=161,883  throughput=0 msg/s  workers=15
+[21:10:04] ml-inference: in-rate/20s=0  throughput=0 msg/s  workers=5
+[21:10:29] preprocess-stage1: lag=0  throughput=0 msg/s  workers=5
+[21:10:34] preprocess-stage2: lag=161,883  throughput=0 msg/s  workers=15
+[21:10:36] ml-inference: in-rate/20s=0  throughput=0 msg/s  workers=5
+[21:11:01] preprocess-stage1: lag=0  throughput=0 msg/s  workers=5
+[21:11:06] preprocess-stage2: lag=161,883  throughput=0 msg/s  workers=15
+[21:11:08] ml-inference: in-rate/20s=0  throughput=0 msg/s  workers=5
+[21:11:33] preprocess-stage1: lag=0  throughput=0 msg/s  workers=5
+[21:11:38] preprocess-stage2: lag=161,883  throughput=0 msg/s  workers=15
+[21:11:39] ml-inference: in-rate/20s=0  throughput=0 msg/s  workers=5
+[21:12:04] preprocess-stage1: lag=0  throughput=0 msg/s  workers=5
+[21:12:09] preprocess-stage2: lag=161,883  throughput=0 msg/s  workers=15
+[21:12:11] ml-inference: in-rate/20s=0  throughput=0 msg/s  workers=5
+[21:12:36] preprocess-stage1: lag=0  throughput=0 msg/s  workers=5
+[21:12:41] preprocess-stage2: lag=161,883  throughput=0 msg/s  workers=15
+[21:12:42] ml-inference: in-rate/20s=0  throughput=0 msg/s  workers=5
+[21:13:07] preprocess-stage1: lag=0  throughput=0 msg/s  workers=5
+[21:13:12] preprocess-stage2: lag=161,883  throughput=0 msg/s  workers=15
+[21:13:14] ml-inference: in-rate/20s=0  throughput=0 msg/s  workers=5
+[21:13:39] preprocess-stage1: lag=0  throughput=0 msg/s  workers=5
+[21:13:44] preprocess-stage2: lag=161,883  throughput=0 msg/s  workers=15
+[21:13:45] ml-inference: in-rate/20s=0  throughput=0 msg/s  workers=5
+[21:14:10] preprocess-stage1: lag=0  throughput=0 msg/s  workers=5
+[21:14:15] preprocess-stage2: lag=161,883  throughput=0 msg/s  workers=15
+[21:14:17] ml-inference: in-rate/20s=0  throughput=0 msg/s  workers=5
+[21:14:42] preprocess-stage1: lag=0  throughput=0 msg/s  workers=5
+[21:14:47] preprocess-stage2: lag=161,883  throughput=0 msg/s  workers=15
+[21:14:48] ml-inference: in-rate/20s=0  throughput=0 msg/s  workers=5
+[21:15:13] preprocess-stage1: lag=0  throughput=0 msg/s  workers=5
+[21:15:18] preprocess-stage2: lag=161,883  throughput=0 msg/s  workers=15
+[21:15:20] ml-inference: in-rate/20s=0  throughput=0 msg/s  workers=5
+[21:15:45] preprocess-stage1: lag=0  throughput=0 msg/s  workers=5
+[21:15:50] preprocess-stage2: lag=161,883  throughput=0 msg/s  workers=15
+[21:15:51] ml-inference: in-rate/20s=0  throughput=0 msg/s  workers=5
+[21:16:16] preprocess-stage1: lag=0  throughput=0 msg/s  workers=5
+[21:16:21] preprocess-stage2: lag=161,883  throughput=0 msg/s  workers=15
+[21:16:23] ml-inference: in-rate/20s=0  throughput=0 msg/s  workers=5
+[21:16:48] preprocess-stage1: lag=0  throughput=0 msg/s  workers=5
+[21:16:53] preprocess-stage2: lag=161,883  throughput=0 msg/s  workers=15
+[21:16:54] ml-inference: in-rate/20s=0  throughput=0 msg/s  workers=5
+[21:17:19] preprocess-stage1: lag=0  throughput=0 msg/s  workers=5
+[21:17:24] preprocess-stage2: lag=161,883  throughput=0 msg/s  workers=15
+[21:17:26] ml-inference: in-rate/20s=0  throughput=0 msg/s  workers=5
+[21:17:51] preprocess-stage1: lag=0  throughput=0 msg/s  workers=5
+[21:17:56] preprocess-stage2: lag=161,883  throughput=0 msg/s  workers=15
+[21:17:58] ml-inference: in-rate/20s=0  throughput=0 msg/s  workers=5
+[21:18:23] preprocess-stage1: lag=0  throughput=-25,422 msg/s  workers=5
+[21:18:28] preprocess-stage2: lag=0  throughput=-17,328 msg/s  workers=15
+[21:18:28]   SCALE DOWN preprocess-stage2: 15 -> 11
+[21:18:28]   Applying PARALLELISM_STAGE_2=11, recreating 'preprocessing'...
+[21:18:29]   'preprocessing' recreated.
+[21:18:30] ml-inference: in-rate/20s=0  throughput=0 msg/s  workers=5
+[21:18:55] preprocess-stage1: lag=0  throughput=0 msg/s  workers=5
+[21:19:00] preprocess-stage2: lag=0  throughput=0 msg/s  workers=3
+[21:19:02] ml-inference: in-rate/20s=0  throughput=0 msg/s  workers=5
+[21:19:27] preprocess-stage1: lag=0  throughput=0 msg/s  workers=5
+[21:19:32] preprocess-stage2: lag=0  throughput=0 msg/s  workers=3
+[21:19:34] ml-inference: in-rate/20s=0  throughput=0 msg/s  workers=5
+[21:19:59] preprocess-stage1: lag=0  throughput=2,500 msg/s  workers=5
+[21:20:05] preprocess-stage2: lag=14,817  throughput=1,759 msg/s  workers=3
+[21:20:06] ml-inference: in-rate/20s=35,184  throughput=0 msg/s  workers=5
+[21:20:31] preprocess-stage1: lag=0  throughput=0 msg/s  workers=5
+[21:20:36] preprocess-stage2: lag=14,817  throughput=0 msg/s  workers=3
+[21:20:38] ml-inference: in-rate/20s=0  throughput=0 msg/s  workers=5
+[21:21:03] preprocess-stage1: lag=0  throughput=0 msg/s  workers=5
+[21:21:08] preprocess-stage2: lag=14,817  throughput=0 msg/s  workers=3
+[21:21:09] ml-inference: in-rate/20s=0  throughput=0 msg/s  workers=5
+[21:21:34] preprocess-stage1: lag=0  throughput=0 msg/s  workers=5
+[21:21:39] preprocess-stage2: lag=14,817  throughput=0 msg/s  workers=3
+[21:21:41] ml-inference: in-rate/20s=0  throughput=0 msg/s  workers=5
+[21:22:06] preprocess-stage1: lag=0  throughput=0 msg/s  workers=5
+[21:22:11] preprocess-stage2: lag=14,817  throughput=0 msg/s  workers=3
+[21:22:12] ml-inference: in-rate/20s=0  throughput=0 msg/s  workers=5
+[21:22:37] preprocess-stage1: lag=0  throughput=0 msg/s  workers=5
+[21:22:42] preprocess-stage2: lag=14,817  throughput=0 msg/s  workers=3
+[21:22:44] ml-inference: in-rate/20s=0  throughput=0 msg/s  workers=5
+[21:23:09] preprocess-stage1: lag=0  throughput=0 msg/s  workers=5
+[21:23:14] preprocess-stage2: lag=14,817  throughput=0 msg/s  workers=3
+[21:23:15] ml-inference: in-rate/20s=0  throughput=0 msg/s  workers=5
+[21:23:40] preprocess-stage1: lag=0  throughput=0 msg/s  workers=5
+[21:23:45] preprocess-stage2: lag=14,817  throughput=0 msg/s  workers=3
+[21:23:47] ml-inference: in-rate/20s=0  throughput=0 msg/s  workers=5
+[21:24:12] preprocess-stage1: lag=0  throughput=0 msg/s  workers=5
+[21:24:17] preprocess-stage2: lag=14,817  throughput=0 msg/s  workers=3
+[21:24:18] ml-inference: in-rate/20s=0  throughput=0 msg/s  workers=5
+[21:24:43] preprocess-stage1: lag=0  throughput=0 msg/s  workers=5
+[21:24:48] preprocess-stage2: lag=14,817  throughput=0 msg/s  workers=3
+[21:24:50] ml-inference: in-rate/20s=0  throughput=0 msg/s  workers=5
+[21:25:15] preprocess-stage1: lag=0  throughput=0 msg/s  workers=5
+[21:25:20] preprocess-stage2: lag=14,817  throughput=0 msg/s  workers=3
+[21:25:21] ml-inference: in-rate/20s=0  throughput=0 msg/s  workers=5
+[21:25:46] preprocess-stage1: lag=0  throughput=0 msg/s  workers=5
+[21:25:51] preprocess-stage2: lag=14,817  throughput=0 msg/s  workers=3
+[21:25:53] ml-inference: in-rate/20s=0  throughput=0 msg/s  workers=5
+[21:26:18] preprocess-stage1: lag=0  throughput=0 msg/s  workers=5
+[21:26:23] preprocess-stage2: lag=14,817  throughput=0 msg/s  workers=3
+[21:26:24] ml-inference: in-rate/20s=0  throughput=0 msg/s  workers=5
+[21:26:49] preprocess-stage1: lag=0  throughput=0 msg/s  workers=5
+[21:26:54] preprocess-stage2: lag=14,817  throughput=0 msg/s  workers=3
+[21:26:56] ml-inference: in-rate/20s=0  throughput=0 msg/s  workers=5
+[21:27:21] preprocess-stage1: lag=0  throughput=0 msg/s  workers=5
+[21:27:26] preprocess-stage2: lag=14,817  throughput=0 msg/s  workers=3
+[21:27:27] ml-inference: in-rate/20s=0  throughput=0 msg/s  workers=5
+[21:27:52] preprocess-stage1: lag=0  throughput=0 msg/s  workers=5
+[21:27:57] preprocess-stage2: lag=14,817  throughput=0 msg/s  workers=3
+[21:27:59] ml-inference: in-rate/20s=0  throughput=0 msg/s  workers=5
+[21:28:24] preprocess-stage1: lag=0  throughput=0 msg/s  workers=5
+[21:28:29] preprocess-stage2: lag=14,817  throughput=0 msg/s  workers=3
+[21:28:30] ml-inference: in-rate/20s=0  throughput=0 msg/s  workers=5
+[21:28:55] preprocess-stage1: lag=0  throughput=0 msg/s  workers=5
+[21:29:00] preprocess-stage2: lag=14,817  throughput=0 msg/s  workers=3
+[21:29:02] ml-inference: in-rate/20s=0  throughput=0 msg/s  workers=5
+[21:29:27] preprocess-stage1: lag=0  throughput=0 msg/s  workers=5
+[21:29:32] preprocess-stage2: lag=14,817  throughput=0 msg/s  workers=3
+[21:29:34] ml-inference: in-rate/20s=0  throughput=0 msg/s  workers=5
+[21:29:59] preprocess-stage1: lag=0  throughput=0 msg/s  workers=5
+[21:30:04] preprocess-stage2: lag=14,817  throughput=0 msg/s  workers=3
+[21:30:05] ml-inference: in-rate/20s=0  throughput=0 msg/s  workers=5
+[21:30:31] preprocess-stage1: lag=0  throughput=-2,500 msg/s  workers=5
+[21:30:36] preprocess-stage2: lag=0  throughput=-1,520 msg/s  workers=3
+[21:30:38] ml-inference: in-rate/20s=10,975  throughput=0 msg/s  workers=5
+[21:31:03] preprocess-stage1: lag=0  throughput=2,500 msg/s  workers=5
+[21:31:08] preprocess-stage2: lag=14,817  throughput=1,520 msg/s  workers=3
+[21:31:09] ml-inference: in-rate/20s=24,209  throughput=0 msg/s  workers=5
+[21:31:34] preprocess-stage1: lag=0  throughput=0 msg/s  workers=5
+[21:31:39] preprocess-stage2: lag=14,817  throughput=0 msg/s  workers=3
+[21:31:41] ml-inference: in-rate/20s=0  throughput=0 msg/s  workers=5
+[21:32:06] preprocess-stage1: lag=0  throughput=0 msg/s  workers=5
+[21:32:11] preprocess-stage2: lag=14,817  throughput=0 msg/s  workers=3
+[21:32:13] ml-inference: in-rate/20s=0  throughput=0 msg/s  workers=5
+[21:32:37] preprocess-stage1: lag=0  throughput=0 msg/s  workers=5
+[21:32:42] preprocess-stage2: lag=14,817  throughput=0 msg/s  workers=3
+[21:32:44] ml-inference: in-rate/20s=0  throughput=0 msg/s  workers=5
+[21:33:09] preprocess-stage1: lag=0  throughput=0 msg/s  workers=5
+[21:33:14] preprocess-stage2: lag=14,817  throughput=0 msg/s  workers=3
+[21:33:16] ml-inference: in-rate/20s=0  throughput=0 msg/s  workers=5
+[21:33:41] preprocess-stage1: lag=0  throughput=0 msg/s  workers=5
+[21:33:46] preprocess-stage2: lag=14,817  throughput=0 msg/s  workers=3
+[21:33:47] ml-inference: in-rate/20s=0  throughput=0 msg/s  workers=5
+[21:34:12] preprocess-stage1: lag=0  throughput=0 msg/s  workers=5
+[21:34:17] preprocess-stage2: lag=14,817  throughput=0 msg/s  workers=3
+[21:34:19] ml-inference: in-rate/20s=0  throughput=0 msg/s  workers=5
+[21:34:44] preprocess-stage1: lag=0  throughput=0 msg/s  workers=5
+[21:34:48] preprocess-stage2: lag=14,817  throughput=0 msg/s  workers=3
+[21:34:50] ml-inference: in-rate/20s=0  throughput=0 msg/s  workers=5
+[21:35:15] preprocess-stage1: lag=0  throughput=0 msg/s  workers=5
+[21:35:20] preprocess-stage2: lag=14,817  throughput=0 msg/s  workers=3
+[21:35:22] ml-inference: in-rate/20s=0  throughput=0 msg/s  workers=5
+[21:35:47] preprocess-stage1: lag=0  throughput=0 msg/s  workers=5
+[21:35:52] preprocess-stage2: lag=14,817  throughput=0 msg/s  workers=3
+[21:35:53] ml-inference: in-rate/20s=0  throughput=0 msg/s  workers=5
+[21:36:18] preprocess-stage1: lag=0  throughput=0 msg/s  workers=5
+[21:36:23] preprocess-stage2: lag=14,817  throughput=0 msg/s  workers=3
+[21:36:25] ml-inference: in-rate/20s=0  throughput=0 msg/s  workers=5

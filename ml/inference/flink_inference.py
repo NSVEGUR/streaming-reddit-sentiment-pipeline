@@ -234,7 +234,7 @@ def _ensure_model_loaded():
 
 def main():
     env = StreamExecutionEnvironment.get_execution_environment()
-    env.set_parallelism(5)
+    env.set_parallelism(int(os.getenv("INFERENCE_PARALLELISM", "5")))
     env.add_jars("file:///opt/flink/lib/flink-sql-connector-kafka-1.17.0.jar")
 
     source = (

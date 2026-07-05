@@ -21,7 +21,7 @@ services:
       KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: INTERNAL:PLAINTEXT,EXTERNAL:PLAINTEXT
       KAFKA_INTER_BROKER_LISTENER_NAME: INTERNAL
       KAFKA_AUTO_CREATE_TOPICS_ENABLE: "false"
-      KAFKA_CREATE_TOPICS: "reddit.comments.raw:5:1,reddit.comments.filtered:5:1,reddit.comments.tokenised:5:1,reddit.comments.clean:5:1,sentiment.keyword.requests:1:1,sentiment.results:3:1"
+      KAFKA_CREATE_TOPICS: "reddit.comments.raw:5:1,reddit.comments.filtered:5:1,reddit.comments.tokenised:5:1,reddit.comments.clean:5:1,sentiment.keyword.requests:1:1,sentiment.results:5:1"
 
   flink-jobmanager:
     image: flink:1.17-scala_2.12-java11
@@ -57,7 +57,7 @@ services:
     environment:
       - KAFKA_BROKER=kafka:9092
       - PARALLELISM_STAGE_1=5
-      - PARALLELISM_STAGE_2=15
+      - PARALLELISM_STAGE_2=3
     depends_on:
       - kafka
       - flink-jobmanager
@@ -77,6 +77,7 @@ services:
       - KEYWORDS=Android,Apple,Samsung,Google,iPhone,Linux
       - KEYWORD_MODE=STATIC
       - HOT_RELOAD_SECONDS=60
+      - INFERENCE_PARALLELISM=5
     volumes:
       - ./models:/models
     depends_on:

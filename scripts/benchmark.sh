@@ -13,13 +13,18 @@ docker compose stop preprocessing 2>/dev/null
 for topic in reddit.comments.raw reddit.comments.filtered reddit.comments.clean sentiment.results; do
     docker exec kafka kafka-topics.sh --bootstrap-server localhost:9092 --delete --topic $topic 2>/dev/null
 done
+
+# consumer groups remember old offsets even after topics are recreated,
+# which causes stale-offset problems - clear them too
+docker exec kafka kafka-consumer-groups.sh --bootstrap-server localhost:9092 --delete --group group.preprocessing.stage1 2>/dev/null
+docker exec kafka kafka-consumer-groups.sh --bootstrap-server localhost:9092 --delete --group group.preprocessing.stage2 2>/dev/null
 sleep 5
 
 docker exec kafka kafka-topics.sh --bootstrap-server localhost:9092 --create --topic reddit.comments.raw --partitions 5 --replication-factor 1
 docker exec kafka kafka-topics.sh --bootstrap-server localhost:9092 --create --topic reddit.comments.filtered --partitions 5 --replication-factor 1
 docker exec kafka kafka-topics.sh --bootstrap-server localhost:9092 --create --topic reddit.comments.clean --partitions 5 --replication-factor 1
 docker exec kafka kafka-topics.sh --bootstrap-server localhost:9092 --create --topic sentiment.results --partitions 3 --replication-factor 1
-echo "Topics cleared and recreated."
+echo "Topics and consumer groups cleared."
 
 echo "[2/4] Starting Flink preprocessing..."
 docker compose up -d preprocessing
@@ -95,5 +100,3 @@ for topic in reddit.comments.raw reddit.comments.filtered reddit.comments.clean 
         awk -F: '{printf "  Partition %s: %s messages\n", $2, $3}'
 done
 echo "========================================"
-
-

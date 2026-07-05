@@ -61,7 +61,6 @@ class _HealthHandler(BaseHTTPRequestHandler):
         pass  # silence default access log noise
 
 
-# ── User Defined functions ─────────────────────────────────────────────────────────
 def process_stage_1(message: str) -> Optional[str]:
     """
     Flink map UDF for Stage 1.

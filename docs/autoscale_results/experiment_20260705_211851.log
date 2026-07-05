@@ -1,0 +1,49 @@
+===================================================
+AUTOSCALING EXPERIMENT — Sun Jul  5 21:18:51 UTC 2026
+Comments: 50000 | Replay speed: 100 (default)
+===================================================
+[SETUP] PARALLELISM_STAGE_2 reset to 3
+[SETUP] Recreating topics...
+[SETUP] Topics recreated (5 partitions each), consumer groups reset
+[SETUP] Preprocessing running with 3 workers
+
+[RUN] Autoscaler started LIVE (pid 904065)
+[RUN] Producer starting: 50000 comments
+[21:19:32] Autoscaler started (dry_run=False)
+[21:19:32]   [monitor-only] preprocess-stage1: 3-5 workers, up>20,000 down<2,000
+[21:19:32]   [ACTIVE] preprocess-stage2: 3-15 workers, up>20,000 down<2,000
+[21:19:32]   [monitor-only] ml-inference: 5-15 workers, up>30,000 down<3,000
+Starting producer...
+  Broker:  localhost:9094
+  Dataset: /data/RC_2019-04.zst
+  Speed:   100000.0x
+  UTC:     1554076800 → 1555472130
+  Limit:   50000 comments (Testing Mode)
+
+Sent 10038 comments to Kafka...
+Sent 20095 comments to Kafka...
+Sent 30109 comments to Kafka...
+Sent 40156 comments to Kafka...
+Total sent: 50001 comments
+[RUN] Producer finished in 2s
+[RUN] Waiting for pipeline to drain...
+  raw=50001 clean=35184 lag=14817
+[21:19:57] preprocess-stage1: lag=0  throughput=0 msg/s  workers=5
+  raw=50001 clean=35184 lag=14817
+[21:20:03] preprocess-stage2: lag=14,817  throughput=0 msg/s  workers=3
+[21:20:04] ml-inference: in-rate/20s=0  throughput=0 msg/s  workers=5
+  raw=50001 clean=35184 lag=14817
+  raw=50001 clean=35184 lag=14817
+
+===================================================
+SUMMARY
+  Total comments:      50000
+  Producer time:       2s
+  Total pipeline time: 56s
+  Final workers:       PARALLELISM_STAGE_2=3
+  Scale up events:     0
+0
+  Scale down events:   0
+0
+===================================================
+Results saved to: docs/autoscale_results/experiment_20260705_211851.log
