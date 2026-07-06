@@ -57,13 +57,11 @@ export function AppSidebar() {
   return (
     <Sidebar collapsible="icon">
       <SidebarHeader className="border-b">
-        {/* Expanded - icon + label + trigger */}
         <div className="flex items-center gap-2 px-1 py-1 group-data-[collapsible=icon]:hidden">
           <TrendingUp className="h-5 w-5 text-primary shrink-0" />
           <span className="font-semibold text-sm truncate">Sentiment</span>
           <SidebarTrigger className="ml-auto" />
         </div>
-        {/* Collapsed - trigger only, centered */}
         <div className="hidden group-data-[collapsible=icon]:flex justify-center py-1">
           <SidebarTrigger />
         </div>
@@ -101,7 +99,6 @@ export function AppSidebar() {
       </SidebarContent>
 
       <SidebarFooter className="border-t">
-        {/* Dark/light toggle */}
         <Button
           variant="ghost"
           size="sm"
@@ -126,7 +123,6 @@ export function AppSidebar() {
           </span>
         </Button>
 
-        {/* Color theme dropdown */}
         {mounted && (
           <DropdownMenu>
             <DropdownMenuTrigger asChild>

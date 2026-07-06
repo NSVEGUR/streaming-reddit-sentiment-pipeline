@@ -1,11 +1,17 @@
 import abc
 import numpy as np
-import git
+
+try:
+    import git
+except ImportError:
+    git = None
 
 
 class BaseEmbedder(abc.ABC):
     def __init__(self):
         try:
+            if git is None:
+                raise RuntimeError("gitpython not installed")
             repo = git.Repo(search_parent_directories=True)
             self._version = repo.head.object.hexsha[:7]
         except Exception:

@@ -146,7 +146,7 @@ export default function OverviewPage() {
 
       <Card>
         <CardHeader>
-          <div className="flex items-center justify-between">
+          <div className="flex flex-col gap-0.5">
             <CardTitle className="text-base">Watchlist</CardTitle>
             <span className="text-xs text-muted-foreground">
               Click a row to deep-dive

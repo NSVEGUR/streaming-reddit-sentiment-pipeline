@@ -45,6 +45,25 @@ def get_series(
     return data[-limit:] if limit > 0 else data
 
 
+
+_MIN_SAMPLE_FOR_DISPLAY = 20
+
+
+def _representative_pcts(points: list[dict]) -> tuple[float, float]:
+    positive = 0
+    negative = 0
+    for p in reversed(points):
+        positive += p["positive_count"]
+        negative += p["negative_count"]
+        if positive + negative >= _MIN_SAMPLE_FOR_DISPLAY:
+            break
+    total = positive + negative
+    if total == 0:
+        return 0.0, 0.0
+    positive_pct = round(positive / total * 100, 1)
+    return positive_pct, round(100.0 - positive_pct, 1)
+
+
 def get_all_keywords_summary() -> list[dict]:
     with _lock:
         snapshot = {kw: list(pts) for kw, pts in _data.items() if pts}
@@ -57,19 +76,21 @@ def get_all_keywords_summary() -> list[dict]:
         if kw not in visible:
             continue
         latest = points[-1]
+        pos_pct, neg_pct = _representative_pcts(points)
         now_approx = latest["window_end_utc"]
         cutoff = now_approx - 86_400
 
         points_24h = [p for p in points if p["window_start_utc"] >= cutoff]
         prev_points = [p for p in points if p["window_end_utc"] <= cutoff]
 
-        delta = round(latest["positive_pct"] - prev_points[-1]["positive_pct"], 1) if prev_points else None
+        prev_pos_pct, _ = _representative_pcts(prev_points) if prev_points else (None, None)
+        delta = round(pos_pct - prev_pos_pct, 1) if prev_points else None
         total_24h = sum(p["total_count"] for p in points_24h)
 
         result.append({
             "keyword": kw,
-            "latest_positive_pct": latest["positive_pct"],
-            "latest_negative_pct": latest["negative_pct"],
+            "latest_positive_pct": pos_pct,
+            "latest_negative_pct": neg_pct,
             "delta_24h": delta,
             "total_count_24h": total_24h,
             "last_seen_utc": latest["window_end_utc"],
@@ -113,8 +134,8 @@ def get_overview() -> dict:
     movers: list[dict] = []
 
     for kw, points in snapshot.items():
-        latest = points[-1]
-        positive_pcts.append(latest["positive_pct"])
+        pos_pct, _ = _representative_pcts(points)
+        positive_pcts.append(pos_pct)
 
         pts_24h = [p for p in points if p["window_start_utc"] >= cutoff]
         prev_pts = [p for p in points if p["window_end_utc"] <= cutoff]
@@ -124,12 +145,13 @@ def get_overview() -> dict:
         if active_since is None or first_ts < active_since:
             active_since = first_ts
 
-        delta = round(latest["positive_pct"] - prev_pts[-1]["positive_pct"], 1) if prev_pts else 0.0
+        prev_pos_pct, _ = _representative_pcts(prev_pts) if prev_pts else (None, None)
+        delta = round(pos_pct - prev_pos_pct, 1) if prev_pts else 0.0
         movers.append({
             "keyword": kw,
             "delta_24h": delta,
             "direction": "up" if delta >= 0 else "down",
-            "latest_positive_pct": latest["positive_pct"],
+            "latest_positive_pct": pos_pct,
         })
 
     movers.sort(key=lambda m: m["delta_24h"], reverse=True)

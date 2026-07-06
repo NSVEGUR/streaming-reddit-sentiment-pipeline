@@ -8,8 +8,10 @@
 #   install        Install Docker + Docker Compose (run once, needs sudo)
 #   start-all      Build images and start every service (auto-detects VM IP)
 #   producer       Feed .zst dataset through the pipeline
-#   producer --quick    Feed 200K comments (~7 min)
+#   producer --quick    Feed 200K comments (~1-2 min, measured post throughput fixes)
 #   producer --limit N  Feed exactly N comments
+#   producer --all       Feed full dataset, no limit (~8 hrs at real measured throughput -
+#                        make sure the VM has enough memory, see below)
 #   status         Show containers + topic sizes + URLs
 #   stop           Stop containers, keep data
 #   reset          Wipe ALL data (volumes) and stop
@@ -221,7 +223,7 @@ show_status() {
 
     echo ""
     info "=== Kafka topic sizes ==="
-    for topic in reddit.comments.raw reddit.comments.clean sentiment.results; do
+    for topic in reddit.comments.raw reddit.comments.filtered reddit.comments.clean sentiment.results sentiment.backfill.requests; do
         count=$(docker exec kafka kafka-run-class.sh kafka.tools.GetOffsetShell \
             --broker-list localhost:9092 --topic "$topic" 2>/dev/null \
             | awk -F: '{sum+=$3} END{print sum}') 2>/dev/null || count=0
@@ -311,9 +313,16 @@ print_help() {
     echo "  ./scripts/cloud_dashboard.sh teardown"
     echo ""
     echo -e "${BOLD}Time estimates (500K comments):${NC}"
-    printf "  %-30s %s\n" "Producer done:"        "~12 min at speed 500"
-    printf "  %-30s %s\n" "First results appear:" "~3-5 min after producer starts"
-    printf "  %-30s %s\n" "Full dashboard:"       "~20-25 min total"
+    printf "  %-30s %s\n" "Producer done:"        "under a minute (producer isn't the bottleneck)"
+    printf "  %-30s %s\n" "Full dashboard:"       "~3-5 min total under normal load (measured post checkpoint/throughput fixes)"
+    echo ""
+    echo -e "${BOLD}VM resource requirements:${NC}"
+    echo "  ml-inference's Flink keyed-state grows with the number of tracked"
+    echo "  keyword/window combinations - on a memory-constrained VM this can"
+    echo "  trigger an OOM-kill during large (10M+ comment) runs. Docker auto-"
+    echo "  restarts the affected container and no data is lost (checkpoint/"
+    echo "  offset-resume fix), but a VM with at least 8GB RAM is recommended"
+    echo "  for anything beyond the 500K/--quick demo sizes."
     echo ""
 }
 

@@ -113,6 +113,8 @@ cd ~/bd26_project_w1_a
 watch -n 10 '
 echo "RAW"; sudo docker exec kafka kafka-run-class.sh kafka.tools.GetOffsetShell --broker-list localhost:9092 --topic reddit.comments.raw;
 echo;
+echo "FILTERED"; sudo docker exec kafka kafka-run-class.sh kafka.tools.GetOffsetShell --broker-list localhost:9092 --topic reddit.comments.filtered;
+echo;
 echo "CLEAN"; sudo docker exec kafka kafka-run-class.sh kafka.tools.GetOffsetShell --broker-list localhost:9092 --topic reddit.comments.clean;
 echo;
 echo "RESULTS"; sudo docker exec kafka kafka-run-class.sh kafka.tools.GetOffsetShell --broker-list localhost:9092 --topic sentiment.results;
@@ -206,6 +208,34 @@ and JSON values containing:
 - `model_version`
 - context fields such as `subreddit`, `original_body`, `created_utc`, and `language`
 
+## Adding a Keyword via Backfill
+
+When the dashboard adds a keyword that has no existing sentiment history, the pipeline
+runs a one-time historical scan instead of leaving it empty until new comments arrive:
+
+```text
+dashboard  --POST /api/keywords-->  dashboard-backend
+dashboard-backend  --publish-->  sentiment.backfill.requests
+ml-inference (_backfill_listener thread)  --spawns subprocess-->  backfill_job.py --keyword <kw>
+backfill_job.py  --bounded scan of reddit.comments.clean-->  sentiment.results  (same topic the live path writes to)
+ml-inference  --on completion, direct HTTP POST-->  dashboard-backend: /api/backfill-status
+dashboard-backend  --persists to Redis-->  surfaced as "backfill_status" on GET /api/keywords
+```
+
+Notes:
+
+- The backfill job is *bounded* — it scans from the earliest offset to whatever the current
+  end offset is at the moment it starts, then terminates on its own. It does not need a
+  restart-strategy or checkpointing since it's a one-shot job, not a long-running stream.
+- Status (`"running"`, `"done"`, `"failed"`) is reported directly over HTTP, not through Kafka —
+  it's a point-to-point signal to dashboard-backend, not something other consumers need to see.
+- A keyword whose backfill scan finds zero real matches correctly resolves to `"done"` with zero
+  data, rather than staying `"running"` forever — status comes from an explicit completion signal,
+  not from inferring "still running" out of an absence of data.
+- This is separate from the live multi-keyword broadcast scoring path (`KEYWORD_MODE=DYNAMIC`,
+  above) — the backfill only covers history up to the moment it started; the live path keeps
+  scoring new incoming comments against the keyword going forward.
+
 ## Dashboard
 
 Start the dashboard services after Kafka is up:
@@ -222,6 +252,23 @@ URLs:
 - Dashboard frontend: `http://VM_IP:3000`
 
 If running locally on the VM itself, replace `VM_IP` with `localhost`.
+
+## Docker Resource Requirements
+
+Docker Desktop's VM defaults to roughly 7.75GB of memory shared across *all* containers, not
+just the one you're watching. This is tight enough to matter at real scale:
+
+- During a 20-25M comment run, `ml-inference`'s Flink keyed-state (per-keyword, per-window
+  running counters) grew to ~2.7GB (35% of the whole VM) as more keyword/window combinations
+  accumulated, and contributed to Kafka being OOM-killed once. It auto-restarted cleanly with
+  **no data loss** thanks to the checkpoint/offset-resume fix below — but if you're planning a
+  large local run, increase Docker Desktop's memory allocation (Settings → Resources) first to
+  avoid this entirely.
+- Separately, Docker's own virtual disk (distinct from the host machine's disk) can fill up
+  from repeated image rebuilds — dangling image layers and build cache accumulate fast during
+  active development. If Kafka starts logging `IOException: No space left on device`, check
+  `docker system df` and clear it with `docker image prune -f && docker builder prune -f` —
+  this only removes unused build artifacts, not your Kafka/Redis data volumes.
 
 ## Useful Checks
 
@@ -301,6 +348,30 @@ If you reset consumer offsets and rerun inference, `sentiment.results` may conta
 ```bash
 sudo docker compose down -v
 ```
+
+### Restarted mid-run — did I lose data or get duplicates?
+
+Both `preprocessing` and `ml-inference` now resume from Kafka's own committed consumer-group
+offset (`KafkaOffsetsInitializer.committed_offsets(...)`) rather than always replaying from the
+beginning, and checkpoint every 10 seconds. A restart of either container — or of `kafka` itself
+(e.g. an OOM-kill under heavy load, auto-recovered by Docker's restart policy) — resumes from
+where it left off instead of reprocessing the whole topic. Verify with:
+
+```bash
+sudo docker exec kafka kafka-consumer-groups.sh --bootstrap-server localhost:9092 \
+  --describe --group group.preprocessing.stage1
+```
+
+`CURRENT-OFFSET` should already be close to `LOG-END-OFFSET` right after a restart, not reset to 0.
+`docker compose down -v` (a full wipe) is now only needed for a genuinely fresh demo run, not for
+routine restart recovery.
+
+### ml-inference shows "unknown" on the Ops page
+
+Fixed — `ml-inference` now serves a real health check on port 8091 (previously the handler class
+existed but was never bound to an `HTTPServer`, so nothing was listening). If it still shows
+"unknown", the container itself likely hasn't finished starting up yet (model load + JVM startup
+takes a little time).
 
 ## Local Tests
 

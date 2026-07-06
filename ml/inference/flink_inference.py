@@ -3,7 +3,8 @@ import json
 import pickle
 from collections import defaultdict
 from pyflink.datastream import StreamExecutionEnvironment
-from pyflink.datastream.connectors.kafka import KafkaSource, KafkaOffsetsInitializer
+from pyflink.datastream.connectors.kafka import KafkaSource, KafkaOffsetsInitializer, KafkaOffsetResetStrategy
+from pyflink.common.restart_strategy import RestartStrategies
 from pyflink.common.serialization import SimpleStringSchema
 from pyflink.common import WatermarkStrategy
 from pyflink.common.typeinfo import Types
@@ -18,6 +19,8 @@ from pyflink.datastream.functions import (
 from pyflink.table import StreamTableEnvironment
 import time
 import threading
+import queue
+import subprocess
 from http.server import BaseHTTPRequestHandler, HTTPServer
 from rapidfuzz import process, fuzz
 
@@ -32,8 +35,7 @@ class _HealthHandler(BaseHTTPRequestHandler):
     def log_message(self, *args):
         pass
 
-
-from ml.inference.scoring import load_model, score_clean_comment
+from ml.inference.scoring import load_model
 
 MODEL_REGISTRY = os.getenv("MODEL_REGISTRY_PATH", "/models")
 BROKER = os.getenv("KAFKA_BROKER", "localhost:9094")
@@ -104,35 +106,33 @@ class SentimentInferenceBroadcastFunction(BroadcastProcessFunction):
                 if not active_keywords:
                     return
 
+
+            body_lower = clean.get("original_body", "").lower()
+            body_words = body_lower.split()
+            matched_keywords = [
+                kw for kw in active_keywords
+                if process.extract(kw.lower(), body_words, scorer=fuzz.ratio, score_cutoff=85)
+            ]
+            if not matched_keywords:
+                return
+
             vec = _embedder.transform_one(tokens)
             pred = _clf.predict([vec])[0]
-            body_lower = clean.get("original_body", "").lower()
 
             ts = clean["created_utc"]
             window_start = (ts // WINDOW_SECONDS) * WINDOW_SECONDS
             window_end = window_start + WINDOW_SECONDS
 
-            for keyword in active_keywords:
-                matches = process.extract(
-                    keyword.lower(),
-                    body_lower.split(),
-                    scorer=fuzz.ratio,
-                    score_cutoff=85,
-                )
+            subreddit = clean.get("subreddit") or ""
+            original_body = clean.get("original_body") or ""
+            language = clean.get("language") or "unknown"
 
-                if matches:
-                    # Pass raw parameters down the stream to be partitioned cleanly
-                    yield (
-                        keyword,
-                        window_start,
-                        window_end,
-                        int(pred),
-                        _model_version,
-                        clean["subreddit"],
-                        clean["original_body"],
-                        clean["created_utc"],
-                        clean["language"],
-                    )
+            for keyword in matched_keywords:
+                # Pass raw parameters down the stream to be partitioned cleanly
+                yield (
+                    keyword, window_start, window_end, int(pred), _model_version,
+                    subreddit, original_body, ts, language,
+                )
 
         except Exception as e:
             print(f"Inference error: {e}")
@@ -170,17 +170,7 @@ class WindowAggregateFunction(KeyedProcessFunction):
         self.counts_state = runtime_context.get_state(descriptor)
 
     def process_element(self, value, ctx):
-        (
-            keyword,
-            window_start,
-            window_end,
-            pred,
-            model_version,
-            subreddit,
-            original_body,
-            created_utc,
-            language,
-        ) = value
+        keyword, window_start, window_end, pred, model_version, subreddit, original_body, created_utc, language = value
 
         # Fetch current state metrics safely from Flink memory storage
         current_counts = self.counts_state.value()
@@ -240,9 +230,124 @@ def _ensure_model_loaded():
         )
 
 
+
+DASHBOARD_BACKEND_URL = os.getenv("DASHBOARD_BACKEND_URL", "http://dashboard-backend:8000")
+
+
+def _report_backfill_status(keyword: str, status: str) -> None:
+    import urllib.request
+
+    try:
+        req = urllib.request.Request(
+            f"{DASHBOARD_BACKEND_URL}/api/backfill-status",
+            data=json.dumps({"keyword": keyword, "status": status}).encode("utf-8"),
+            headers={"Content-Type": "application/json"},
+            method="POST",
+        )
+        urllib.request.urlopen(req, timeout=5)
+    except Exception as exc:
+        print(f"Failed to report backfill status for {keyword!r}: {exc}")
+
+
+_backfill_queue: "queue.Queue[tuple[str, object]]" = queue.Queue()
+_backfill_ack_queue: "queue.Queue[object]" = queue.Queue()
+
+
+def _backfill_worker():
+    # Runs backfill jobs one at a time, off the Kafka poll loop. A single
+    # keyword's bounded scan over the full clean topic can take well over
+    # librdkafka's default max.poll.interval.ms (5 min) - running it inline
+    # in _backfill_listener()'s poll loop previously starved that loop long
+    # enough for the consumer to be kicked from its group mid-scan, silently
+    # killing all future backfill requests until the container restarted.
+    while True:
+        keyword, msg = _backfill_queue.get()
+        print(f"Backfill requested for {keyword!r} - running bounded job")
+        try:
+            child_env = dict(os.environ)
+            child_env["PYFLINK_GATEWAY_DISABLED"] = "false"
+            subprocess.run(
+                [
+                    "python3", "/app/ml/inference/backfill_job.py",
+                    "--keyword", keyword,
+                ],
+                check=True,
+                timeout=3600,
+                env=child_env,
+            )
+            print(f"Backfill job for {keyword!r} finished")
+            _report_backfill_status(keyword, "done")
+        except Exception as exc:
+            print(f"Backfill submission for {keyword!r} failed: {exc}")
+            _report_backfill_status(keyword, "failed")
+        finally:
+            _backfill_ack_queue.put(msg)
+
+
+def _backfill_listener():
+    try:
+        from confluent_kafka import Consumer, KafkaError
+    except ImportError:
+        print("confluent_kafka not installed - backfill listener thread exiting")
+        return
+
+    consumer = Consumer({
+        "bootstrap.servers": BROKER,
+        "group.id": "ml-inference-backfill-trigger",
+        "enable.auto.commit": False,
+        "auto.offset.reset": "earliest",
+    })
+    try:
+        consumer.subscribe(["sentiment.backfill.requests"])
+    except Exception as exc:
+        print(f"Backfill listener subscribe failed ({exc}) - thread exiting")
+        return
+
+    threading.Thread(target=_backfill_worker, daemon=True, name="backfill-worker").start()
+
+    print("Backfill listener ready on sentiment.backfill.requests")
+    while True:
+        while True:
+            try:
+                done_msg = _backfill_ack_queue.get_nowait()
+            except queue.Empty:
+                break
+            consumer.commit(done_msg, asynchronous=True)
+
+        msg = consumer.poll(timeout=1.0)
+        if msg is None:
+            continue
+        if msg.error():
+            if msg.error().code() != KafkaError._PARTITION_EOF:
+                print(f"Backfill listener error: {msg.error()}")
+            continue
+
+        try:
+            request = json.loads(msg.value().decode("utf-8"))
+            keyword = request["keyword"]
+        except Exception as exc:
+            print(f"Bad backfill request message: {exc}")
+            consumer.commit(msg, asynchronous=True)
+            continue
+
+        _backfill_queue.put((keyword, msg))
+
+
 def main():
+    threading.Thread(target=_backfill_listener, daemon=True, name="backfill-listener").start()
+    threading.Thread(
+        target=HTTPServer(("0.0.0.0", 8091), _HealthHandler).serve_forever,
+        daemon=True,
+    ).start()
+
     env = StreamExecutionEnvironment.get_execution_environment()
     env.set_parallelism(int(os.getenv("INFERENCE_PARALLELISM", "5")))
+
+    env.enable_checkpointing(10000)
+    env.set_restart_strategy(
+        RestartStrategies.fixed_delay_restart(3, 10000)
+    )
+
     env.add_jars("file:///opt/flink/lib/flink-sql-connector-kafka-1.17.0.jar")
 
     source = (
@@ -250,7 +355,9 @@ def main():
         .set_bootstrap_servers(BROKER)
         .set_topics("reddit.comments.clean")
         .set_group_id("group.inference")
-        .set_starting_offsets(KafkaOffsetsInitializer.earliest())
+        .set_starting_offsets(
+            KafkaOffsetsInitializer.committed_offsets(KafkaOffsetResetStrategy.EARLIEST)
+        )
         .set_value_only_deserializer(SimpleStringSchema())
         .build()
     )
@@ -261,7 +368,7 @@ def main():
         .set_bootstrap_servers(BROKER)
         .set_topics("sentiment.keyword.requests")
         .set_group_id("group.inference.keywords")
-        .set_starting_offsets(KafkaOffsetsInitializer.latest())
+        .set_starting_offsets(KafkaOffsetsInitializer.earliest())
         .set_value_only_deserializer(SimpleStringSchema())
         .build()
     )
@@ -275,15 +382,8 @@ def main():
         SentimentInferenceBroadcastFunction(TRACKED_KEYWORDS, mode=KEYWORD_MODE),
         output_type=Types.TUPLE(
             [
-                Types.STRING(),
-                Types.LONG(),
-                Types.LONG(),
-                Types.INT(),
-                Types.STRING(),
-                Types.STRING(),
-                Types.STRING(),
-                Types.LONG(),
-                Types.STRING(),
+                Types.STRING(), Types.LONG(), Types.LONG(), Types.INT(), Types.STRING(),
+                Types.STRING(), Types.STRING(), Types.LONG(), Types.STRING(),
             ]
         ),
     )

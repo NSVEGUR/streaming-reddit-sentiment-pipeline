@@ -2,40 +2,33 @@ import math
 from datetime import datetime, timezone
 import time
 
-BASE_UTC = 1_554_076_800  # Apr 1, 2019 00:00 UTC
-WINDOW_HOURS = 720        # 30 days × 24 h
+BASE_UTC = 1_554_076_800
+WINDOW_HOURS = 720
 
-# mean=base positive %, amplitude=±swing, phase=sine offset
 KEYWORDS: dict[str, dict] = {
-    # Tech Giants
     "Apple":       {"mean": 64.0, "amplitude": 10.0, "phase": 0.0},
     "Google":      {"mean": 72.0, "amplitude": 6.0,  "phase": 0.7},
     "Microsoft":   {"mean": 70.0, "amplitude": 7.0,  "phase": 1.2},
     "Amazon":      {"mean": 56.0, "amplitude": 9.0,  "phase": 2.1},
     "Samsung":     {"mean": 68.0, "amplitude": 7.0,  "phase": 2.3},
-    # Streaming & Social
     "Netflix":     {"mean": 73.0, "amplitude": 8.0,  "phase": 0.5},
     "YouTube":     {"mean": 62.0, "amplitude": 10.0, "phase": 1.8},
     "Spotify":     {"mean": 74.0, "amplitude": 6.0,  "phase": 3.0},
     "Twitter":     {"mean": 55.0, "amplitude": 11.0, "phase": 2.4},
-    # Gaming
     "PlayStation": {"mean": 71.0, "amplitude": 8.0,  "phase": 0.3},
     "Xbox":        {"mean": 65.0, "amplitude": 9.0,  "phase": 1.5},
     "Nintendo":    {"mean": 76.0, "amplitude": 7.0,  "phase": 2.8},
     "Steam":       {"mean": 73.0, "amplitude": 6.0,  "phase": 0.9},
-    # Tech & EVs
     "Tesla":       {"mean": 68.0, "amplitude": 12.0, "phase": 1.1},
     "NVIDIA":      {"mean": 71.0, "amplitude": 8.0,  "phase": 3.2},
     "Linux":       {"mean": 78.0, "amplitude": 5.0,  "phase": 1.8},
     "Huawei":      {"mean": 46.0, "amplitude": 10.0, "phase": 0.4},
-    # Politics
     "Trump":       {"mean": 40.0, "amplitude": 13.0, "phase": 2.5},
     "Putin":       {"mean": 48.0, "amplitude": 11.0, "phase": 1.3},
     "Modi":        {"mean": 58.0, "amplitude": 9.0,  "phase": 0.8},
     "Mueller":     {"mean": 52.0, "amplitude": 14.0, "phase": 3.1},
     "Brexit":      {"mean": 44.0, "amplitude": 12.0, "phase": 2.0},
     "Merkel":      {"mean": 63.0, "amplitude": 8.0,  "phase": 1.6},
-    # Pop Culture
     "GameOfThrones": {"mean": 68.0, "amplitude": 12.0, "phase": 0.2},
     "Avengers":      {"mean": 82.0, "amplitude": 8.0,  "phase": 0.6},
 }
@@ -198,25 +191,18 @@ _MOCK_BODIES: dict[str, list[str]] = {
     ],
 }
 
-# GoT Season 8 premiere (Apr 14) — positive excitement spike
-# window 312 = 312h after Apr 1 = Apr 14 00:00
 _GOT_KW          = "GameOfThrones"
 _GOT_SPIKE_START = 300
 _GOT_SPIKE_END   = 348
 
-# Avengers: Endgame release (Apr 26) — peak hype spike
-# window 600 = 600h after Apr 1 = Apr 25 00:00
 _AVENGERS_KW          = "Avengers"
 _AVENGERS_SPIKE_START = 588
 _AVENGERS_SPIKE_END   = 636
 
-# Mueller Report release (Apr 18) — polarising sentiment spike
-# window 408 = 408h after Apr 1 = Apr 18 00:00
 _MUELLER_KW          = "Mueller"
 _MUELLER_SPIKE_START = 396
 _MUELLER_SPIKE_END   = 444
 
-# 3 mock model versions returned by GET /api/models
 MOCK_MODELS: list[dict] = [
     {
         "version": "v1",
@@ -273,17 +259,14 @@ def _generate_window(keyword: str, window_index: int) -> dict:
         2 * math.pi * window_index / 168.0 + cfg["phase"]
     )
 
-    # GoT Season 8 premiere excitement spike
     if keyword == _GOT_KW and _GOT_SPIKE_START <= window_index < _GOT_SPIKE_END:
         progress = (window_index - _GOT_SPIKE_START) / (_GOT_SPIKE_END - _GOT_SPIKE_START)
         positive_pct = 85.0 + 8.0 * math.sin(math.pi * progress)
 
-    # Avengers: Endgame release hype spike
     if keyword == _AVENGERS_KW and _AVENGERS_SPIKE_START <= window_index < _AVENGERS_SPIKE_END:
         progress = (window_index - _AVENGERS_SPIKE_START) / (_AVENGERS_SPIKE_END - _AVENGERS_SPIKE_START)
         positive_pct = 90.0 + 5.0 * math.sin(math.pi * progress)
 
-    # Mueller Report release — polarising spike
     if keyword == _MUELLER_KW and _MUELLER_SPIKE_START <= window_index < _MUELLER_SPIKE_END:
         progress = (window_index - _MUELLER_SPIKE_START) / (_MUELLER_SPIKE_END - _MUELLER_SPIKE_START)
         positive_pct = 65.0 + 18.0 * math.sin(math.pi * progress)
@@ -322,7 +305,7 @@ def seed_store() -> None:
         keyword: [_generate_window(keyword, i) for i in range(WINDOW_HOURS)]
         for keyword in KEYWORDS
     }
-    store.bulk_load(data)  # bypasses Redis write-through - mock data must never reach Redis
+    store.bulk_load(data)
     store.set_active_keywords(list(KEYWORDS.keys()))
 
 

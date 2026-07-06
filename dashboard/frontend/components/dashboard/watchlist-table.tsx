@@ -18,6 +18,7 @@ import {
   TrendingDown,
   Minus,
   ChevronRight,
+  Loader2,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import type { KeywordSummary } from "@/lib/types";
@@ -129,6 +130,23 @@ export function WatchlistTable({ keywords, groups, isLoading }: WatchlistTablePr
                     }}
                   >
                     {kw.group}
+                  </Badge>
+                )}
+                {kw.backfill_status === "running" && (
+                  <Badge
+                    variant="outline"
+                    className="text-[10px] py-0 px-1.5 font-normal gap-1 text-muted-foreground"
+                  >
+                    <Loader2 className="h-2.5 w-2.5 animate-spin" />
+                    Backfilling…
+                  </Badge>
+                )}
+                {kw.backfill_status === "failed" && (
+                  <Badge
+                    variant="outline"
+                    className="text-[10px] py-0 px-1.5 font-normal text-destructive border-destructive/40"
+                  >
+                    Backfill failed
                   </Badge>
                 )}
               </div>

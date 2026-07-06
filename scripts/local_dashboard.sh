@@ -12,9 +12,10 @@
 #   reset              Wipe ALL data + restart infra fresh (full clean slate)
 #   backend            Run backend locally (infra must be up)
 #   frontend           Run frontend locally (backend must be up)
-#   producer           Feed 500K comments (demo default, ~15 min, full dashboard)
-#   producer --quick   Feed 200K comments (~7 min, basic dashboard)
-#   producer --all     Feed full dataset, no limit (~hours)
+#   producer           Feed 500K comments (demo default, ~3-5 min, full dashboard)
+#   producer --quick   Feed 200K comments (~1-2 min, basic dashboard)
+#   producer --all     Feed full dataset, no limit (~8 hrs at real measured throughput;
+#                      see Docker Resource Requirements in root README first)
 #   producer --limit N Feed exactly N comments
 #   status             Show containers + topic sizes + URLs
 #
@@ -35,8 +36,9 @@ REPO_ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 ZST_FILE="${DATASET_PATH:-$HOME/Downloads/RC_2019-04.zst}"
 KAFKA_BROKER_LOCAL="localhost:9094"
 
-# 500K = good full dashboard (all 6 keywords with multiple windows each, ~25 min total)
-# 200K = quick demo check (keywords visible, fewer windows, ~10 min total)
+# 500K = good full dashboard (all keywords with multiple windows each, ~3-5 min total
+#        under normal load, measured post checkpoint/throughput fixes)
+# 200K = quick demo check (keywords visible, fewer windows, ~1-2 min total)
 DEFAULT_LIMIT=500000
 DEFAULT_SPEED=500
 
@@ -208,7 +210,7 @@ show_status() {
 
     echo ""
     info "=== Kafka topic sizes ==="
-    for topic in reddit.comments.raw reddit.comments.clean sentiment.results; do
+    for topic in reddit.comments.raw reddit.comments.filtered reddit.comments.clean sentiment.results sentiment.backfill.requests; do
         count=$(docker exec kafka kafka-run-class.sh kafka.tools.GetOffsetShell \
             --broker-list localhost:9092 --topic "$topic" 2>/dev/null \
             | awk -F: '{sum+=$3} END{print sum}') 2>/dev/null || count=0
@@ -259,14 +261,13 @@ print_help() {
     printf "  %-20s %s\n" "DATASET_PATH" "Path to RC_2019-04.zst (default: ~/Downloads/)"
     echo ""
     echo -e "${BOLD}Time estimates (500K comments):${NC}"
-    printf "  %-30s %s\n" "Producer done:"       "~12 min at speed 500"
-    printf "  %-30s %s\n" "First results appear:" "~3-5 min after producer starts"
-    printf "  %-30s %s\n" "Full dashboard:"       "~20-25 min total (preprocessing catches up)"
+    printf "  %-30s %s\n" "Producer done:"       "under a minute at speed 500+ (measured; producer isn't the bottleneck)"
+    printf "  %-30s %s\n" "Full dashboard:"       "~3-5 min total under normal load (measured post checkpoint/throughput fixes)"
+    printf "  %-30s %s\n" ""                     "Actual time depends on available CPU/memory - see Docker Resource"
+    printf "  %-30s %s\n" ""                     "Requirements in the root README for large-run guidance."
     echo ""
     echo -e "${BOLD}Time estimates (200K --quick):${NC}"
-    printf "  %-30s %s\n" "Producer done:"       "~5 min"
-    printf "  %-30s %s\n" "First results appear:" "~2-3 min"
-    printf "  %-30s %s\n" "Full dashboard:"       "~10 min total"
+    printf "  %-30s %s\n" "Full dashboard:"       "~1-2 min total under normal load"
     echo ""
     echo -e "${BOLD}Typical dev workflow:${NC}"
     echo "  T1: ./scripts/local_dashboard.sh start"
