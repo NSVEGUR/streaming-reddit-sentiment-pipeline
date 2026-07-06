@@ -6,7 +6,7 @@ import app.store as store
 
 router = APIRouter(tags=["keywords"])
 
-_BACKFILL_TIMEOUT_SECONDS = 600
+_BACKFILL_TIMEOUT_SECONDS = 3600
 
 
 def _get_backfill_status(keyword: str) -> str | None:
@@ -109,8 +109,9 @@ def set_keywords(payload: dict = Body(...)):
         published = publish_keywords(keywords)
 
         for kw in keywords:
-            if not store.get_series(kw):
-                publish_backfill_request(kw)
-                redis_client.save_backfill_requested_at(kw, time.time())
+            if store.get_series(kw) or _get_backfill_status(kw) in ("done", "running"):
+                continue
+            publish_backfill_request(kw)
+            redis_client.save_backfill_requested_at(kw, time.time())
 
     return {"keywords": keywords, "published": published}

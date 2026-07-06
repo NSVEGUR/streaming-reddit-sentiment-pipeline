@@ -243,7 +243,8 @@ def _report_backfill_status(keyword: str, status: str) -> None:
         print(f"Failed to report backfill status for {keyword!r}: {exc}")
 
 
-_backfill_queue: "queue.Queue[str]" = queue.Queue()
+_backfill_queue: "queue.Queue[tuple[str, object]]" = queue.Queue()
+_backfill_ack_queue: "queue.Queue[object]" = queue.Queue()
 
 
 def _backfill_worker():
@@ -254,7 +255,7 @@ def _backfill_worker():
     # enough for the consumer to be kicked from its group mid-scan, silently
     # killing all future backfill requests until the container restarted.
     while True:
-        keyword = _backfill_queue.get()
+        keyword, msg = _backfill_queue.get()
         print(f"Backfill requested for {keyword!r} - running bounded job")
         try:
             child_env = dict(os.environ)
@@ -273,6 +274,8 @@ def _backfill_worker():
         except Exception as exc:
             print(f"Backfill submission for {keyword!r} failed: {exc}")
             _report_backfill_status(keyword, "failed")
+        finally:
+            _backfill_ack_queue.put(msg)
 
 
 def _backfill_listener():
@@ -285,7 +288,7 @@ def _backfill_listener():
     consumer = Consumer({
         "bootstrap.servers": BROKER,
         "group.id": "ml-inference-backfill-trigger",
-        "enable.auto.commit": True,
+        "enable.auto.commit": False,
         "auto.offset.reset": "earliest",
     })
     try:
@@ -298,6 +301,13 @@ def _backfill_listener():
 
     print("Backfill listener ready on sentiment.backfill.requests")
     while True:
+        while True:
+            try:
+                done_msg = _backfill_ack_queue.get_nowait()
+            except queue.Empty:
+                break
+            consumer.commit(done_msg, asynchronous=True)
+
         msg = consumer.poll(timeout=1.0)
         if msg is None:
             continue
@@ -311,9 +321,10 @@ def _backfill_listener():
             keyword = request["keyword"]
         except Exception as exc:
             print(f"Bad backfill request message: {exc}")
+            consumer.commit(msg, asynchronous=True)
             continue
 
-        _backfill_queue.put(keyword)
+        _backfill_queue.put((keyword, msg))
 
 
 def main():
@@ -352,9 +363,7 @@ def main():
         .set_bootstrap_servers(BROKER)
         .set_topics("sentiment.keyword.requests")
         .set_group_id("group.inference.keywords")
-        .set_starting_offsets(
-            KafkaOffsetsInitializer.committed_offsets(KafkaOffsetResetStrategy.EARLIEST)
-        )
+        .set_starting_offsets(KafkaOffsetsInitializer.earliest())
         .set_value_only_deserializer(SimpleStringSchema())
         .build()
     )

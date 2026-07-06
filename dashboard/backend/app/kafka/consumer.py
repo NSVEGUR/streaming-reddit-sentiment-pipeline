@@ -32,19 +32,29 @@ def _run(broker: str, group_id: str) -> None:
     })
 
 
-    try:
-        from confluent_kafka import TopicPartition, OFFSET_BEGINNING
-        meta = c.list_topics("sentiment.results", timeout=5)
-        partitions = [
-            TopicPartition("sentiment.results", pid, OFFSET_BEGINNING)
-            for pid in meta.topics["sentiment.results"].partitions.keys()
-        ]
-        c.assign(partitions)
-        logger.info("Kafka consumer assigned to sentiment.results from OFFSET_BEGINNING (%d partitions)", len(partitions))
-    except Exception as exc:
-        logger.warning("Kafka assign failed (%s) - consumer thread exiting (Kafka unavailable)", exc)
-        c.close()
-        return
+    from confluent_kafka import TopicPartition, OFFSET_BEGINNING
+
+    partitions: list = []
+    attempt = 0
+    while True:
+        attempt += 1
+        try:
+            meta = c.list_topics("sentiment.results", timeout=5)
+            partitions = [
+                TopicPartition("sentiment.results", pid, OFFSET_BEGINNING)
+                for pid in meta.topics["sentiment.results"].partitions.keys()
+            ]
+        except Exception as exc:
+            partitions = []
+            if attempt <= 30 or attempt % 15 == 0:
+                logger.warning("Kafka list_topics failed (attempt %d): %s", attempt, exc)
+
+        if partitions:
+            break
+        time.sleep(2 if attempt <= 30 else 10)
+
+    c.assign(partitions)
+    logger.info("Kafka consumer assigned to sentiment.results from OFFSET_BEGINNING (%d partitions)", len(partitions))
 
     try:
         msg = c.poll(timeout=3.0)

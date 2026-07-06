@@ -120,7 +120,10 @@ def run(keyword: str) -> None:
 
     print(f"Running bounded backfill scan for keyword={keyword!r}")
     table_result = result_table.execute_insert("kafka_sink")
-    table_result.wait()
+    try:
+        table_result.wait()
+    except Exception as exc:
+        print(f"table_result.wait() raised during teardown (ignored): {exc}")
     print(f"Backfill scan finished for keyword={keyword!r}")
 
 

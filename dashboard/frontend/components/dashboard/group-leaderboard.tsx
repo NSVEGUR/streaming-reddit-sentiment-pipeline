@@ -114,6 +114,15 @@ export function GroupLeaderboard({
     );
   };
 
+  const tileWeight = (v: number): number => {
+    if (vmax === vmin || v <= 0) return 0.4;
+    return (
+      0.4 +
+      ((Math.sqrt(v) - Math.sqrt(vmin)) / (Math.sqrt(vmax) - Math.sqrt(vmin))) *
+        1.4
+    );
+  };
+
   return (
     <Card>
       <CardHeader className="pb-1 flex flex-row items-center justify-between space-y-0">
@@ -220,7 +229,6 @@ export function GroupLeaderboard({
             ))}
 
             <div className="flex items-center gap-3 mt-2 pt-2 border-t">
-              <span className="w-30 shrink-0" />
               <p className="flex items-center gap-1.5 text-[10px] text-muted-foreground/60">
                 color = sentiment
                 <span
@@ -258,11 +266,14 @@ export function GroupLeaderboard({
                                 `/keyword/${encodeURIComponent(kw.keyword)}`,
                               )
                             }
-                            className="flex-1 min-w-0 rounded-lg px-2 py-1.5 text-left cursor-pointer opacity-90 hover:opacity-100 hover:scale-105 transition-all"
+                            className="min-w-0 rounded-lg px-2 py-1.5 text-left cursor-pointer opacity-90 hover:opacity-100 hover:scale-105 transition-all"
                             style={{
                               background: sentimentTileColor(
                                 kw.latest_positive_pct,
                               ),
+                              flexGrow: tileWeight(kw.total_count_24h),
+                              flexBasis: 0,
+                              minWidth: 44,
                             }}
                           >
                             <p className="text-[11px] font-semibold leading-tight text-white/90 truncate">
@@ -290,6 +301,7 @@ export function GroupLeaderboard({
                 className="inline-block w-8 h-1.5 rounded-full shrink-0"
                 style={{ background: SENTIMENT_GRADIENT }}
               />
+              · tile width = 24h volume
             </div>
           </>
         )}
