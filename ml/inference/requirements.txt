@@ -5,4 +5,5 @@ scikit-learn==1.4.2
 pytest==8.3.4
 gitpython>=3.1.50
 confluent-kafka>=2.3.0
+rapidfuzz>=3.0.0
 
