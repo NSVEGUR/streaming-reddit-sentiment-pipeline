@@ -27,6 +27,7 @@ RETRAIN=1
 RETRAIN_EVERY=150000
 TRAINING_GROUP_ID=""
 LABELED_PATH=""
+FRONTEND_API_URL=""
 
 while [[ $# -gt 0 ]]; do
   case "$1" in
@@ -44,6 +45,8 @@ while [[ $# -gt 0 ]]; do
     --training-group-id=*) TRAINING_GROUP_ID="${1#*=}"; shift ;;
     --labeled-path) LABELED_PATH="$2"; shift 2 ;;
     --labeled-path=*) LABELED_PATH="${1#*=}"; shift ;;
+    --frontend-api-url) FRONTEND_API_URL="$2"; shift 2 ;;
+    --frontend-api-url=*) FRONTEND_API_URL="${1#*=}"; shift ;;
     --no-retrain) RETRAIN=0; shift ;;
     --no-build) BUILD=0; shift ;;
     --keep-data) RESET=0; shift ;;
@@ -311,12 +314,14 @@ log "==================================================="
 
 TRAINING_GROUP_ID="${TRAINING_GROUP_ID:-p4.retrainer.e2e.$STAMP}"
 LABELED_PATH="${LABELED_PATH:-ml/training/data/retrain_e2e_$STAMP/labeled_cumulative.jsonl}"
+VM_IP="$(detect_public_ip)"
+FRONTEND_API_URL="${FRONTEND_API_URL:-http://$VM_IP:8000}"
 mkdir -p "$(dirname "$LABELED_PATH")" models
 
 if [[ "$BUILD" -eq 1 ]]; then
-  VM_IP="$(detect_public_ip)"
-  log "[setup] Building frontend for API URL: http://$VM_IP:8000"
-  run_logged docker compose build --build-arg "NEXT_PUBLIC_API_URL=http://$VM_IP:8000" dashboard-frontend
+  log "[setup] Building frontend for API URL: $FRONTEND_API_URL"
+  log "[setup] The API URL is baked into the Next.js bundle, so frontend is rebuilt without cache."
+  run_logged docker compose build --no-cache --build-arg "NEXT_PUBLIC_API_URL=$FRONTEND_API_URL" dashboard-frontend
   run_logged docker compose build dashboard-backend preprocessing ml-inference
 fi
 
@@ -330,6 +335,8 @@ fi
 
 log "[setup] Starting pipeline services..."
 run_logged docker compose up -d preprocessing ml-inference dashboard-backend dashboard-frontend
+log "[setup] Force-recreating dashboard frontend so it uses the freshly built API URL."
+run_logged docker compose up -d --force-recreate dashboard-frontend
 
 sleep 20
 
