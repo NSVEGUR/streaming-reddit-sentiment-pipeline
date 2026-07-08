@@ -13,6 +13,13 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog";
+import {
+  Drawer,
+  DrawerContent,
+  DrawerHeader,
+  DrawerTitle,
+  DrawerTrigger,
+} from "@/components/ui/drawer";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
   DropdownMenu,
@@ -21,6 +28,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { useSetKeywords } from "@/hooks/use-queries";
+import { useIsMobile } from "@/hooks/use-mobile";
 import type { KeywordSummary, KeywordsResponse } from "@/lib/types";
 import { CATEGORICAL as GROUP_COLORS, groupColor } from "@/lib/chart-colors";
 
@@ -43,6 +51,7 @@ export function KeywordManager({
   const activeKeywords = keywords.map((k) => k.keyword);
 
   const { mutate, isPending } = useSetKeywords();
+  const isMobile = useIsMobile();
 
   const [customDraft, setCustomDraft] = useState("");
   const [customGroup, setCustomGroup] = useState<string>("");
@@ -91,12 +100,13 @@ export function KeywordManager({
 
   function renameGroup(oldName: string, newName: string) {
     const trimmed = newName.trim();
-    if (!trimmed || trimmed === oldName || groups[trimmed]) return;
-    const nextGroups: Record<string, string[]> = {};
-    for (const [g, kws] of Object.entries(groups)) {
-      nextGroups[g === oldName ? trimmed : g] = kws;
+    if (trimmed && trimmed !== oldName && !groups[trimmed]) {
+      const nextGroups: Record<string, string[]> = {};
+      for (const [g, kws] of Object.entries(groups)) {
+        nextGroups[g === oldName ? trimmed : g] = kws;
+      }
+      mutate({ keywords: activeKeywords, groups: nextGroups });
     }
-    mutate({ keywords: activeKeywords, groups: nextGroups });
     setRenamingGroup(null);
   }
 
@@ -132,23 +142,18 @@ export function KeywordManager({
   const ungrouped = activeKeywords.filter((kw) => !assignedKws.has(kw));
   if (ungrouped.length > 0) grouped.push({ group: null, keywords: ungrouped });
 
-  return (
-    <Dialog>
-      <DialogTrigger asChild>
-        <Button
-          variant={variant}
-          size={size}
-          className={size === "sm" ? "h-7 gap-1.5 text-xs" : "gap-2"}
-        >
-          <Settings2 className={size === "sm" ? "h-3.5 w-3.5" : "h-4 w-4"} />
-          Manage Keywords
-        </Button>
-      </DialogTrigger>
-      <DialogContent className="sm:max-w-2xl max-h-[85vh] overflow-y-auto">
-        <DialogHeader>
-          <DialogTitle>Keyword & Group Manager</DialogTitle>
-        </DialogHeader>
+  const triggerButton = (
+    <Button
+      variant={variant}
+      size={size}
+      className={size === "sm" ? "h-7 gap-1.5 text-xs" : "gap-2"}
+    >
+      <Settings2 className={size === "sm" ? "h-3.5 w-3.5" : "h-4 w-4"} />
+      Manage Keywords
+    </Button>
+  );
 
+  const managerBody = (
         <Tabs defaultValue="keywords">
           <TabsList>
             <TabsTrigger value="keywords">
@@ -217,7 +222,7 @@ export function KeywordManager({
                 <CardTitle className="text-sm">Add custom keyword</CardTitle>
               </CardHeader>
               <CardContent>
-                <div className="flex gap-2">
+                <div className="flex flex-col sm:flex-row gap-2">
                   <Input
                     placeholder="e.g. OpenAI"
                     value={customDraft}
@@ -228,54 +233,58 @@ export function KeywordManager({
                         setCustomDraft("");
                       }
                     }}
-                    className="flex-1"
+                    className="flex-1 min-w-0"
                     disabled={
                       isPending || activeKeywords.length >= MAX_KEYWORDS
                     }
                   />
-                  <DropdownMenu>
-                    <DropdownMenuTrigger asChild>
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        className="gap-1.5 h-9 text-sm text-muted-foreground"
-                        disabled={isPending}
-                      >
-                        {customGroup || "No group"}
-                        <ChevronDown className="h-3.5 w-3.5" />
-                      </Button>
-                    </DropdownMenuTrigger>
-                    <DropdownMenuContent align="end" className="w-44">
-                      <DropdownMenuItem
-                        onClick={() => setCustomGroup("")}
-                        className={`text-sm cursor-pointer${customGroup === "" ? " bg-accent" : ""}`}
-                      >
-                        No group
-                      </DropdownMenuItem>
-                      {groupNames.map((g) => (
-                        <DropdownMenuItem
-                          key={g}
-                          onClick={() => setCustomGroup(g)}
-                          className={`text-sm cursor-pointer${customGroup === g ? " bg-accent" : ""}`}
+                  <div className="flex gap-2">
+                    <DropdownMenu>
+                      <DropdownMenuTrigger asChild>
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          className="gap-1.5 h-9 flex-1 sm:flex-none min-w-0 text-sm text-muted-foreground"
+                          disabled={isPending}
                         >
-                          {g}
+                          <span className="truncate">
+                            {customGroup || "No group"}
+                          </span>
+                          <ChevronDown className="h-3.5 w-3.5 shrink-0" />
+                        </Button>
+                      </DropdownMenuTrigger>
+                      <DropdownMenuContent align="end" className="w-44">
+                        <DropdownMenuItem
+                          onClick={() => setCustomGroup("")}
+                          className={`text-sm cursor-pointer${customGroup === "" ? " bg-accent" : ""}`}
+                        >
+                          No group
                         </DropdownMenuItem>
-                      ))}
-                    </DropdownMenuContent>
-                  </DropdownMenu>
-                  <Button
-                    onClick={() => {
-                      addKeyword(customDraft.trim(), customGroup);
-                      setCustomDraft("");
-                    }}
-                    disabled={
-                      isPending ||
-                      !customDraft.trim() ||
-                      activeKeywords.length >= MAX_KEYWORDS
-                    }
-                  >
-                    Add
-                  </Button>
+                        {groupNames.map((g) => (
+                          <DropdownMenuItem
+                            key={g}
+                            onClick={() => setCustomGroup(g)}
+                            className={`text-sm cursor-pointer${customGroup === g ? " bg-accent" : ""}`}
+                          >
+                            {g}
+                          </DropdownMenuItem>
+                        ))}
+                      </DropdownMenuContent>
+                    </DropdownMenu>
+                    <Button
+                      onClick={() => {
+                        addKeyword(customDraft.trim(), customGroup);
+                        setCustomDraft("");
+                      }}
+                      disabled={
+                        isPending ||
+                        !customDraft.trim() ||
+                        activeKeywords.length >= MAX_KEYWORDS
+                      }
+                    >
+                      Add
+                    </Button>
+                  </div>
                 </div>
                 {activeKeywords.length >= MAX_KEYWORDS && (
                   <p className="text-xs text-destructive mt-2">
@@ -314,13 +323,16 @@ export function KeywordManager({
                           <Input
                             value={renameDraft}
                             onChange={(e) => setRenameDraft(e.target.value)}
-                            onKeyDown={(e) =>
-                              e.key === "Enter" && renameGroup(g, renameDraft)
-                            }
+                            onKeyDown={(e) => {
+                              if (e.key === "Enter") renameGroup(g, renameDraft);
+                              if (e.key === "Escape") setRenamingGroup(null);
+                            }}
+                            onBlur={() => renameGroup(g, renameDraft)}
                             className="h-7 text-sm flex-1"
                             autoFocus
                           />
                           <button
+                            onMouseDown={(e) => e.preventDefault()}
                             onClick={() => renameGroup(g, renameDraft)}
                             className="text-primary hover:opacity-70"
                           >
@@ -469,6 +481,30 @@ export function KeywordManager({
             </Card>
           </TabsContent>
         </Tabs>
+  );
+
+  if (isMobile) {
+    return (
+      <Drawer>
+        <DrawerTrigger asChild>{triggerButton}</DrawerTrigger>
+        <DrawerContent className="max-h-[85vh]">
+          <DrawerHeader>
+            <DrawerTitle>Keyword & Group Manager</DrawerTitle>
+          </DrawerHeader>
+          <div className="overflow-y-auto px-4 pb-4">{managerBody}</div>
+        </DrawerContent>
+      </Drawer>
+    );
+  }
+
+  return (
+    <Dialog>
+      <DialogTrigger asChild>{triggerButton}</DialogTrigger>
+      <DialogContent className="sm:max-w-2xl max-h-[85vh] overflow-y-auto">
+        <DialogHeader>
+          <DialogTitle>Keyword & Group Manager</DialogTitle>
+        </DialogHeader>
+        {managerBody}
       </DialogContent>
     </Dialog>
   );

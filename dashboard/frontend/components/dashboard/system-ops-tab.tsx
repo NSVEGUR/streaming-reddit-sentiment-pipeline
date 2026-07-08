@@ -84,7 +84,7 @@ export function SystemOpsTab() {
       )}
 
       {pipelineLoading ? (
-        <div className="grid grid-cols-5 gap-3">
+        <div className="grid grid-cols-2 sm:grid-cols-5 gap-3">
           {Array.from({ length: 5 }).map((_, i) => (
             <Skeleton key={i} className="h-20" />
           ))}
@@ -96,7 +96,7 @@ export function SystemOpsTab() {
       <div>
         <h2 className="text-base font-semibold mb-3">Services</h2>
         {pipelineLoading ? (
-          <div className="grid grid-cols-4 gap-3">
+          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3">
             {Array.from({ length: 8 }).map((_, i) => (
               <Skeleton key={i} className="h-24" />
             ))}
@@ -128,12 +128,12 @@ export function SystemOpsTab() {
         )}
       </div>
 
-      <div className="grid grid-cols-3 gap-4">
-        <Card className="col-span-2">
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
+        <Card className="lg:col-span-2">
           <CardHeader>
             <CardTitle className="text-sm">Kafka topics</CardTitle>
           </CardHeader>
-          <CardContent>
+          <CardContent className="overflow-x-auto">
             {kafkaLoading ? (
               <Skeleton className="h-32 w-full" />
             ) : (

@@ -237,7 +237,7 @@ export default function KeywordDeepDivePage({
       )}
 
       {isLoading ? (
-        <div className="grid grid-cols-5 gap-3">
+        <div className="grid grid-cols-2 sm:grid-cols-5 gap-3">
           {Array.from({ length: 5 }).map((_, i) => (
             <Skeleton key={i} className="h-20" />
           ))}
@@ -258,12 +258,13 @@ export default function KeywordDeepDivePage({
               series={{ [keyword]: dataPoints }}
               height={280}
               showAnnotations={keyword === "Android"}
+              minWidth={Math.min(1400, Math.max(500, dataPoints.length * 4))}
             />
           )}
         </CardContent>
       </Card>
 
-      <div className="grid grid-cols-2 gap-4">
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
         <Card>
           <CardHeader className="pb-2">
             <CardTitle className="text-sm">Time-of-day pattern</CardTitle>
@@ -382,7 +383,7 @@ export default function KeywordDeepDivePage({
         </Card>
       </div>
 
-      <div className="grid grid-cols-2 gap-4">
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
         <Card>
           <CardHeader className="pb-2">
             <CardTitle className="text-sm">Top subreddits</CardTitle>

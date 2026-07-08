@@ -29,14 +29,14 @@ import type { DataPoint } from "@/lib/types";
 function WindowCard({ point, keyword }: { point: DataPoint; keyword: string }) {
   return (
     <div className="flex flex-col gap-2 p-3 rounded-lg border bg-card/50 hover:bg-card transition-colors">
-      <div className="flex items-center gap-2">
-        <span className="text-xs font-medium">{keyword}</span>
+      <div className="flex items-center gap-2 min-w-0">
+        <span className="text-xs font-medium shrink-0">{keyword}</span>
         {point.subreddit && (
-          <span className="text-xs font-mono text-muted-foreground">
+          <span className="text-xs font-mono text-muted-foreground truncate">
             {point.subreddit}
           </span>
         )}
-        <span className="text-xs text-muted-foreground ml-auto">
+        <span className="text-xs text-muted-foreground ml-auto shrink-0">
           {format(new Date(point.window_start_utc * 1000), "MMM d, HH:mm")}
         </span>
       </div>
@@ -115,7 +115,7 @@ export function SystemStreamTab() {
       )}
 
       {isLoading ? (
-        <div className="grid grid-cols-4 gap-3">
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
           {Array.from({ length: 4 }).map((_, i) => (
             <Skeleton key={i} className="h-20" />
           ))}
@@ -149,8 +149,8 @@ export function SystemStreamTab() {
         </DropdownMenu>
       </div>
 
-      <div className="grid grid-cols-3 gap-4">
-        <div className="col-span-2 space-y-2">
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
+        <div className="lg:col-span-2 space-y-2">
           <h2 className="text-sm font-medium">Recent windows - {keyword}</h2>
           {isLoading ? (
             <div className="space-y-2">

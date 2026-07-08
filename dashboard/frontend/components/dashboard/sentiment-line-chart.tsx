@@ -19,6 +19,7 @@ interface SentimentLineChartProps {
   series: Record<string, DataPoint[]>;
   height?: number;
   showAnnotations?: boolean;
+  minWidth?: number;
 }
 
 function buildChartData(series: Record<string, DataPoint[]>) {
@@ -54,6 +55,7 @@ export function SentimentLineChart({
   series,
   height = 280,
   showAnnotations = false,
+  minWidth,
 }: SentimentLineChartProps) {
   const keywords = Object.keys(series);
   const data = buildChartData(series);
@@ -65,7 +67,7 @@ export function SentimentLineChart({
     });
   }
 
-  return (
+  const chart = (
     <ResponsiveContainer width="100%" height={height}>
       <LineChart data={data} margin={{ top: 24, right: 16, left: 0, bottom: 0 }}>
         <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" />
@@ -114,5 +116,13 @@ export function SentimentLineChart({
         ))}
       </LineChart>
     </ResponsiveContainer>
+  );
+
+  if (!minWidth) return chart;
+
+  return (
+    <div className="overflow-x-auto">
+      <div style={{ minWidth }}>{chart}</div>
+    </div>
   );
 }

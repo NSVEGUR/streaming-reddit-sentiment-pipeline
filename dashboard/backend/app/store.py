@@ -114,7 +114,12 @@ def get_all_keywords_summary() -> list[dict]:
 
 def get_overview() -> dict:
     with _lock:
-        snapshot = {kw: list(pts) for kw, pts in _data.items() if pts}
+        visible = set(_active_keywords) if _active_keywords else None
+        snapshot = {
+            kw: list(pts)
+            for kw, pts in _data.items()
+            if pts and (visible is None or kw in visible)
+        }
 
     if not snapshot:
         return {

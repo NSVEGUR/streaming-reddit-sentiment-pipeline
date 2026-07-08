@@ -89,6 +89,7 @@ export function WatchlistTable({ keywords, groups, isLoading }: WatchlistTablePr
   }
 
   return (
+    <div className="overflow-x-auto">
     <Table>
       <TableHeader>
         <TableRow>
@@ -101,10 +102,10 @@ export function WatchlistTable({ keywords, groups, isLoading }: WatchlistTablePr
           <TableHead>
             24h Δ <SortButton col="delta_24h" />
           </TableHead>
-          <TableHead>
+          <TableHead className="hidden sm:table-cell">
             24h Comments <SortButton col="total_count_24h" />
           </TableHead>
-          <TableHead>Last seen</TableHead>
+          <TableHead className="hidden md:table-cell">Last seen</TableHead>
           <TableHead className="w-6" />
         </TableRow>
       </TableHeader>
@@ -123,7 +124,7 @@ export function WatchlistTable({ keywords, groups, isLoading }: WatchlistTablePr
                 {kw.group && (
                   <Badge
                     variant="outline"
-                    className="text-[10px] py-0 px-1.5 font-normal"
+                    className="hidden sm:inline-flex text-[10px] py-0 px-1.5 font-normal"
                     style={{
                       borderColor: groupColor(kw.group, groupNames) + "60",
                       color: groupColor(kw.group, groupNames),
@@ -153,7 +154,7 @@ export function WatchlistTable({ keywords, groups, isLoading }: WatchlistTablePr
             </TableCell>
             <TableCell>
               <div className="flex items-center gap-2">
-                <div className="w-16 h-1.5 rounded-full bg-muted overflow-hidden">
+                <div className="w-10 sm:w-16 h-1.5 rounded-full bg-muted overflow-hidden shrink-0">
                   <div
                     className="h-full rounded-full"
                     style={{
@@ -190,8 +191,10 @@ export function WatchlistTable({ keywords, groups, isLoading }: WatchlistTablePr
                 </span>
               )}
             </TableCell>
-            <TableCell>{kw.total_count_24h.toLocaleString()}</TableCell>
-            <TableCell className="text-muted-foreground text-sm">
+            <TableCell className="hidden sm:table-cell">
+              {kw.total_count_24h.toLocaleString()}
+            </TableCell>
+            <TableCell className="hidden md:table-cell text-muted-foreground text-sm">
               {kw.last_seen_utc ? (
                 format(new Date(kw.last_seen_utc * 1000), "MMM d, HH:mm")
               ) : (
@@ -215,5 +218,6 @@ export function WatchlistTable({ keywords, groups, isLoading }: WatchlistTablePr
         )}
       </TableBody>
     </Table>
+    </div>
   );
 }

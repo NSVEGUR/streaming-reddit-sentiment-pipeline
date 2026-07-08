@@ -325,7 +325,7 @@ function ComparePageContent() {
       )}
 
       {isLoading ? (
-        <div className="grid grid-cols-4 gap-3">
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
           {Array.from({ length: 4 }).map((_, i) => (
             <Skeleton key={i} className="h-20" />
           ))}
@@ -335,7 +335,7 @@ function ComparePageContent() {
       )}
 
       {!isLoading && showMovers && (
-        <div className="grid grid-cols-2 gap-3">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <Card className="border-emerald-500/30">
             <CardHeader className="pb-2 pt-4">
               <CardTitle className="text-xs uppercase tracking-wide text-muted-foreground">
@@ -343,12 +343,12 @@ function ComparePageContent() {
               </CardTitle>
             </CardHeader>
             <CardContent>
-              <div className="flex items-center gap-2">
-                <TrendingUp className="h-5 w-5 text-emerald-500" />
-                <span className="text-lg font-semibold">
+              <div className="flex items-center gap-2 min-w-0">
+                <TrendingUp className="h-5 w-5 text-emerald-500 shrink-0" />
+                <span className="text-lg font-semibold truncate">
                   {topGainer.keyword}
                 </span>
-                <span className="text-emerald-500 text-sm font-medium ml-auto">
+                <span className="text-emerald-500 text-sm font-medium ml-auto shrink-0">
                   {(topGainer.delta_24h ?? 0) >= 0 ? "+" : ""}
                   {(topGainer.delta_24h ?? 0).toFixed(1)}%
                 </span>
@@ -362,12 +362,12 @@ function ComparePageContent() {
               </CardTitle>
             </CardHeader>
             <CardContent>
-              <div className="flex items-center gap-2">
-                <TrendingDown className="h-5 w-5 text-red-500" />
-                <span className="text-lg font-semibold">
+              <div className="flex items-center gap-2 min-w-0">
+                <TrendingDown className="h-5 w-5 text-red-500 shrink-0" />
+                <span className="text-lg font-semibold truncate">
                   {topLoser.keyword}
                 </span>
-                <span className="text-red-500 text-sm font-medium ml-auto">
+                <span className="text-red-500 text-sm font-medium ml-auto shrink-0">
                   {(topLoser.delta_24h ?? 0) >= 0 ? "+" : ""}
                   {(topLoser.delta_24h ?? 0).toFixed(1)}%
                 </span>
@@ -387,13 +387,17 @@ function ComparePageContent() {
           {isLoading ? (
             <Skeleton className="h-[280px] w-full" />
           ) : (
-            <SentimentLineChart series={series} height={280} />
+            <SentimentLineChart
+              series={series}
+              height={280}
+              minWidth={Math.max(500, 300 + keywords.length * 90)}
+            />
           )}
         </CardContent>
       </Card>
 
       <div
-        className={`grid gap-4 ${keywords.length === 3 || keywords.length >= 6 ? "grid-cols-3" : "grid-cols-2"}`}
+        className={`grid grid-cols-1 sm:grid-cols-2 gap-4 ${keywords.length === 3 || keywords.length >= 6 ? "lg:grid-cols-3" : "lg:grid-cols-2"}`}
       >
         {keywords.map((kw) => (
           <Card key={kw}>
@@ -417,8 +421,8 @@ function ComparePageContent() {
         ))}
       </div>
 
-      <div className="grid grid-cols-3 gap-4">
-        <Card className="col-span-2">
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
+        <Card className="lg:col-span-2">
           <CardHeader className="pb-2">
             <CardTitle className="text-sm">Comment volume per window</CardTitle>
           </CardHeader>

@@ -54,6 +54,16 @@ TRACKED_KEYWORDS = [
 ]
 
 
+def keyword_matches(keyword: str, body_lower: str, body_words: list) -> bool:
+    kw_lower = keyword.lower()
+    if " " in kw_lower:
+        # for multi-word keywords, use partial_ratio to allow for some fuzziness in matching
+        return fuzz.partial_ratio(kw_lower, body_lower) >= 85
+    return bool(
+        process.extract(kw_lower, body_words, scorer=fuzz.ratio, score_cutoff=85)
+    )
+
+
 class SentimentInferenceBroadcastFunction(BroadcastProcessFunction):
     """
     High-Parallelism Inference Engine.
@@ -111,7 +121,7 @@ class SentimentInferenceBroadcastFunction(BroadcastProcessFunction):
             body_words = body_lower.split()
             matched_keywords = [
                 kw for kw in active_keywords
-                if process.extract(kw.lower(), body_words, scorer=fuzz.ratio, score_cutoff=85)
+                if keyword_matches(kw, body_lower, body_words)
             ]
             if not matched_keywords:
                 return

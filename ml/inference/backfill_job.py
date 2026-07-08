@@ -1,8 +1,6 @@
 import argparse
 import json
 
-from rapidfuzz import process, fuzz
-
 from pyflink.common import WatermarkStrategy
 from pyflink.common.serialization import SimpleStringSchema
 from pyflink.common.typeinfo import Types
@@ -39,9 +37,7 @@ class SingleKeywordScoreFunction(ProcessFunction):
 
             body_lower = clean.get("original_body", "").lower()
 
-            if not process.extract(
-                self.keyword.lower(), body_lower.split(), scorer=fuzz.ratio, score_cutoff=85
-            ):
+            if not fi.keyword_matches(self.keyword, body_lower, body_lower.split()):
                 return
 
             vec = fi._embedder.transform_one(tokens)
