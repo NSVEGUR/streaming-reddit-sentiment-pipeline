@@ -316,6 +316,7 @@ TRAINING_GROUP_ID="${TRAINING_GROUP_ID:-p4.retrainer.e2e.$STAMP}"
 LABELED_PATH="${LABELED_PATH:-ml/training/data/retrain_e2e_$STAMP/labeled_cumulative.jsonl}"
 VM_IP="$(detect_public_ip)"
 FRONTEND_API_URL="${FRONTEND_API_URL:-http://$VM_IP:8000}"
+export NEXT_PUBLIC_API_URL="$FRONTEND_API_URL"
 mkdir -p "$(dirname "$LABELED_PATH")" models
 
 if [[ "$BUILD" -eq 1 ]]; then
