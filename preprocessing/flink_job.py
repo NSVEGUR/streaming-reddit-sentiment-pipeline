@@ -15,6 +15,13 @@ Both stages run concurrently as independent Flink operator chains reading
 from and writing to separate Kafka topics, so the fast stage is never
 blocked waiting for the slow stage to finish.
 
+Offset handling: checkpointing runs every 30s and Kafka offsets are
+committed on checkpoint completion - only fully processed messages count
+as consumed. After a container restart (e.g. an autoscaler scale action)
+each stage resumes from its committed offsets instead of re-reading the
+topic from the beginning. A brand-new consumer group with no committed
+offsets starts from earliest.
+
 Health check HTTP server runs on port 8090 so Docker can verify the job
 is alive without inspecting Flink internals.
 """
@@ -38,7 +45,11 @@ STAGE_2_GROUP_ID = "group.preprocessing.stage2"
 
 # ── Parallelism (different per stage — stage 2 is ~20x heavier) ──────────
 PARALLELISM_STAGE_1 = int(os.getenv("PARALLELISM_STAGE_1", "5"))
-PARALLELISM_STAGE_2 = int(os.getenv("PARALLELISM_STAGE_2", "15"))
+PARALLELISM_STAGE_2 = int(os.getenv("PARALLELISM_STAGE_2", "10"))
+
+# ── Checkpointing ─────────────────────────────────────────────────────────
+CHECKPOINT_INTERVAL_MS = int(os.getenv("CHECKPOINT_INTERVAL_MS", "30000"))
+CHECKPOINT_DIR         = os.getenv("CHECKPOINT_DIR", "file:///tmp/flink-checkpoints")
 
 # ── Infrastructure ────────────────────────────────────────────────────────
 DEFAULT_BROKER              = "kafka:9092"
@@ -61,6 +72,7 @@ class _HealthHandler(BaseHTTPRequestHandler):
         pass  # silence default access log noise
 
 
+# ── User defined functions ────────────────────────────────────────────────
 def process_stage_1(message: str) -> Optional[str]:
     """
     Flink map UDF for Stage 1.
@@ -98,13 +110,12 @@ def process_stage_2(message: str) -> Optional[str]:
 # ── Main Flink job ────────────────────────────────────────────────────────
 def main() -> None:
     from pyflink.common import WatermarkStrategy
-    from pyflink.common.restart_strategy import RestartStrategies
     from pyflink.common.serialization import SimpleStringSchema
     from pyflink.common.typeinfo import Types
     from pyflink.datastream import StreamExecutionEnvironment
     from pyflink.datastream.connectors.kafka import (
-        KafkaOffsetResetStrategy,
         KafkaOffsetsInitializer,
+        KafkaOffsetResetStrategy,
         KafkaRecordSerializationSchema,
         KafkaSink,
         KafkaSource,
@@ -119,8 +130,13 @@ def main() -> None:
             .set_bootstrap_servers(broker)
             .set_topics(topic)
             .set_group_id(group_id)
+            # resume from committed group offsets after a restart - offsets
+            # are committed on checkpoint completion, so only fully processed
+            # records count as consumed. brand-new groups start from earliest.
             .set_starting_offsets(
-                KafkaOffsetsInitializer.committed_offsets(KafkaOffsetResetStrategy.EARLIEST)
+                KafkaOffsetsInitializer.committed_offsets(
+                    KafkaOffsetResetStrategy.EARLIEST
+                )
             )
             .set_value_only_deserializer(SimpleStringSchema())
             .build()
@@ -142,11 +158,11 @@ def main() -> None:
     env = StreamExecutionEnvironment.get_execution_environment()
     env.set_python_executable("python3")
 
-
-    env.enable_checkpointing(10000)
-    env.set_restart_strategy(
-        RestartStrategies.fixed_delay_restart(3, 10000)
-    )
+    # checkpoint every 30s with explicit local storage - kafka offsets are
+    # committed only when a checkpoint completes, which makes autoscaler
+    # container restarts resume instead of reprocessing from the beginning
+    env.enable_checkpointing(CHECKPOINT_INTERVAL_MS)
+    env.get_checkpoint_config().set_checkpoint_storage_dir(CHECKPOINT_DIR)
 
     if kafka_connector_jar:
         env.add_jars(kafka_connector_jar)
@@ -168,8 +184,8 @@ def main() -> None:
     )
 
     # ── Stage 2: filtered -> clean ────────────────────────────────────────
-    # Higher parallelism — contraction expansion + langdetect + tokenisation
-    # makes this stage ~20x heavier than Stage 1 per comment
+    # Higher parallelism — contraction expansion + language detection +
+    # tokenisation make this stage ~20x heavier than Stage 1 per comment
     (
         env.from_source(
             build_source(FILTERED_TOPIC, STAGE_2_GROUP_ID),
@@ -192,7 +208,8 @@ def main() -> None:
     print(
         f"Preprocessing pipeline starting — "
         f"Stage1 parallelism={PARALLELISM_STAGE_1}, "
-        f"Stage2 parallelism={PARALLELISM_STAGE_2}"
+        f"Stage2 parallelism={PARALLELISM_STAGE_2}, "
+        f"checkpointing every {CHECKPOINT_INTERVAL_MS}ms -> {CHECKPOINT_DIR}"
     )
 
     env.execute("reddit-preprocessing-pipeline")
