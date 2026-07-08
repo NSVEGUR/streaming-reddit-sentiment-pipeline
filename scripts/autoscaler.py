@@ -37,9 +37,9 @@ STAGES = [
         "output_topic":   "reddit.comments.filtered",
         "env_var":        "PARALLELISM_STAGE_1",
         "service":        "preprocessing",
-        "min": 5, "max": 10, "step": 2,
+        "min": 3, "max": 5, "step": 2,
         "up_threshold": 100_000, "down_threshold": 10_000,
-        "enabled": True,
+        "enabled": False,
     },
     {
         # heavy NLP stage, this is where all the lag builds up
@@ -48,8 +48,8 @@ STAGES = [
         "output_topic":   "reddit.comments.clean",
         "env_var":        "PARALLELISM_STAGE_2",
         "service":        "preprocessing",
-        "min": 3, "max": 10, "step": 2,
-        "up_threshold": 100_000, "down_threshold": 10_000,
+        "min": 3, "max": 15, "step": 2,
+        "up_threshold": 100_000, "down_threshold": 3_000,
         "enabled": True,
     },
     {

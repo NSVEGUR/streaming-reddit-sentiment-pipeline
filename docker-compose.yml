@@ -26,7 +26,7 @@ services:
       KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: INTERNAL:PLAINTEXT,EXTERNAL:PLAINTEXT
       KAFKA_INTER_BROKER_LISTENER_NAME: INTERNAL
       KAFKA_AUTO_CREATE_TOPICS_ENABLE: "false"
-      KAFKA_CREATE_TOPICS: "reddit.comments.raw:10:1,reddit.comments.filtered:10:1,reddit.comments.clean:10:1,sentiment.keyword.requests:1:1,sentiment.results:5:1,sentiment.backfill.requests:1:1"
+      KAFKA_CREATE_TOPICS: "reddit.comments.raw:5:1,reddit.comments.filtered:5:1,reddit.comments.clean:5:1,sentiment.keyword.requests:1:1,sentiment.results:5:1,sentiment.backfill.requests:1:1"
       KAFKA_LOG_RETENTION_HOURS: "720"
     volumes:
       - kafka-data:/kafka
@@ -64,7 +64,7 @@ services:
       - "8090:8090"
     environment:
       - KAFKA_BROKER=kafka:9092
-      - PARALLELISM_STAGE_1=10
+      - PARALLELISM_STAGE_1=5
       - PARALLELISM_STAGE_2=10
     depends_on:
       - kafka
