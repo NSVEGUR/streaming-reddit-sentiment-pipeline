@@ -60,7 +60,7 @@ STAGES = [
         "service":        "ml-inference",
         "min": 5, "max": 15, "step": 5,
         "up_threshold": 30_000, "down_threshold": 3_000,
-        "enabled": False,
+        "enabled": True,
     },
 ]
 
