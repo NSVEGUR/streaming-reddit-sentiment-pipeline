@@ -31,15 +31,15 @@ COOLDOWN_SEC       = 60   # min gap between scale actions, prevents flapping
 # enabled=False means monitor only, never scale
 STAGES = [
     {
-        # stage 1 is cheap filtering, never lags - kept for monitoring only
+        # Stage 1 can become the bottleneck during high-speed replay, so it is actively scaled.
         "name":           "preprocess-stage1",
         "input_topic":    "reddit.comments.raw",
         "output_topic":   "reddit.comments.filtered",
         "env_var":        "PARALLELISM_STAGE_1",
         "service":        "preprocessing",
-        "min": 3, "max": 5, "step": 1,
-        "up_threshold": 20_000, "down_threshold": 2_000,
-        "enabled": False,
+        "min": 5, "max": 10, "step": 2,
+        "up_threshold": 100_000, "down_threshold": 10_000,
+        "enabled": True,
     },
     {
         # heavy NLP stage, this is where all the lag builds up
@@ -48,8 +48,8 @@ STAGES = [
         "output_topic":   "reddit.comments.clean",
         "env_var":        "PARALLELISM_STAGE_2",
         "service":        "preprocessing",
-        "min": 3, "max": 15, "step": 4,
-        "up_threshold": 20_000, "down_threshold": 2_000,
+        "min": 3, "max": 10, "step": 2,
+        "up_threshold": 100_000, "down_threshold": 10_000,
         "enabled": True,
     },
     {
@@ -58,8 +58,8 @@ STAGES = [
         "output_topic":   None,
         "env_var":        "INFERENCE_PARALLELISM",
         "service":        "ml-inference",
-        "min": 5, "max": 15, "step": 5,
-        "up_threshold": 30_000, "down_threshold": 3_000,
+        "min": 5, "max": 10, "step": 2,
+        "up_threshold": 100_000, "down_threshold": 10_000,
         "enabled": True,
     },
 ]

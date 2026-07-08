@@ -22,6 +22,7 @@ SPEED=100000
 BUILD=1
 RESET=1
 MONITOR_INTERVAL=15
+TOPIC_PARTITIONS=${TOPIC_PARTITIONS:-10}
 DATASET_PATH="${DATASET_PATH:-/data/RC_2019-04.zst}"
 RETRAIN=1
 RETRAIN_EVERY=150000
@@ -86,11 +87,15 @@ detect_public_ip() {
     return
   fi
 
-  curl -sf --connect-timeout 2 \
-    "http://metadata.google.internal/computeMetadata/v1/instance/network-interfaces/0/access-configs/0/externalIp" \
-    -H "Metadata-Flavor: Google" 2>/dev/null && return
+  # GCP metadata server is the preferred source when running on the VM.
+  local ip
+  ip=$(curl -sf --connect-timeout 2     "http://metadata.google.internal/computeMetadata/v1/instance/network-interfaces/0/access-configs/0/externalIp"     -H "Metadata-Flavor: Google" 2>/dev/null) && { echo "$ip"; return; }
 
-  echo "localhost"
+  # Fallback for cases where metadata is temporarily unavailable.
+  ip=$(curl -sf --connect-timeout 5 "https://ifconfig.me" 2>/dev/null) && { echo "$ip"; return; }
+
+  echo "ERROR: Could not detect VM public IP. Pass --frontend-api-url http://<VM_IP>:8000 or set VM_IP=<VM_IP>." >&2
+  return 1
 }
 
 topic_total() {
@@ -206,9 +211,9 @@ reset_topics_and_groups() {
 
   sleep 5
 
-  create_topic reddit.comments.raw 5
-  create_topic reddit.comments.filtered 5
-  create_topic reddit.comments.clean 5
+  create_topic reddit.comments.raw "$TOPIC_PARTITIONS"
+  create_topic reddit.comments.filtered "$TOPIC_PARTITIONS"
+  create_topic reddit.comments.clean "$TOPIC_PARTITIONS"
   create_topic sentiment.keyword.requests 1
   create_topic sentiment.results 5
   create_topic sentiment.backfill.requests 1
