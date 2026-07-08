@@ -56,13 +56,19 @@ TRACKED_KEYWORDS = [
 
 def keyword_matches(keyword: str, body_lower: str, body_words: list) -> bool:
     kw_lower = keyword.lower()
+    
+    # Multi-word handling
     if " " in kw_lower:
-        # for multi-word keywords, use partial_ratio to allow for some fuzziness in matching
         return fuzz.partial_ratio(kw_lower, body_lower) >= 85
+    
+    # Strict exact matching for very short keywords
+    if len(kw_lower) < 5:
+        return kw_lower in body_words
+
+    # Fuzzy matching for longer single words
     return bool(
         process.extract(kw_lower, body_words, scorer=fuzz.ratio, score_cutoff=85)
     )
-
 
 class SentimentInferenceBroadcastFunction(BroadcastProcessFunction):
     """
@@ -435,5 +441,6 @@ def main():
 
 if __name__ == "__main__":
     main()
+
 
 
