@@ -56,9 +56,19 @@ def _keyword_to_group(keyword: str, groups: dict[str, list[str]]) -> str | None:
     return None
 
 
+def _prune_groups(
+    groups: dict[str, list[str]], keywords: list[str]
+) -> dict[str, list[str]]:
+    active = set(keywords)
+    return {
+        gname: list(dict.fromkeys(kw for kw in gkws if kw in active))
+        for gname, gkws in groups.items()
+    }
+
+
 @router.get("/keywords")
 def get_keywords():
-    groups = _get_current_groups()
+    groups = _prune_groups(_get_current_groups(), store.get_active_keywords())
     summaries = store.get_all_keywords_summary()
     for s in summaries:
         s["group"] = _keyword_to_group(s["keyword"], groups)
@@ -82,7 +92,8 @@ def report_backfill_status(payload: dict = Body(...)):
 @router.post("/keywords")
 def set_keywords(payload: dict = Body(...)):
     raw: list = payload.get("keywords", [])
-    keywords = [k.strip() for k in raw if isinstance(k, str) and k.strip()][:50]
+    cleaned = [k.strip() for k in raw if isinstance(k, str) and k.strip()]
+    keywords = list(dict.fromkeys(cleaned))[:50]
     if not keywords:
         raise HTTPException(status_code=400, detail="At least one keyword is required")
 
@@ -93,12 +104,16 @@ def set_keywords(payload: dict = Body(...)):
         for gname, gkws in new_groups.items():
             if not isinstance(gname, str) or not isinstance(gkws, list):
                 raise HTTPException(status_code=400, detail="groups must map strings to arrays")
-        if not settings.use_mock:
-            try:
-                from app import redis_client
-                redis_client.save_groups(new_groups)
-            except Exception:
-                pass
+    else:
+        new_groups = _get_current_groups()
+
+    pruned_groups = _prune_groups(new_groups, keywords)
+    if not settings.use_mock:
+        try:
+            from app import redis_client
+            redis_client.save_groups(pruned_groups)
+        except Exception:
+            pass
 
     store.set_active_keywords(keywords)
 
@@ -114,4 +129,4 @@ def set_keywords(payload: dict = Body(...)):
             publish_backfill_request(kw)
             redis_client.save_backfill_requested_at(kw, time.time())
 
-    return {"keywords": keywords, "published": published}
+    return {"keywords": keywords, "published": published, "groups": pruned_groups}

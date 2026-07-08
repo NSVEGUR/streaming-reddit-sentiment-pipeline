@@ -106,6 +106,20 @@ export function KeywordManager({
     mutate({ keywords: activeKeywords, groups: nextGroups });
   }
 
+  function addKeywordToGroup(group: string, kw: string) {
+    if (!kw || groups[group]?.includes(kw)) return;
+    const nextGroups = { ...groups, [group]: [...(groups[group] ?? []), kw] };
+    mutate({ keywords: activeKeywords, groups: nextGroups });
+  }
+
+  function removeKeywordFromGroup(group: string, kw: string) {
+    const nextGroups = {
+      ...groups,
+      [group]: (groups[group] ?? []).filter((k) => k !== kw),
+    };
+    mutate({ keywords: activeKeywords, groups: nextGroups });
+  }
+
   const grouped: Array<{ group: string | null; keywords: string[] }> = [];
   const assignedKws = new Set<string>();
   for (const g of groupNames) {
@@ -152,6 +166,10 @@ export function KeywordManager({
           </TabsList>
 
           <TabsContent value="keywords" className="space-y-4 mt-4">
+            <p className="text-xs text-muted-foreground -mt-1">
+              Removing a keyword here stops tracking it entirely. It is no
+              longer scored live or backfilled.
+            </p>
             <Card>
               <CardHeader className="pb-3">
                 <CardTitle className="text-sm">Active keywords</CardTitle>
@@ -211,7 +229,9 @@ export function KeywordManager({
                       }
                     }}
                     className="flex-1"
-                    disabled={isPending || activeKeywords.length >= MAX_KEYWORDS}
+                    disabled={
+                      isPending || activeKeywords.length >= MAX_KEYWORDS
+                    }
                   />
                   <DropdownMenu>
                     <DropdownMenuTrigger asChild>
@@ -267,6 +287,11 @@ export function KeywordManager({
           </TabsContent>
 
           <TabsContent value="groups" className="space-y-4 mt-4">
+            <p className="text-xs text-muted-foreground -mt-1">
+              Groups are just for organizing and comparing keywords you are
+              already tracking. Adding or removing a keyword from a group only
+              reshuffles it, it keeps being tracked either way.
+            </p>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               {groupNames.map((g, gi) => (
                 <Card
@@ -280,7 +305,8 @@ export function KeywordManager({
                       <span
                         className="w-2.5 h-2.5 rounded-full shrink-0"
                         style={{
-                          backgroundColor: GROUP_COLORS[gi % GROUP_COLORS.length],
+                          backgroundColor:
+                            GROUP_COLORS[gi % GROUP_COLORS.length],
                         }}
                       />
                       {renamingGroup === g ? (
@@ -324,12 +350,17 @@ export function KeywordManager({
                       {(groups[g] ?? []).map((kw) => (
                         <Badge
                           key={kw}
-                          variant={
-                            activeKeywords.includes(kw) ? "secondary" : "outline"
-                          }
-                          className="text-xs"
+                          variant="secondary"
+                          className="gap-1 pr-1.5 text-xs"
                         >
                           {kw}
+                          <button
+                            onClick={() => removeKeywordFromGroup(g, kw)}
+                            disabled={isPending}
+                            className="rounded-sm opacity-50 hover:opacity-100 disabled:opacity-20 transition-opacity"
+                          >
+                            <X className="h-2.5 w-2.5" />
+                          </button>
                         </Badge>
                       ))}
                       {(groups[g] ?? []).length === 0 && (
@@ -338,16 +369,75 @@ export function KeywordManager({
                         </span>
                       )}
                     </div>
-                    <p className="text-xs text-muted-foreground">
-                      {
-                        activeKeywords.filter((kw) => groups[g]?.includes(kw))
-                          .length
-                      }{" "}
-                      of {(groups[g] ?? []).length} keywords active
-                    </p>
+                    <div className="flex items-center justify-between gap-2">
+                      <p className="text-xs text-muted-foreground">
+                        {(groups[g] ?? []).length}{" "}
+                        {(groups[g] ?? []).length === 1
+                          ? "keyword"
+                          : "keywords"}
+                      </p>
+                      <DropdownMenu>
+                        <DropdownMenuTrigger asChild>
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            className="h-6 gap-1 px-2 text-xs"
+                            disabled={
+                              isPending ||
+                              activeKeywords.every((kw) =>
+                                groups[g]?.includes(kw),
+                              )
+                            }
+                          >
+                            + Add keyword
+                          </Button>
+                        </DropdownMenuTrigger>
+                        <DropdownMenuContent
+                          align="end"
+                          className="w-44 max-h-64 overflow-y-auto"
+                        >
+                          {activeKeywords
+                            .filter((kw) => !groups[g]?.includes(kw))
+                            .map((kw) => (
+                              <DropdownMenuItem
+                                key={kw}
+                                onClick={() => addKeywordToGroup(g, kw)}
+                                className="text-sm cursor-pointer"
+                              >
+                                {kw}
+                              </DropdownMenuItem>
+                            ))}
+                        </DropdownMenuContent>
+                      </DropdownMenu>
+                    </div>
                   </CardContent>
                 </Card>
               ))}
+
+              {ungrouped.length > 0 && (
+                <Card className="border-dashed">
+                  <CardContent className="pt-4 space-y-3">
+                    <div className="flex items-center gap-2">
+                      <span className="w-2.5 h-2.5 rounded-full shrink-0 bg-muted-foreground/40" />
+                      <span className="font-medium flex-1 text-muted-foreground">
+                        Ungrouped
+                      </span>
+                    </div>
+                    <div className="flex flex-wrap gap-1.5">
+                      {ungrouped.map((kw) => (
+                        <Badge key={kw} variant="outline" className="text-xs">
+                          {kw}
+                        </Badge>
+                      ))}
+                    </div>
+                    <p className="text-xs text-muted-foreground">
+                      {ungrouped.length}{" "}
+                      {ungrouped.length === 1 ? "keyword" : "keywords"} not in
+                      any group
+                    </p>
+                  </CardContent>
+                </Card>
+              )}
             </div>
 
             <Card>
