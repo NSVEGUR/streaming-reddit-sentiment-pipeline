@@ -31,6 +31,8 @@ done
 
 echo "Stopping local autoscaler/demo helper processes if any..."
 pkill -f "python3 scripts/autoscaler.py" >/dev/null 2>&1 || true
+pkill -f "python3 -m ml.training.retrain" >/dev/null 2>&1 || true
+pkill -f ".venv/bin/python -m ml.training.retrain" >/dev/null 2>&1 || true
 pkill -f "scripts/e2e_autoscale_demo.sh" >/dev/null 2>&1 || true
 
 echo "Stopping Docker Compose stack..."
