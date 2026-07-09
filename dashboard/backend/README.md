@@ -24,7 +24,7 @@ dashboard/backend/
 │   │   ├── pipeline.py  # GET /api/pipeline/status, /api/kafka/topics, /api/flink/jobs, /api/alerts
 │   │   └── models.py    # GET /api/health, /api/models, /api/models/drift
 │   ├── kafka/
-│   │   ├── consumer.py  # Daemon thread — reads sentiment.results → store
+│   │   ├── consumer.py  # Daemon thread - reads sentiment.results → store
 │   │   └── producer.py  # Publishes keyword list → sentiment.keyword.requests; publishes new-keyword scans → sentiment.backfill.requests
 │   └── mock/
 │       ├── data.py      # 30-day deterministic mock data (720 windows × 6 keywords)
@@ -35,14 +35,14 @@ dashboard/backend/
 
 ## Environment Variables
 
-| Variable | Default | Description |
-|----------|---------|-------------|
-| `USE_MOCK` | `true` | `true` = mock data, no Kafka needed. `false` = live Kafka consumer. |
-| `KAFKA_BROKER` | `localhost:9094` | Kafka bootstrap server. Inside Docker: `kafka:9092`. |
-| `KAFKA_CONSUMER_GROUP` | `group.dashboard` | Kafka consumer group ID. |
-| `MODEL_REGISTRY_PATH` | `/models` | Path to model registry directory (written by P4). |
-| `WINDOW_SECONDS` | `3600` | Aggregation window size in seconds. |
-| `REDIS_URL` | `redis://localhost:6379` | Redis connection string. Persists keyword groups, backfill request timestamps, and backfill status (production mode only; falls back gracefully if unreachable). |
+| Variable               | Default                  | Description                                                                                                                                                                          |
+| ---------------------- | ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `USE_MOCK`             | `true`                   | `true` = mock data, no Kafka needed. `false` = live Kafka consumer.                                                                                                                  |
+| `KAFKA_BROKER`         | `localhost:9094`         | Kafka bootstrap server. Inside Docker: `kafka:9092`.                                                                                                                                 |
+| `KAFKA_CONSUMER_GROUP` | `group.dashboard`        | Kafka consumer group ID.                                                                                                                                                             |
+| `MODEL_REGISTRY_PATH`  | `/models`                | Path to model registry directory (written by P4).                                                                                                                                    |
+| `WINDOW_SECONDS`       | `3600`                   | Aggregation window size in seconds.                                                                                                                                                  |
+| `REDIS_URL`            | `redis://localhost:6379` | Redis connection string. Persists active keywords, keyword groups, sentiment data history, and backfill request/status (production mode only; falls back gracefully if unreachable). |
 
 ## Running Locally
 
@@ -92,39 +92,39 @@ python -m app.mock.producer --keywords Android Apple --speed 50
 
 ## API Endpoints
 
-| Method | Path | Description |
-|--------|------|-------------|
-| `GET` | `/api/health` | Liveness probe — returns `{"status": "ok"}` |
-| `GET` | `/api/overview` | Global KPIs: avg sentiment, total comments, movers |
-| `GET` | `/api/keywords` | All tracked keywords with latest stats, including `backfill_status` (`"running"\|"done"\|"failed"\|null`) |
-| `POST` | `/api/keywords` | Update keyword set; publishes Schema D in production; triggers a backfill scan for any keyword with no existing data |
-| `POST` | `/api/backfill-status` | Internal callback from ml-inference reporting a finished/failed backfill job — not for frontend use |
-| `GET` | `/api/sentiment?keyword=X` | Time series for one keyword (includes subreddit, language, latency) |
-| `GET` | `/api/sentiment/compare?kw=X&kw=Y` | Multi-keyword comparison with optional `range` |
-| `GET` | `/api/pipeline/status` | Health status of all pipeline services (HTTP + Kafka AdminClient probe) |
-| `GET` | `/api/kafka/topics` | Kafka topic metrics (partitions, lag, rate) |
-| `GET` | `/api/flink/jobs` | Flink job list (proxies jobmanager:8081 in production) |
-| `GET` | `/api/alerts` | Threshold-based sentiment alerts (warn < 55%, critical < 40%) |
-| `GET` | `/api/models` | Model version list with accuracy, f1, confusion matrix |
-| `GET` | `/api/models/drift` | Drift index — std deviation of positive_pct per keyword over 7d |
+| Method | Path                               | Description                                                                                                          |
+| ------ | ---------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
+| `GET`  | `/api/health`                      | Liveness probe - returns `{"status": "ok"}`                                                                          |
+| `GET`  | `/api/overview`                    | Global KPIs: avg sentiment, total comments, movers                                                                   |
+| `GET`  | `/api/keywords`                    | All tracked keywords with latest stats, including `backfill_status` (`"running"\|"done"\|"failed"\|null`)            |
+| `POST` | `/api/keywords`                    | Update keyword set; publishes Schema D in production; triggers a backfill scan for any keyword with no existing data |
+| `POST` | `/api/backfill-status`             | Internal callback from ml-inference reporting a finished/failed backfill job - not for frontend use                  |
+| `GET`  | `/api/sentiment?keyword=X`         | Time series for one keyword (includes subreddit, language, latency)                                                  |
+| `GET`  | `/api/sentiment/compare?kw=X&kw=Y` | Multi-keyword comparison with optional `range`                                                                       |
+| `GET`  | `/api/pipeline/status`             | Health status of all pipeline services (HTTP + Kafka AdminClient probe)                                              |
+| `GET`  | `/api/kafka/topics`                | Kafka topic metrics (partitions, lag, rate)                                                                          |
+| `GET`  | `/api/flink/jobs`                  | Flink job list (proxies jobmanager:8081 in production)                                                               |
+| `GET`  | `/api/alerts`                      | Threshold-based sentiment alerts (warn < 55%, critical < 40%)                                                        |
+| `GET`  | `/api/models`                      | Model version list with accuracy, f1, confusion matrix                                                               |
+| `GET`  | `/api/models/drift`                | Drift index - std deviation of positive_pct per keyword over 7d                                                      |
 
 Interactive docs available at `http://localhost:8000/docs` when running.
 
 `backfill_status` on `GET /api/keywords` is computed from Redis (`redis_client.py`) plus a
-request-timestamp timeout fallback — a keyword is reported `"failed"` if no completion signal
-arrives within `_BACKFILL_TIMEOUT_SECONDS` (600s) of the request, so a crashed ml-inference
+request-timestamp timeout fallback - a keyword is reported `"failed"` if no completion signal
+arrives within `_BACKFILL_TIMEOUT_SECONDS` (3600s) of the request, so a crashed ml-inference
 container doesn't leave a keyword stuck showing `"running"` forever.
 
 ## Schema C Fields Stored
 
 The consumer stores all Schema C optional context fields from P5:
 
-| Field | Type | Description |
-|-------|------|-------------|
-| `subreddit` | `str \| null` | Source subreddit of the triggering comment |
-| `original_body` | `str \| null` | Text of the comment that triggered this window update |
-| `language` | `str \| null` | Language detected by P3 (`"en"`, `"de"`, `"unknown"`, etc.) |
-| `processing_latency_ms` | `int` | Computed at receive time: `now - window_end_utc` in ms |
+| Field                   | Type          | Description                                                 |
+| ----------------------- | ------------- | ----------------------------------------------------------- |
+| `subreddit`             | `str \| null` | Source subreddit of the triggering comment                  |
+| `original_body`         | `str \| null` | Text of the comment that triggered this window update       |
+| `language`              | `str \| null` | Language detected by P3 (`"en"`, `"de"`, `"unknown"`, etc.) |
+| `processing_latency_ms` | `int`         | Computed at receive time: `now - window_end_utc` in ms      |
 
 ### Display Smoothing
 
@@ -147,6 +147,7 @@ models/
 ```
 
 To retrain a new version from sample data:
+
 ```bash
 python ml/training/label_data.py --input docs/sample_clean_random_50K.jsonl --output ml/training/data/labeled.jsonl
 PYTHONPATH=. python ml/training/train.py --input ml/training/data/labeled.jsonl --registry ./models --version v3 --notes "..."
@@ -175,10 +176,10 @@ In the full stack, use `docker compose up dashboard-backend` from the repo root.
 
 ## Kafka Topics
 
-| Topic | Direction | Schema |
-|-------|-----------|--------|
-| `sentiment.results` | **consumed** | Schema C — windowed sentiment aggregates per keyword |
-| `sentiment.keyword.requests` | **produced** | Schema D — active keyword list from user |
+| Topic                         | Direction    | Schema                                                                                            |
+| ----------------------------- | ------------ | ------------------------------------------------------------------------------------------------- |
+| `sentiment.results`           | **consumed** | Schema C - windowed sentiment aggregates per keyword                                              |
+| `sentiment.keyword.requests`  | **produced** | Schema D - active keyword list from user                                                          |
 | `sentiment.backfill.requests` | **produced** | Triggers ml-inference's bounded historical scan for a newly-tracked keyword with no existing data |
 
 Schema C message shape (per `CONTRACTS.md §5`):
