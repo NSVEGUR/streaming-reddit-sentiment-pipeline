@@ -19,6 +19,10 @@ The preprocessing logic is kept in `cleaner.py` so it can be tested and reused
 outside Flink, but it is executed by `flink_job.py` inside the Flink streaming
 pipeline.
 
+Architecture diagram:
+
+![Preprocessing architecture](../docs/architecture/preprocessing_architecture.png)
+
 ## Kafka Topics
 
 Input topic:
@@ -157,6 +161,34 @@ the token stream when the link itself does not add useful sentiment information.
 ## Files
 
 ```text
+preprocessing/
+    cleaner.py
+    flink_job.py
+    generate_clean_sample.py
+    test_cleaner.py
+    Dockerfile
+    requirements.txt
+    stopwords_en.txt
+    contractions_en.txt
+    bot_patterns.txt
+    __init__.py
+
+docs/
+    architecture/preprocessing_architecture.png
+    testdata/sample_raw_1000.jsonl
+    testdata/sample_raw_random_1000.jsonl
+    testdata/sample_raw_random_10K.jsonl
+    testdata/sample_raw_random_50K.jsonl
+    sample_clean_1000.jsonl
+    sample_clean_random_1000.jsonl
+    sample_clean_random_10K.jsonl
+    sample_clean_random_50K.jsonl
+    validate_schemas.py
+```
+
+File purposes:
+
+```text
 cleaner.py
     Core preprocessing logic. Contains Stage 1, Stage 2, language detection,
     contraction expansion, tokenization, and Schema B conversion.
@@ -164,6 +196,15 @@ cleaner.py
 flink_job.py
     PyFlink streaming job. Reads from Kafka, calls cleaner.py functions, and
     writes Stage 1 and Stage 2 outputs back to Kafka.
+
+generate_clean_sample.py
+    Local helper script for regenerating clean JSONL sample files from raw
+    JSONL files. Records dropped by cleaner.py are skipped, not written as null.
+
+test_cleaner.py
+    Executable sanity-check/demo script for cleaner.py. It checks URL removal,
+    English-only output, dropped records, contractions, emojis, emoticons,
+    punctuation, Markdown, HTML entities, and Schema B fields.
 
 Dockerfile
     Builds the preprocessing container with PyFlink dependencies, the Kafka
@@ -183,6 +224,21 @@ bot_patterns.txt
 
 __init__.py
     Marks the folder as a Python package.
+
+docs/architecture/preprocessing_architecture.png
+    Visual overview of the two-stage preprocessing flow.
+    Shows how only English records reach reddit.comments.clean.
+
+docs/testdata/sample_raw_*.jsonl
+    Raw Schema A sample files used as local inputs for generate_clean_sample.py.
+
+docs/sample_clean_*.jsonl
+    Generated clean Schema B sample files used by downstream training,
+    inference, and validation workflows.
+
+docs/validate_schemas.py
+    Validates raw, clean, and results JSON/JSONL files against project schemas.
+    Catches missing fields, wrong types, and malformed records before downstream use.
 ```
 
 ## Flink Job
@@ -200,6 +256,8 @@ KAFKA_BROKER
 KAFKA_CONNECTOR_JAR
 PARALLELISM_STAGE_1
 PARALLELISM_STAGE_2
+CHECKPOINT_INTERVAL_MS
+CHECKPOINT_DIR
 ```
 
 Defaults:
@@ -207,7 +265,9 @@ Defaults:
 ```text
 KAFKA_BROKER=kafka:9092
 PARALLELISM_STAGE_1=5
-PARALLELISM_STAGE_2=15
+PARALLELISM_STAGE_2=10
+CHECKPOINT_INTERVAL_MS=30000
+CHECKPOINT_DIR=file:///tmp/flink-checkpoints
 ```
 
 Stage 2 uses higher parallelism because language detection and tokenization are
@@ -216,14 +276,13 @@ more expensive than Stage 1 cleanup.
 **Consumer group IDs:** Stage 1 reads `reddit.comments.raw` as `group.preprocessing.stage1`;
 Stage 2 reads `reddit.comments.filtered` as `group.preprocessing.stage2`.
 
-**Checkpointing & restart behavior:** checkpointing is enabled at a 10-second interval, and both
+**Checkpointing & restart behavior:** checkpointing is enabled at a 30-second interval, and both
 stages' Kafka sources (via the shared `build_source()` helper) use
 `KafkaOffsetsInitializer.committed_offsets(KafkaOffsetResetStrategy.EARLIEST)` rather than plain
-`earliest()` — `earliest()` only governs where a brand-new job starts and never consults Kafka's
-committed offset, and checkpoint storage here is `'jobmanager'` (in-process heap, wiped on every
-container restart/recreate), so the committed Kafka offset is the only durable resume point this
-embedded job has. A container restart resumes from where it left off instead of replaying the
-whole topic.
+`earliest()`. `earliest()` only governs where a brand-new job starts and never consults Kafka's
+committed offset. Checkpoints are stored at `CHECKPOINT_DIR`; Kafka offsets are committed on
+checkpoint completion, so a container restart resumes from the last committed offsets instead of
+replaying the whole topic.
 
 ## Running With Docker Compose
 
@@ -262,6 +321,54 @@ pip install -r preprocessing\requirements.txt
 
 Docker is the preferred runtime for the full Flink/Kafka pipeline because it
 also provides the Kafka connector JAR and the fastText language model.
+
+If fastText or the `/models-lid/lid.176.ftz` model is not available locally,
+`cleaner.py` falls back to `langdetect`. This is acceptable for local helper
+scripts, but regenerated sample counts may differ slightly from the Docker
+production setup.
+
+## Running Local Checks
+
+From the repository root, run the executable cleaner sanity checks:
+
+```powershell
+.\.venv\Scripts\python.exe preprocessing\test_cleaner.py
+```
+
+Generate a local clean sample file:
+
+```powershell
+.\.venv\Scripts\python.exe preprocessing\generate_clean_sample.py `
+  --input docs\testdata\sample_raw_1000.jsonl `
+  --output docs\sample_clean_1000_test.jsonl `
+  --preview 2
+```
+
+Validate the generated clean file:
+
+```powershell
+.\.venv\Scripts\python.exe docs\validate_schemas.py `
+  --schema clean `
+  --file docs\sample_clean_1000_test.jsonl
+```
+
+The generator prints a compact summary like:
+
+```text
+Clean sample generation
+Input:           <raw-jsonl-path>
+Output:          <clean-jsonl-path>
+Raw records:     <count>
+Clean records:   <count>
+Dropped records: <count>
+Errors:          <count>
+```
+
+The validator prints one success line when the file matches the schema:
+
+```text
+OK - <count> message(s) valid.
+```
 
 ## Notes For Downstream Teams
 
