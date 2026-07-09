@@ -45,7 +45,7 @@ repo root/
 |---|---|---|---|
 | `reddit.comments.raw` | P1 (data provider) | P3 (preprocessing) | Raw filtered Reddit comments |
 | `reddit.comments.filtered` | P3 (preprocessing, Stage 1) | P3 (preprocessing, Stage 2) | Internal handoff between P3's fast-cleanup stage and heavy-NLP stage — not consumed outside P3 |
-| `reddit.comments.clean` | P3 (preprocessing) | P5 (inference) | Tokenized, cleaned comments |
+| `reddit.comments.clean` | P3 (preprocessing) | P5 (inference) | English-only tokenized, cleaned comments |
 | `sentiment.keyword.requests` | P6 (backend API) | P5 (inference) | Current dashboard keywords to track |
 | `sentiment.results` | P5 (inference) | P6 (backend API) | Per-keyword sentiment aggregates |
 | `sentiment.backfill.requests` | P6 (backend API) | P5 (inference, backfill listener) | Triggers a bounded one-time historical scan of `reddit.comments.clean` for a newly-tracked keyword. Single partition. |
@@ -123,24 +123,32 @@ class RawComment:
 
 Produced by **P3**, consumed by **P5**.
 
+Only records that pass P3 preprocessing are written to this topic. Placeholder,
+bot/moderation, empty-body, unknown-language, and confirmed non-English records
+are dropped before `reddit.comments.clean`.
+
 ```json
 {
   "id": "abc123",
   "created_utc": 1554076800,
   "subreddit": "technology",
   "language": "en",
-  "tokens": ["love", "android", "phone", "😍", "way", "better", "apple", "🍎"],
-  "original_body": "I love my Android phone! 😍 It's way better than Apple 🍎"
+  "tokens": ["love", "Android", "phone", "!", ":)"],
+  "original_body": "I love my Android phone! :)"
 }
 ```
 
 **Rules:**
 - `id` and `created_utc` are carried through unchanged from Schema A.
 - `tokens` is a list of strings. Order must be preserved (left to right).
-- `tokens` keeps emojis as individual token strings (e.g. `"😍"`).
+- `tokens` preserves useful original casing; stopword filtering is case-insensitive.
+- `tokens` keeps emojis and text emoticons as individual token strings.
 - `tokens` keeps `!` and `?` as separate tokens — do not discard them.
+- URLs are removed during preprocessing; do not emit a `URL` placeholder token.
+- Markdown link visible text is preserved, while the link target is removed.
 - `original_body` is copied verbatim from Schema A's `body` field.
-- `language` is a 2-letter ISO code (`"en"`, `"de"`, `"unknown"`). Use `langdetect` library.
+- `language` is `"en"` for records emitted to this topic. P3 detects language using
+  an English fast-path, fastText `lid.176` when available, and `langdetect` as fallback.
 - `score` and `author` are intentionally dropped here (not needed downstream).
 - Serialization: same as Schema A — JSON string, UTF-8, Kafka message value.
 - Kafka message key: same `id` as Schema A.
@@ -202,8 +210,8 @@ Produced by **P5**, consumed by **P6**.
 - `keyword` is the exact tracked keyword string supplied by P6.
 - `subreddit`, `original_body`, `created_utc`, and `language` are optional context fields
   copied from Schema B when P5 emits a latest-comment aggregate update.
-- `language` is the 2-letter ISO code of the comment (`"en"`, `"de"`, `"unknown"`, etc.)
-  as detected by P3's preprocessing — pass through from Schema B unchanged.
+- `language` is passed through from Schema B unchanged. Since P3's clean topic is
+  English-only, this is normally `"en"` for live inference records.
 - Kafka message key: `<keyword>|<window_start_utc>` string, so later aggregate
   updates for the same keyword/window can replace older dashboard values.
 - Serialization: JSON string, UTF-8.
@@ -433,9 +441,12 @@ Do not skip these — they are the safety net for incompatible deliverables.
 ### Checkpoint 1 — End of Week 3 (May 29)
 **Who:** P1 + P2 + P3
 **Test:** Run `docker-compose up`. P1 produces 100 messages to `reddit.comments.raw`.
-P3 consumes them and produces 100 messages to `reddit.comments.clean`.
-**Pass criteria:** P3's output messages match Schema B exactly. Validate with the
-shared validator script at `docs/validate_schemas.py`.
+P3 consumes them, writes Stage 1 intermediates to `reddit.comments.filtered`, and
+writes only valid English clean records to `reddit.comments.clean`.
+**Pass criteria:** P3's clean output messages match Schema B exactly; the clean
+message count may be lower than the raw input count because skipped,
+unknown-language, and non-English records are intentionally dropped. Validate
+with the shared validator script at `docs/validate_schemas.py`.
 
 ### Checkpoint 2 — End of Week 5 (June 12)
 **Who:** P3 + P4 + P5
