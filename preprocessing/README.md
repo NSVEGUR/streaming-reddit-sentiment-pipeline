@@ -151,8 +151,8 @@ removes numeric-only tokens
 removes one-character tokens unless they are protected sentiment symbols
 ```
 
-URLs are replaced with a `URL` marker during Stage 1. This keeps the information
-that a comment contained a link without keeping the full link text.
+URLs are removed during Stage 1. This avoids sending link placeholder noise into
+the token stream when the link itself does not add useful sentiment information.
 
 ## Files
 

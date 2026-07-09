@@ -194,7 +194,7 @@ def stage_1_fast_clean(raw: dict) -> dict:
         processed_body = processed_body.replace("\u200b", " ")
         processed_body = MD_LINK_PATTERN.sub(r"\1", processed_body)
         processed_body = MD_QUOTE_PATTERN.sub(" ", processed_body)
-        processed_body = URL_PATTERN.sub(" URL ", processed_body)
+        processed_body = URL_PATTERN.sub(" ", processed_body)
 
     return {
         "id":             raw["id"],
