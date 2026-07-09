@@ -18,10 +18,12 @@ import {
   TrendingDown,
   Minus,
   ChevronRight,
+  Loader2,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import type { KeywordSummary } from "@/lib/types";
 import { format } from "date-fns";
+import { groupColor, sentimentColor } from "@/lib/chart-colors";
 
 type SortKey =
   | "keyword"
@@ -31,10 +33,12 @@ type SortKey =
 
 interface WatchlistTableProps {
   keywords: KeywordSummary[];
+  groups?: Record<string, string[]>;
   isLoading?: boolean;
 }
 
-export function WatchlistTable({ keywords, isLoading }: WatchlistTableProps) {
+export function WatchlistTable({ keywords, groups, isLoading }: WatchlistTableProps) {
+  const groupNames = Object.keys(groups ?? {});
   const router = useRouter();
   const [sortKey, setSortKey] = useState<SortKey>("latest_positive_pct");
   const [sortDir, setSortDir] = useState<"asc" | "desc">("desc");
@@ -85,6 +89,7 @@ export function WatchlistTable({ keywords, isLoading }: WatchlistTableProps) {
   }
 
   return (
+    <div className="overflow-x-auto">
     <Table>
       <TableHeader>
         <TableRow>
@@ -97,10 +102,10 @@ export function WatchlistTable({ keywords, isLoading }: WatchlistTableProps) {
           <TableHead>
             24h Δ <SortButton col="delta_24h" />
           </TableHead>
-          <TableHead>
+          <TableHead className="hidden sm:table-cell">
             24h Comments <SortButton col="total_count_24h" />
           </TableHead>
-          <TableHead>Last seen</TableHead>
+          <TableHead className="hidden md:table-cell">Last seen</TableHead>
           <TableHead className="w-6" />
         </TableRow>
       </TableHeader>
@@ -113,13 +118,49 @@ export function WatchlistTable({ keywords, isLoading }: WatchlistTableProps) {
               router.push(`/keyword/${encodeURIComponent(kw.keyword)}`)
             }
           >
-            <TableCell className="font-medium">{kw.keyword}</TableCell>
+            <TableCell className="font-medium">
+              <div className="flex items-center gap-2">
+                {kw.keyword}
+                {kw.group && (
+                  <Badge
+                    variant="outline"
+                    className="hidden sm:inline-flex text-[10px] py-0 px-1.5 font-normal"
+                    style={{
+                      borderColor: groupColor(kw.group, groupNames) + "60",
+                      color: groupColor(kw.group, groupNames),
+                    }}
+                  >
+                    {kw.group}
+                  </Badge>
+                )}
+                {kw.backfill_status === "running" && (
+                  <Badge
+                    variant="outline"
+                    className="text-[10px] py-0 px-1.5 font-normal gap-1 text-muted-foreground"
+                  >
+                    <Loader2 className="h-2.5 w-2.5 animate-spin" />
+                    Backfilling…
+                  </Badge>
+                )}
+                {kw.backfill_status === "failed" && (
+                  <Badge
+                    variant="outline"
+                    className="text-[10px] py-0 px-1.5 font-normal text-destructive border-destructive/40"
+                  >
+                    Backfill failed
+                  </Badge>
+                )}
+              </div>
+            </TableCell>
             <TableCell>
               <div className="flex items-center gap-2">
-                <div className="w-16 h-1.5 rounded-full bg-muted overflow-hidden">
+                <div className="w-10 sm:w-16 h-1.5 rounded-full bg-muted overflow-hidden shrink-0">
                   <div
-                    className="h-full rounded-full bg-emerald-500"
-                    style={{ width: `${kw.latest_positive_pct}%` }}
+                    className="h-full rounded-full"
+                    style={{
+                      width: `${kw.latest_positive_pct}%`,
+                      background: sentimentColor(kw.latest_positive_pct),
+                    }}
                   />
                 </div>
                 <span>{kw.latest_positive_pct.toFixed(1)}%</span>
@@ -150,8 +191,10 @@ export function WatchlistTable({ keywords, isLoading }: WatchlistTableProps) {
                 </span>
               )}
             </TableCell>
-            <TableCell>{kw.total_count_24h.toLocaleString()}</TableCell>
-            <TableCell className="text-muted-foreground text-sm">
+            <TableCell className="hidden sm:table-cell">
+              {kw.total_count_24h.toLocaleString()}
+            </TableCell>
+            <TableCell className="hidden md:table-cell text-muted-foreground text-sm">
               {kw.last_seen_utc ? (
                 format(new Date(kw.last_seen_utc * 1000), "MMM d, HH:mm")
               ) : (
@@ -175,5 +218,6 @@ export function WatchlistTable({ keywords, isLoading }: WatchlistTableProps) {
         )}
       </TableBody>
     </Table>
+    </div>
   );
 }

@@ -20,7 +20,7 @@ export function KpiStrip({ items, className }: KpiStripProps) {
   return (
     <div
       className={cn("grid gap-3", className)}
-      style={{ gridTemplateColumns: `repeat(${items.length}, minmax(0, 1fr))` }}
+      style={{ gridTemplateColumns: "repeat(auto-fit, minmax(140px, 1fr))" }}
     >
       {items.map((item) => (
         <Card key={item.label} className="py-3">

@@ -14,9 +14,15 @@ RUN ln -s /usr/bin/python3 /usr/bin/python
 
 RUN wget -P /opt/flink/lib https://repo1.maven.org/maven2/org/apache/flink/flink-sql-connector-kafka/1.17.0/flink-sql-connector-kafka-1.17.0.jar
 
+# fastText compact language-id model (917KB, 176 languages, microsecond inference)
+RUN mkdir -p /models-lid && \
+    wget -O /models-lid/lid.176.ftz https://dl.fbaipublicfiles.com/fasttext/supervised-models/lid.176.ftz
+
 COPY requirements.txt .
 RUN pip3 install -r requirements.txt
 
 COPY . .
+
+ENV PYTHONUNBUFFERED=1
 
 CMD ["python3", "flink_job.py"]

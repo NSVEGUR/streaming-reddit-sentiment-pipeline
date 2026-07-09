@@ -44,16 +44,23 @@ repo root/
 | Topic Name | Produced by | Consumed by | Purpose |
 |---|---|---|---|
 | `reddit.comments.raw` | P1 (data provider) | P3 (preprocessing) | Raw filtered Reddit comments |
+| `reddit.comments.filtered` | P3 (preprocessing, Stage 1) | P3 (preprocessing, Stage 2) | Internal handoff between P3's fast-cleanup stage and heavy-NLP stage — not consumed outside P3 |
 | `reddit.comments.clean` | P3 (preprocessing) | P5 (inference) | Tokenized, cleaned comments |
 | `sentiment.keyword.requests` | P6 (backend API) | P5 (inference) | Current dashboard keywords to track |
 | `sentiment.results` | P5 (inference) | P6 (backend API) | Per-keyword sentiment aggregates |
+| `sentiment.backfill.requests` | P6 (backend API) | P5 (inference, backfill listener) | Triggers a bounded one-time historical scan of `reddit.comments.clean` for a newly-tracked keyword. Single partition. |
+
+**Note on backfill status:** completion of a backfill run is **not** reported over Kafka. P5 makes a direct HTTP `POST /api/backfill-status` call to P6's backend when a job finishes — this is a point-to-point signal to the one component that needs it, not a broadcast, so no `sentiment.backfill.status`-style topic exists. See Section 8 for the endpoint contract.
 
 **Kafka broker address (local host):** `localhost:9094`
 **Kafka broker address (inside Docker network):** `kafka:9092`
 **Consumer group IDs:**
-- P3 reads raw: `group.preprocessing`
-- P5 reads clean: `group.inference`
+- P3 Stage 1 reads raw: `group.preprocessing.stage1`
+- P3 Stage 2 reads filtered: `group.preprocessing.stage2`
+- P5 reads clean (live scoring path): `group.inference`
 - P5 reads keyword requests: `group.inference.keywords`
+- P5 backfill trigger listener reads backfill requests: `ml-inference-backfill-trigger`
+- P5 backfill job reads clean, one group per run: `group.backfill.{keyword}` (dynamic, e.g. `group.backfill.android`)
 - P6 reads results: `group.dashboard`
 
 ---
@@ -201,6 +208,10 @@ Produced by **P5**, consumed by **P6**.
   updates for the same keyword/window can replace older dashboard values.
 - Serialization: JSON string, UTF-8.
 
+*Editorial note:* `subreddit`/`original_body`/`created_utc`/`language` were briefly dropped from
+the running code by an unrelated refactor of P5's aggregation internals, then restored to match
+this section — this doc's field list was correct throughout and did not need to change.
+
 **Python dataclass:**
 ```python
 @dataclass
@@ -264,18 +275,38 @@ Everyone must use these exact service names when referencing other containers.
 | `flink-jobmanager` | P2 | 8081 | 8081 |
 | `flink-taskmanager` | P2 | — | — |
 | `data-provider` | P1 | — | — |
-| `preprocessing` | P3 | — | — |
+| `preprocessing` | P3 | 8090 | 8090 |
 | `ml-trainer` | P4 | — | — |
-| `ml-inference` | P5 | — | — |
+| `ml-inference` | P5 | 8091 | 8091 |
 | `dashboard-backend` | P6 | 8000 | 8000 |
 | `dashboard-frontend` | P6 | 3000 | 3000 |
+| `redis` | P6 | 6379 | 6379 |
+| `redis-insight` | P6 | 5540 | 5540 |
+| `kafka-ui` | P2 | 8080 | 8080 |
 
-**Environment variables every container must accept:**
+**Environment variables:**
 ```
 KAFKA_BROKER=kafka:9092
 MODEL_REGISTRY_PATH=/models
 WINDOW_SECONDS=3600
+REDIS_URL=redis://redis:6379                        # dashboard-backend: keyword groups, backfill status
+DASHBOARD_BACKEND_URL=http://dashboard-backend:8000  # ml-inference: backfill status HTTP callback target
+KEYWORDS=Android,Apple,Samsung,Google,iPhone,Linux   # ml-inference: static keyword seed / STATIC-mode fallback
+KEYWORD_MODE=DYNAMIC                                 # ml-inference: DYNAMIC reads sentiment.keyword.requests, STATIC ignores it
+HOT_RELOAD_SECONDS=60                                # ml-inference: model registry poll interval
+KAFKA_BROKER_ID=1001                                 # kafka — pinned, see note below
+KAFKA_RESERVED_BROKER_MAX_ID=10000                   # kafka — required because 1001 exceeds the default reserved ceiling of 1000
+KAFKA_LOG_DIRS=/kafka/kafka-logs                     # kafka — pinned, see note below
 ```
+
+**Do not remove the three pinned Kafka vars above** — they fix real data-loss bugs, not stylistic defaults:
+- `KAFKA_BROKER_ID`: without it, `wurstmeister/kafka` auto-generates a new broker ID on every container
+  recreate, which orphans Zookeeper's stored partition assignments (every partition shows up with `Leader: none`
+  after a recreate).
+- `KAFKA_LOG_DIRS`: without it, Kafka defaults to `/kafka/kafka-logs-<container-hostname>`. Since the hostname
+  changes on every recreate, each new container silently starts a fresh empty log directory next to the old
+  (orphaned) ones — even with a volume mounted. Both the `kafka-data` and `zookeeper-data` named volumes
+  (declared at the bottom of `docker-compose.yml`) are required for this fix to actually persist across restarts.
 
 ---
 
@@ -376,7 +407,21 @@ Response:
 ```
 
 P6 publishes the same keyword list to `sentiment.keyword.requests` so P5 can
-start producing aggregates for newly requested terms.
+start producing aggregates for newly requested terms. If a keyword has no existing
+data, P6 also publishes to `sentiment.backfill.requests` and the response's `backfill_status`
+field (see below) tracks the resulting one-time historical scan.
+
+**POST** `/api/backfill-status` (internal — called by P5, not the frontend)
+Request:
+```json
+{"keyword": "Android", "status": "done"}
+```
+`status` is `"done"` or `"failed"`. Called by P5's backfill listener the moment a bounded
+backfill job finishes; P6 persists it to Redis. Response: `{"ok": true}`.
+
+`GET /api/keywords` responses include a `backfill_status` field per keyword
+(`"running" | "done" | "failed" | null`), computed from Redis plus a request-timestamp
+timeout fallback (treated as `"failed"` if no status arrives within 600s of the request).
 
 ---
 

@@ -7,7 +7,6 @@ _producer = None
 
 
 def init(broker: str) -> None:
-    # PRODUCTION: initialise once at app startup
     global _producer
     try:
         from confluent_kafka import Producer
@@ -34,6 +33,24 @@ def publish_keywords(keywords: list[str]) -> bool:
         return True
     except Exception as exc:
         logger.error("Failed to publish keywords: %s", exc)
+        return False
+
+
+def publish_backfill_request(keyword: str) -> bool:
+    if _producer is None:
+        return False
+    try:
+        msg = {"keyword": keyword, "requested_at_utc": int(time.time())}
+        _producer.produce(
+            "sentiment.backfill.requests",
+            key=keyword,
+            value=json.dumps(msg, ensure_ascii=False).encode("utf-8"),
+        )
+        _producer.poll(0)
+        logger.info("Published backfill request for %s", keyword)
+        return True
+    except Exception as exc:
+        logger.error("Failed to publish backfill request for %s: %s", keyword, exc)
         return False
 
 

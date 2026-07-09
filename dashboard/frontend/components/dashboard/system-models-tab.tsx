@@ -26,7 +26,7 @@ function driftColor(score: number) {
   return "text-destructive border-destructive/40 bg-destructive/10";
 }
 
-export default function ModelsPage() {
+export function SystemModelsTab() {
   const { data, isLoading, isError } = useModels();
   const { data: driftData } = useDrift();
 
@@ -50,14 +50,7 @@ export default function ModelsPage() {
   }));
 
   return (
-    <div className="space-y-6 max-w-7xl">
-      <div>
-        <h1 className="text-2xl font-bold">Model Registry</h1>
-        <p className="text-sm text-muted-foreground mt-0.5">
-          Trained model versions, accuracy history, and performance comparison
-        </p>
-      </div>
-
+    <div className="space-y-6">
       {isError && (
         <Alert variant="destructive">
           <AlertDescription>Failed to load model registry.</AlertDescription>
@@ -65,7 +58,7 @@ export default function ModelsPage() {
       )}
 
       {isLoading ? (
-        <div className="grid grid-cols-5 gap-3">
+        <div className="grid grid-cols-2 sm:grid-cols-5 gap-3">
           {Array.from({ length: 5 }).map((_, i) => (
             <Skeleton key={i} className="h-20" />
           ))}
@@ -74,12 +67,12 @@ export default function ModelsPage() {
         <KpiStrip items={kpiItems} />
       )}
 
-      <div className="grid grid-cols-3 gap-4">
-        <Card className="col-span-2">
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
+        <Card className="lg:col-span-2">
           <CardHeader>
             <CardTitle className="text-sm">Model versions</CardTitle>
           </CardHeader>
-          <CardContent>
+          <CardContent className="overflow-x-auto">
             {isLoading ? (
               <Skeleton className="h-40 w-full" />
             ) : versions.length === 0 ? (
@@ -136,13 +129,17 @@ export default function ModelsPage() {
                         </div>
                       </TableCell>
                       <TableCell className="text-sm tabular-nums">
-                        {v.precision != null ? `${(v.precision * 100).toFixed(1)}%` : "—"}
+                        {v.precision != null
+                          ? `${(v.precision * 100).toFixed(1)}%`
+                          : "-"}
                       </TableCell>
                       <TableCell className="text-sm tabular-nums">
-                        {v.recall != null ? `${(v.recall * 100).toFixed(1)}%` : "—"}
+                        {v.recall != null
+                          ? `${(v.recall * 100).toFixed(1)}%`
+                          : "-"}
                       </TableCell>
                       <TableCell className="text-sm tabular-nums">
-                        {v.f1 != null ? `${(v.f1 * 100).toFixed(1)}%` : "—"}
+                        {v.f1 != null ? `${(v.f1 * 100).toFixed(1)}%` : "-"}
                       </TableCell>
                       <TableCell className="text-sm">{v.embedding}</TableCell>
                       <TableCell className="text-sm text-muted-foreground">
@@ -180,7 +177,6 @@ export default function ModelsPage() {
         </Card>
       </div>
 
-      {/* Model comparison - only shown when 2+ versions exist */}
       {versions.length >= 2 &&
         (() => {
           const prev = versions[versions.length - 2];
@@ -217,7 +213,7 @@ export default function ModelsPage() {
                 </CardTitle>
               </CardHeader>
               <CardContent>
-                <div className="grid grid-cols-3 gap-4 text-sm">
+                <div className="grid grid-cols-2 sm:grid-cols-3 gap-4 text-sm">
                   <div>
                     <p className="text-xs text-muted-foreground mb-1">
                       Accuracy
@@ -259,33 +255,48 @@ export default function ModelsPage() {
                   )}
                   {precDelta !== null && (
                     <div>
-                      <p className="text-xs text-muted-foreground mb-1">Precision</p>
-                      <p className="font-medium">
-                        {(prev.precision! * 100).toFixed(1)}% → {(curr.precision! * 100).toFixed(1)}%
+                      <p className="text-xs text-muted-foreground mb-1">
+                        Precision
                       </p>
-                      <p className={`text-xs ${precDelta >= 0 ? "text-emerald-600 dark:text-emerald-400" : "text-destructive"}`}>
+                      <p className="font-medium">
+                        {(prev.precision! * 100).toFixed(1)}% →{" "}
+                        {(curr.precision! * 100).toFixed(1)}%
+                      </p>
+                      <p
+                        className={`text-xs ${precDelta >= 0 ? "text-emerald-600 dark:text-emerald-400" : "text-destructive"}`}
+                      >
                         {precDelta >= 0 ? `+${precDelta}%` : `${precDelta}%`}
                       </p>
                     </div>
                   )}
                   {recDelta !== null && (
                     <div>
-                      <p className="text-xs text-muted-foreground mb-1">Recall</p>
-                      <p className="font-medium">
-                        {(prev.recall! * 100).toFixed(1)}% → {(curr.recall! * 100).toFixed(1)}%
+                      <p className="text-xs text-muted-foreground mb-1">
+                        Recall
                       </p>
-                      <p className={`text-xs ${recDelta >= 0 ? "text-emerald-600 dark:text-emerald-400" : "text-destructive"}`}>
+                      <p className="font-medium">
+                        {(prev.recall! * 100).toFixed(1)}% →{" "}
+                        {(curr.recall! * 100).toFixed(1)}%
+                      </p>
+                      <p
+                        className={`text-xs ${recDelta >= 0 ? "text-emerald-600 dark:text-emerald-400" : "text-destructive"}`}
+                      >
                         {recDelta >= 0 ? `+${recDelta}%` : `${recDelta}%`}
                       </p>
                     </div>
                   )}
                   {f1Delta !== null && (
                     <div>
-                      <p className="text-xs text-muted-foreground mb-1">F1 Score</p>
-                      <p className="font-medium">
-                        {(prev.f1! * 100).toFixed(1)}% → {(curr.f1! * 100).toFixed(1)}%
+                      <p className="text-xs text-muted-foreground mb-1">
+                        F1 Score
                       </p>
-                      <p className={`text-xs ${f1Delta >= 0 ? "text-emerald-600 dark:text-emerald-400" : "text-destructive"}`}>
+                      <p className="font-medium">
+                        {(prev.f1! * 100).toFixed(1)}% →{" "}
+                        {(curr.f1! * 100).toFixed(1)}%
+                      </p>
+                      <p
+                        className={`text-xs ${f1Delta >= 0 ? "text-emerald-600 dark:text-emerald-400" : "text-destructive"}`}
+                      >
                         {f1Delta >= 0 ? `+${f1Delta}%` : `${f1Delta}%`}
                       </p>
                     </div>
@@ -296,8 +307,7 @@ export default function ModelsPage() {
           );
         })()}
 
-      <div className="grid grid-cols-2 gap-4">
-        {/* Confusion Matrix */}
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
         <Card>
           <CardHeader className="pb-2">
             <CardTitle className="text-sm">
@@ -320,29 +330,25 @@ export default function ModelsPage() {
                     label: "TN",
                     value: tn,
                     sub: "True Negative",
-                    color:
-                      "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300",
+                    color: "bg-emerald-500/25 text-emerald-600 dark:text-emerald-300 border border-emerald-500/30",
                   },
                   {
                     label: "FP",
                     value: fp,
                     sub: "False Positive",
-                    color:
-                      "bg-yellow-500/15 text-yellow-700 dark:text-yellow-300",
+                    color: "bg-amber-500/20 text-amber-600 dark:text-amber-300 border border-amber-500/30",
                   },
                   {
                     label: "FN",
                     value: fn,
                     sub: "False Negative",
-                    color:
-                      "bg-yellow-500/15 text-yellow-700 dark:text-yellow-300",
+                    color: "bg-amber-500/20 text-amber-600 dark:text-amber-300 border border-amber-500/30",
                   },
                   {
                     label: "TP",
                     value: tp,
                     sub: "True Positive",
-                    color:
-                      "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300",
+                    color: "bg-emerald-500/25 text-emerald-600 dark:text-emerald-300 border border-emerald-500/30",
                   },
                 ];
                 return (
@@ -378,8 +384,7 @@ export default function ModelsPage() {
           </CardContent>
         </Card>
 
-        {/* Drift Index */}
-        <Card>
+        <Card className="lg:col-span-2">
           <CardHeader className="pb-2">
             <CardTitle className="text-sm flex items-center gap-2">
               Drift index
@@ -407,7 +412,7 @@ export default function ModelsPage() {
                     key={k.keyword}
                     className="flex items-center justify-between gap-2 text-xs"
                   >
-                    <span className="font-medium w-20 truncate">
+                    <span className="font-medium w-28 shrink-0 truncate">
                       {k.keyword}
                     </span>
                     <div className="flex-1 h-1.5 bg-muted rounded-full overflow-hidden">
@@ -418,7 +423,7 @@ export default function ModelsPage() {
                         }}
                       />
                     </div>
-                    <span className="tabular-nums w-14 text-right text-muted-foreground">
+                    <span className="tabular-nums w-20 shrink-0 text-right text-muted-foreground">
                       {k.mean_pct}% ±{k.std_dev}
                     </span>
                   </div>

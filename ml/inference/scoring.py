@@ -8,6 +8,7 @@ import pickle
 from collections import defaultdict
 from pathlib import Path
 from typing import Iterable
+from ml.inference.embedders.base import BaseEmbedder
 
 
 def latest_model_dir(registry: str | os.PathLike) -> Path:
@@ -38,7 +39,7 @@ def new_window_counts():
 def score_clean_comment(
     clean: dict,
     model,
-    embedder,
+    embedder: BaseEmbedder,
     model_version: str,
     keywords: Iterable[str],
     window_seconds: int,
@@ -48,18 +49,20 @@ def score_clean_comment(
     if not tokens:
         return []
 
+
+    body_lower = clean.get("original_body", "").lower()
+    matched_keywords = [kw for kw in keywords if kw.lower() in body_lower]
+    if not matched_keywords:
+        return []
+
     vector = embedder.transform_one(tokens)
     prediction = model.predict([vector])[0]
-    body_lower = clean.get("original_body", "").lower()
     timestamp = clean["created_utc"]
     window_start = (timestamp // window_seconds) * window_seconds
     window_end = window_start + window_seconds
 
     results = []
-    for keyword in keywords:
-        if keyword.lower() not in body_lower:
-            continue
-
+    for keyword in matched_keywords:
         state_key = (keyword, window_start)
         if prediction == 1:
             window_counts[state_key]["positive"] += 1

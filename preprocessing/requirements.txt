@@ -1,2 +1,4 @@
 apache-flink==1.17.0
 langdetect==1.0.9
+fasttext-wheel==0.9.2
+numpy<2

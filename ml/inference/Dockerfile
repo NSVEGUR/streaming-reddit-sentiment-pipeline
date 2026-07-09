@@ -4,6 +4,7 @@ WORKDIR /app
 
 RUN apt-get update && apt-get install -y \
         python3 python3-dev python3-pip wget build-essential openjdk-11-jdk-headless \
+        librdkafka-dev \
         --no-install-recommends \
     && JDK_INC=$(find /usr/lib/jvm -name "jni.h" 2>/dev/null | head -1 | xargs dirname) \
     && mkdir -p "$JAVA_HOME/include" \
@@ -20,5 +21,7 @@ RUN pip3 install -r /app/ml/inference/requirements.txt
 ENV PYTHONPATH=/app
 ENV KAFKA_BROKER=kafka:9092
 ENV MODEL_REGISTRY_PATH=/models
+
+ENV PYTHONUNBUFFERED=1
 
 CMD ["python3", "-m", "ml.inference.flink_inference"]

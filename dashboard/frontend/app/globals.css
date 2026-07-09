@@ -18,11 +18,17 @@
   --color-sidebar-primary: var(--sidebar-primary);
   --color-sidebar-foreground: var(--sidebar-foreground);
   --color-sidebar: var(--sidebar);
+  --color-chart-8: var(--chart-8);
+  --color-chart-7: var(--chart-7);
+  --color-chart-6: var(--chart-6);
   --color-chart-5: var(--chart-5);
   --color-chart-4: var(--chart-4);
   --color-chart-3: var(--chart-3);
   --color-chart-2: var(--chart-2);
   --color-chart-1: var(--chart-1);
+  --color-sentiment-positive: var(--sentiment-positive);
+  --color-sentiment-negative: var(--sentiment-negative);
+  --color-sentiment-neutral: var(--sentiment-neutral);
   --color-ring: var(--ring);
   --color-input: var(--input);
   --color-border: var(--border);
@@ -67,11 +73,18 @@
   --border: oklch(0.922 0 0);
   --input: oklch(0.922 0 0);
   --ring: oklch(0.708 0 0);
-  --chart-1: oklch(0.809 0.105 251.813);
-  --chart-2: oklch(0.623 0.214 259.815);
-  --chart-3: oklch(0.546 0.245 262.881);
-  --chart-4: oklch(0.488 0.243 264.376);
-  --chart-5: oklch(0.424 0.199 265.638);
+  --chart-1: #2a78d6;
+  --chart-2: #1baf7a;
+  --chart-3: #eda100;
+  --chart-4: #008300;
+  --chart-5: #4a3aa7;
+  --chart-6: #e34948;
+  --chart-7: #e87ba4;
+  --chart-8: #eb6834;
+  --sentiment-positive: #2a78d6;
+  --sentiment-negative: #e34948;
+  --sentiment-neutral: #f0efec;
+  --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
   --radius: 0.625rem;
   --sidebar: oklch(0.985 0 0);
   --sidebar-foreground: oklch(0.145 0 0);
@@ -102,11 +115,17 @@
   --border: oklch(1 0 0 / 10%);
   --input: oklch(1 0 0 / 15%);
   --ring: oklch(0.556 0 0);
-  --chart-1: oklch(0.809 0.105 251.813);
-  --chart-2: oklch(0.623 0.214 259.815);
-  --chart-3: oklch(0.546 0.245 262.881);
-  --chart-4: oklch(0.488 0.243 264.376);
-  --chart-5: oklch(0.424 0.199 265.638);
+  --chart-1: #3987e5;
+  --chart-2: #199e70;
+  --chart-3: #c98500;
+  --chart-4: #008300;
+  --chart-5: #9085e9;
+  --chart-6: #e66767;
+  --chart-7: #d55181;
+  --chart-8: #d95926;
+  --sentiment-positive: #3987e5;
+  --sentiment-negative: #e66767;
+  --sentiment-neutral: #383835;
   --sidebar: oklch(0.205 0 0);
   --sidebar-foreground: oklch(0.985 0 0);
   --sidebar-primary: oklch(0.488 0.243 264.376);
@@ -115,6 +134,120 @@
   --sidebar-accent-foreground: oklch(0.985 0 0);
   --sidebar-border: oklch(1 0 0 / 10%);
   --sidebar-ring: oklch(0.556 0 0);
+}
+
+/* ===================================================================
+   LIGHT MODE PALETTE CLASSES
+   These come after .dark in source order, so they win for same-
+   specificity (0:1:0) properties when palette class is on <html>.
+   =================================================================== */
+
+.palette-ocean {
+  --chart-1: #2a78d6;
+  --chart-2: #1baf7a;
+  --chart-3: #eda100;
+  --chart-4: #008300;
+  --chart-5: #4a3aa7;
+  --chart-6: #e34948;
+  --chart-7: #e87ba4;
+  --chart-8: #eb6834;
+  --primary: oklch(0.54 0.22 264);
+  --primary-foreground: oklch(0.985 0 0);
+  --ring: oklch(0.54 0.22 264);
+  --sidebar-primary: oklch(0.54 0.22 264);
+  --sidebar-primary-foreground: oklch(0.985 0 0);
+}
+
+.palette-sunset {
+  --chart-1: #eb6834;
+  --chart-2: #e87ba4;
+  --chart-3: #e34948;
+  --chart-4: #4a3aa7;
+  --chart-5: #008300;
+  --chart-6: #eda100;
+  --chart-7: #1baf7a;
+  --chart-8: #2a78d6;
+  --primary: oklch(0.635 0.205 48);
+  --primary-foreground: oklch(0.985 0 0);
+  --ring: oklch(0.635 0.205 48);
+  --sidebar-primary: oklch(0.635 0.205 48);
+  --sidebar-primary-foreground: oklch(0.985 0 0);
+}
+
+.palette-forest {
+  --chart-1: #008300;
+  --chart-2: #4a3aa7;
+  --chart-3: #e34948;
+  --chart-4: #e87ba4;
+  --chart-5: #eb6834;
+  --chart-6: #2a78d6;
+  --chart-7: #1baf7a;
+  --chart-8: #eda100;
+  --primary: oklch(0.596 0.185 142);
+  --primary-foreground: oklch(0.985 0 0);
+  --ring: oklch(0.596 0.185 142);
+  --sidebar-primary: oklch(0.596 0.185 142);
+  --sidebar-primary-foreground: oklch(0.985 0 0);
+}
+
+.dark.palette-ocean {
+  --chart-1: #3987e5;
+  --chart-2: #199e70;
+  --chart-3: #c98500;
+  --chart-4: #008300;
+  --chart-5: #9085e9;
+  --chart-6: #e66767;
+  --chart-7: #d55181;
+  --chart-8: #d95926;
+  --primary: oklch(0.78 0.14 252);
+  --primary-foreground: oklch(0.145 0 0);
+  --ring: oklch(0.54 0.22 264);
+  --sidebar-primary: oklch(0.488 0.243 264.376);
+  --sidebar-primary-foreground: oklch(0.985 0 0);
+}
+
+.dark.palette-sunset {
+  --chart-1: #d95926;
+  --chart-2: #d55181;
+  --chart-3: #e66767;
+  --chart-4: #9085e9;
+  --chart-5: #008300;
+  --chart-6: #c98500;
+  --chart-7: #199e70;
+  --chart-8: #3987e5;
+  --primary: oklch(0.75 0.175 52);
+  --primary-foreground: oklch(0.145 0 0);
+  --ring: oklch(0.635 0.205 48);
+  --sidebar-primary: oklch(0.635 0.205 48);
+  --sidebar-primary-foreground: oklch(0.985 0 0);
+  --background: oklch(0.132 0.018 50);
+  --card: oklch(0.188 0.016 50);
+  --popover: oklch(0.188 0.016 50);
+  --sidebar: oklch(0.188 0.016 50);
+  --sidebar-accent: oklch(0.225 0.012 50);
+  --border: oklch(1 0 0 / 10%);
+}
+
+.dark.palette-forest {
+  --chart-1: #008300;
+  --chart-2: #9085e9;
+  --chart-3: #e66767;
+  --chart-4: #d55181;
+  --chart-5: #d95926;
+  --chart-6: #3987e5;
+  --chart-7: #199e70;
+  --chart-8: #c98500;
+  --primary: oklch(0.72 0.155 145);
+  --primary-foreground: oklch(0.145 0 0);
+  --ring: oklch(0.596 0.185 142);
+  --sidebar-primary: oklch(0.596 0.185 142);
+  --sidebar-primary-foreground: oklch(0.985 0 0);
+  --background: oklch(0.128 0.016 142);
+  --card: oklch(0.182 0.014 142);
+  --popover: oklch(0.182 0.014 142);
+  --sidebar: oklch(0.182 0.014 142);
+  --sidebar-accent: oklch(0.222 0.012 142);
+  --border: oklch(1 0 0 / 10%);
 }
 
 @layer base {

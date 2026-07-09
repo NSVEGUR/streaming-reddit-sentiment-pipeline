@@ -7,12 +7,31 @@ echo "  Comments:     $LIMIT"
 echo "  Started at:   $(date)"
 echo "========================================"
 
-echo "[1/3] Starting Flink preprocessing..."
+echo "[1/4] Clearing old messages from topics..."
+docker compose stop preprocessing 2>/dev/null
+
+for topic in reddit.comments.raw reddit.comments.filtered reddit.comments.clean sentiment.results; do
+    docker exec kafka kafka-topics.sh --bootstrap-server localhost:9092 --delete --topic $topic 2>/dev/null
+done
+
+# consumer groups remember old offsets even after topics are recreated,
+# which causes stale-offset problems - clear them too
+docker exec kafka kafka-consumer-groups.sh --bootstrap-server localhost:9092 --delete --group group.preprocessing.stage1 2>/dev/null
+docker exec kafka kafka-consumer-groups.sh --bootstrap-server localhost:9092 --delete --group group.preprocessing.stage2 2>/dev/null
+sleep 5
+
+docker exec kafka kafka-topics.sh --bootstrap-server localhost:9092 --create --topic reddit.comments.raw --partitions 5 --replication-factor 1
+docker exec kafka kafka-topics.sh --bootstrap-server localhost:9092 --create --topic reddit.comments.filtered --partitions 5 --replication-factor 1
+docker exec kafka kafka-topics.sh --bootstrap-server localhost:9092 --create --topic reddit.comments.clean --partitions 5 --replication-factor 1
+docker exec kafka kafka-topics.sh --bootstrap-server localhost:9092 --create --topic sentiment.results --partitions 5 --replication-factor 1
+echo "Topics and consumer groups cleared."
+
+echo "[2/4] Starting Flink preprocessing..."
 docker compose up -d preprocessing
 sleep 10
 echo "Flink is ready and waiting for messages..."
 
-echo "[2/3] Starting producer NOW — parallel processing!"
+echo "[3/4] Starting producer NOW — parallel processing!"
 START=$(date +%s)
 echo "Start time: $(date)"
 
@@ -22,7 +41,7 @@ PRODUCER_END=$(date +%s)
 PRODUCER_TIME=$((PRODUCER_END - START))
 echo "Producer finished in ${PRODUCER_TIME}s"
 
-echo "[3/3] Waiting for Flink to catch up..."
+echo "[4/4] Waiting for Flink to catch up..."
 PREV_COUNT=0
 STABLE=0
 
@@ -72,36 +91,12 @@ echo "========================================"
 echo "PARTITION BREAKDOWN"
 echo "========================================"
 
-echo ""
-echo "reddit.comments.raw:"
-docker exec kafka kafka-run-class.sh kafka.tools.GetOffsetShell \
-    --broker-list localhost:9092 \
-    --topic reddit.comments.raw 2>/dev/null | \
-    awk -F: '{printf "  Partition %s: %s messages\n", $2, $3}'
-
-echo ""
-echo "reddit.comments.filtered:"
-docker exec kafka kafka-run-class.sh kafka.tools.GetOffsetShell \
-    --broker-list localhost:9092 \
-    --topic reddit.comments.filtered 2>/dev/null | \
-    awk -F: '{printf "  Partition %s: %s messages\n", $2, $3}'
-
-echo ""
-echo "reddit.comments.clean:"
-docker exec kafka kafka-run-class.sh kafka.tools.GetOffsetShell \
-    --broker-list localhost:9092 \
-    --topic reddit.comments.clean 2>/dev/null | \
-    awk -F: '{printf "  Partition %s: %s messages\n", $2, $3}'
-
-echo ""
-echo "sentiment.results:"
-docker exec kafka kafka-run-class.sh kafka.tools.GetOffsetShell \
-    --broker-list localhost:9092 \
-    --topic sentiment.results 2>/dev/null | \
-    awk -F: '{printf "  Partition %s: %s messages\n", $2, $3}'
+for topic in reddit.comments.raw reddit.comments.filtered reddit.comments.clean sentiment.results; do
+    echo ""
+    echo "$topic:"
+    docker exec kafka kafka-run-class.sh kafka.tools.GetOffsetShell \
+        --broker-list localhost:9092 \
+        --topic $topic 2>/dev/null | \
+        awk -F: '{printf "  Partition %s: %s messages\n", $2, $3}'
+done
 echo "========================================"
-
-mkdir -p docs/benchmark_results
-echo "$LIMIT,$FILTERED_COUNT,$CLEAN_COUNT,$PRODUCER_TIME,$TOTAL_TIME,$THROUGHPUT,$(date)" \
-    >> docs/benchmark_results/results.csv
-echo "Results saved to docs/benchmark_results/results.csv"

@@ -2,16 +2,27 @@
 
 import { Suspense, useState, useCallback } from "react";
 import { useSearchParams, useRouter } from "next/navigation";
-import { X, Plus, Download } from "lucide-react";
+import {
+  X,
+  Plus,
+  Download,
+  ChevronDown,
+  Layers,
+  TrendingUp,
+  TrendingDown,
+  Check,
+} from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
-  Popover,
-  PopoverContent,
-  PopoverTrigger,
-} from "@/components/ui/popover";
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import { ScrollArea } from "@/components/ui/scroll-area";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Skeleton } from "@/components/ui/skeleton";
 import { KpiStrip } from "@/components/dashboard/kpi-strip";
@@ -19,14 +30,14 @@ import { SentimentLineChart } from "@/components/dashboard/sentiment-line-chart"
 import { StackedAreaChart } from "@/components/dashboard/stacked-area-chart";
 import { VolumeBarChart } from "@/components/dashboard/volume-bar-chart";
 import { useSentimentCompare, useKeywords } from "@/hooks/use-queries";
-import type { DataPoint } from "@/lib/types";
+import type { DataPoint, KeywordSummary } from "@/lib/types";
+import { cn } from "@/lib/utils";
 
 const RANGES = ["1h", "6h", "24h", "7d", "30d"] as const;
-const DEFAULT_KEYWORDS = ["Android", "Apple"];
+const DEFAULT_KEYWORDS = ["Amazon", "Apple", "Google"];
 
 function exportCsv(series: Record<string, DataPoint[]>, keywords: string[]) {
   if (keywords.length === 0) return;
-  // Build a map per keyword keyed by window_start_utc for timestamp-aligned rows
   const maps: Record<string, Map<number, DataPoint>> = {};
   const allTimestamps = new Set<number>();
   keywords.forEach((kw) => {
@@ -66,12 +77,11 @@ function exportCsv(series: Record<string, DataPoint[]>, keywords: string[]) {
 function ComparePageContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const initialKws = searchParams.getAll("kw");
+  const initialKws = searchParams.getAll("kw").slice(0, 6);
   const [keywords, setKeywords] = useState<string[]>(
     initialKws.length > 0 ? initialKws : DEFAULT_KEYWORDS,
   );
   const [range, setRange] = useState("7d");
-  const [addOpen, setAddOpen] = useState(false);
 
   const { data: kwData } = useKeywords();
   const { data, isLoading, isError } = useSentimentCompare(keywords, range);
@@ -93,24 +103,37 @@ function ComparePageContent() {
   }
 
   function addKeyword(kw: string) {
-    if (keywords.includes(kw) || keywords.length >= 3) return; // max 3 for performance
+    if (keywords.includes(kw) || keywords.length >= 6) return;
     const next = [...keywords, kw];
     setKeywords(next);
     updateUrl(next);
-    setAddOpen(false);
+  }
+
+  function selectGroup(groupKeywords: string[]) {
+    const next = groupKeywords.slice(0, 6);
+    if (next.length === 0) return;
+    setKeywords(next);
+    updateUrl(next);
   }
 
   const series = data?.series ?? {};
   const allDataPoints = keywords.flatMap((kw) => series[kw] ?? []);
   const totalComments = allDataPoints.reduce((s, p) => s + p.total_count, 0);
-  const firstKwData = series[keywords[0]] ?? [];
-  const mergedForVolume: DataPoint[] = firstKwData.map((p, i) => ({
-    ...p,
-    total_count: keywords.reduce(
-      (s, kw) => s + (series[kw]?.[i]?.total_count ?? 0),
-      0,
-    ),
-  }));
+
+  const volumeByTs = new Map<number, DataPoint>();
+  keywords.forEach((kw) => {
+    (series[kw] ?? []).forEach((p) => {
+      const existing = volumeByTs.get(p.window_start_utc);
+      if (existing) {
+        existing.total_count += p.total_count;
+      } else {
+        volumeByTs.set(p.window_start_utc, { ...p });
+      }
+    });
+  });
+  const mergedForVolume: DataPoint[] = Array.from(volumeByTs.values()).sort(
+    (a, b) => a.window_start_utc - b.window_start_utc,
+  );
 
   const avgCommentsPerWindow =
     allDataPoints.length > 0
@@ -119,7 +142,7 @@ function ComparePageContent() {
 
   const kpiItems = [
     { label: "Total comments", value: totalComments.toLocaleString() },
-    ...keywords.slice(0, 2).map((kw) => {
+    ...keywords.map((kw) => {
       const pts = series[kw] ?? [];
       const avg =
         pts.length > 0
@@ -138,8 +161,38 @@ function ComparePageContent() {
     .map((k) => k.keyword)
     .filter((k) => !keywords.includes(k));
 
+  const groups = kwData?.groups ?? {};
+
+  const activeGroupName =
+    Object.entries(groups).find(([, kws]) => {
+      const capped = kws.slice(0, 6);
+      return (
+        capped.length === keywords.length &&
+        capped.every((k) => keywords.includes(k))
+      );
+    })?.[0] ?? null;
+
+  const comparableMovers = keywords
+    .map((kw) => kwData?.keywords.find((k) => k.keyword === kw))
+    .filter(
+      (k): k is KeywordSummary =>
+        !!k && k.delta_24h !== null && k.delta_24h !== undefined,
+    )
+    .sort((a, b) => (b.delta_24h ?? 0) - (a.delta_24h ?? 0));
+
+  const showMovers = comparableMovers.length >= 2;
+  const topGainer = comparableMovers[0];
+  const topLoser = comparableMovers[comparableMovers.length - 1];
+
   return (
-    <div className="space-y-6 max-w-7xl">
+    <div className="space-y-6">
+      <div>
+        <h1 className="text-3xl font-bold tracking-tight">Compare</h1>
+        <p className="text-sm text-muted-foreground mt-0.5">
+          Side-by-side keyword sentiment comparison
+        </p>
+      </div>
+
       <div className="flex flex-wrap items-center gap-3">
         <div className="flex flex-wrap gap-2">
           {keywords.map((kw) => (
@@ -160,35 +213,86 @@ function ComparePageContent() {
           ))}
         </div>
 
-        <Popover open={addOpen} onOpenChange={setAddOpen}>
-          <PopoverTrigger asChild>
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
             <Button
               variant="outline"
               size="sm"
-              className="h-7 gap-1"
-              disabled={keywords.length >= 3}
+              className="h-7 gap-1.5"
+              disabled={keywords.length >= 6}
             >
-              <Plus className="h-3.5 w-3.5" /> Add
+              <Plus className="h-3.5 w-3.5" />
+              Add
+              <ChevronDown className="h-3.5 w-3.5 text-muted-foreground" />
             </Button>
-          </PopoverTrigger>
-          <PopoverContent className="w-48 p-2">
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="start" className="w-40">
             {availableToAdd.length === 0 ? (
-              <p className="text-xs text-muted-foreground px-2">
-                No more keywords available
+              <p className="text-sm text-muted-foreground px-2 py-1.5">
+                No more keywords
               </p>
             ) : (
-              availableToAdd.map((kw) => (
-                <button
-                  key={kw}
-                  onClick={() => addKeyword(kw)}
-                  className="w-full text-left text-sm px-2 py-1.5 rounded hover:bg-muted"
-                >
-                  {kw}
-                </button>
-              ))
+              <ScrollArea className="max-h-60">
+                {availableToAdd.map((kw) => (
+                  <DropdownMenuItem
+                    key={kw}
+                    onClick={() => addKeyword(kw)}
+                    className="text-sm cursor-pointer"
+                  >
+                    {kw}
+                  </DropdownMenuItem>
+                ))}
+              </ScrollArea>
             )}
-          </PopoverContent>
-        </Popover>
+          </DropdownMenuContent>
+        </DropdownMenu>
+
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <Button
+              variant={activeGroupName ? "secondary" : "outline"}
+              size="sm"
+              className={cn(
+                "h-7 gap-1.5",
+                activeGroupName ? "text-primary bg-primary/20" : "",
+              )}
+              disabled={Object.keys(groups).length === 0}
+            >
+              <Layers className="h-3.5 w-3.5" />
+              {activeGroupName ?? "Group"}
+              <ChevronDown className="h-3.5 w-3.5 text-muted-foreground" />
+            </Button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="start" className="w-48">
+            {Object.keys(groups).length === 0 ? (
+              <p className="text-sm text-muted-foreground px-2 py-1.5">
+                No groups defined
+              </p>
+            ) : (
+              <ScrollArea className="max-h-60">
+                {Object.entries(groups).map(([name, kws]) => (
+                  <DropdownMenuItem
+                    key={name}
+                    onClick={() => selectGroup(kws)}
+                    className={`text-sm cursor-pointer flex items-center justify-between gap-2 ${
+                      name === activeGroupName ? "bg-accent" : ""
+                    }`}
+                  >
+                    <span className="flex items-center gap-1.5 truncate">
+                      {name === activeGroupName && (
+                        <Check className="h-3.5 w-3.5 shrink-0 text-primary" />
+                      )}
+                      <span className="truncate">{name}</span>
+                    </span>
+                    <span className="text-xs text-muted-foreground shrink-0">
+                      {kws.length > 6 ? "6+" : kws.length}
+                    </span>
+                  </DropdownMenuItem>
+                ))}
+              </ScrollArea>
+            )}
+          </DropdownMenuContent>
+        </DropdownMenu>
 
         <div className="ml-auto flex items-center gap-2">
           <Tabs value={range} onValueChange={setRange}>
@@ -221,13 +325,56 @@ function ComparePageContent() {
       )}
 
       {isLoading ? (
-        <div className="grid grid-cols-4 gap-3">
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
           {Array.from({ length: 4 }).map((_, i) => (
             <Skeleton key={i} className="h-20" />
           ))}
         </div>
       ) : (
         <KpiStrip items={kpiItems} />
+      )}
+
+      {!isLoading && showMovers && (
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <Card className="border-emerald-500/30">
+            <CardHeader className="pb-2 pt-4">
+              <CardTitle className="text-xs uppercase tracking-wide text-muted-foreground">
+                Top gainer (24h)
+              </CardTitle>
+            </CardHeader>
+            <CardContent>
+              <div className="flex items-center gap-2 min-w-0">
+                <TrendingUp className="h-5 w-5 text-emerald-500 shrink-0" />
+                <span className="text-lg font-semibold truncate">
+                  {topGainer.keyword}
+                </span>
+                <span className="text-emerald-500 text-sm font-medium ml-auto shrink-0">
+                  {(topGainer.delta_24h ?? 0) >= 0 ? "+" : ""}
+                  {(topGainer.delta_24h ?? 0).toFixed(1)}%
+                </span>
+              </div>
+            </CardContent>
+          </Card>
+          <Card className="border-red-500/30">
+            <CardHeader className="pb-2 pt-4">
+              <CardTitle className="text-xs uppercase tracking-wide text-muted-foreground">
+                Top loser (24h)
+              </CardTitle>
+            </CardHeader>
+            <CardContent>
+              <div className="flex items-center gap-2 min-w-0">
+                <TrendingDown className="h-5 w-5 text-red-500 shrink-0" />
+                <span className="text-lg font-semibold truncate">
+                  {topLoser.keyword}
+                </span>
+                <span className="text-red-500 text-sm font-medium ml-auto shrink-0">
+                  {(topLoser.delta_24h ?? 0) >= 0 ? "+" : ""}
+                  {(topLoser.delta_24h ?? 0).toFixed(1)}%
+                </span>
+              </div>
+            </CardContent>
+          </Card>
+        </div>
       )}
 
       <Card className="bg-card/50">
@@ -240,13 +387,17 @@ function ComparePageContent() {
           {isLoading ? (
             <Skeleton className="h-[280px] w-full" />
           ) : (
-            <SentimentLineChart series={series} height={280} />
+            <SentimentLineChart
+              series={series}
+              height={280}
+              minWidth={Math.max(500, 300 + keywords.length * 90)}
+            />
           )}
         </CardContent>
       </Card>
 
       <div
-        className={`grid gap-4 ${keywords.length <= 2 ? "grid-cols-2" : keywords.length === 3 ? "grid-cols-3" : "grid-cols-2"}`}
+        className={`grid grid-cols-1 sm:grid-cols-2 gap-4 ${keywords.length === 3 || keywords.length >= 6 ? "lg:grid-cols-3" : "lg:grid-cols-2"}`}
       >
         {keywords.map((kw) => (
           <Card key={kw}>
@@ -270,8 +421,8 @@ function ComparePageContent() {
         ))}
       </div>
 
-      <div className="grid grid-cols-3 gap-4">
-        <Card className="col-span-2">
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
+        <Card className="lg:col-span-2">
           <CardHeader className="pb-2">
             <CardTitle className="text-sm">Comment volume per window</CardTitle>
           </CardHeader>

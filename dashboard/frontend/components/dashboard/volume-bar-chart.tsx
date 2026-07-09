@@ -11,6 +11,7 @@ import {
 } from "recharts";
 import { format } from "date-fns";
 import type { DataPoint } from "@/lib/types";
+import { VOLUME_BAR_COLOR } from "@/lib/chart-colors";
 
 interface VolumeBarChartProps {
   data: DataPoint[];
@@ -52,7 +53,7 @@ export function VolumeBarChart({ data, height = 200, dataKey = "total_count", xK
             fontSize: 11,
           }}
         />
-        <Bar dataKey={dataKey} fill="var(--chart-2)" radius={[2, 2, 0, 0]} />
+        <Bar dataKey={dataKey} fill={VOLUME_BAR_COLOR} radius={[2, 2, 0, 0]} />
       </BarChart>
     </ResponsiveContainer>
   );

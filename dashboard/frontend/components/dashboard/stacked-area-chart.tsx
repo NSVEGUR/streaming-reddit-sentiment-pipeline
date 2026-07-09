@@ -64,16 +64,16 @@ export function StackedAreaChart({ data, height = 200 }: StackedAreaChartProps) 
           stackId="1"
           stroke="var(--chart-1)"
           fill="var(--chart-1)"
-          fillOpacity={0.6}
+          fillOpacity={0.75}
         />
         <Area
           type="monotone"
           dataKey="negative_pct"
           name="Negative"
           stackId="1"
-          stroke="var(--chart-3)"
-          fill="var(--chart-3)"
-          fillOpacity={0.6}
+          stroke="color-mix(in oklch, var(--chart-1) 40%, var(--card))"
+          fill="color-mix(in oklch, var(--chart-1) 40%, var(--card))"
+          fillOpacity={0.85}
         />
       </AreaChart>
     </ResponsiveContainer>

@@ -3,40 +3,46 @@
 import { useState } from "react";
 import { format } from "date-fns";
 import { AreaChart, Area, ResponsiveContainer, Tooltip } from "recharts";
+import { ChevronDown } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import { ScrollArea } from "@/components/ui/scroll-area";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Skeleton } from "@/components/ui/skeleton";
 import { KpiStrip } from "@/components/dashboard/kpi-strip";
 import { useStreamSentiment, useKeywords } from "@/hooks/use-queries";
-import { decodeHtmlEntities } from "@/lib/utils";
+import {
+  decodeHtmlEntities,
+  sentimentBg,
+  sentimentBadgeClass,
+} from "@/lib/utils";
+import { VOLUME_BAR_COLOR } from "@/lib/chart-colors";
 import type { DataPoint } from "@/lib/types";
-
-function sentimentColor(pct: number) {
-  if (pct >= 65)
-    return "bg-emerald-500/20 text-emerald-600 dark:text-emerald-400 border-emerald-500/30";
-  if (pct >= 50)
-    return "bg-yellow-500/20 text-yellow-600 dark:text-yellow-400 border-yellow-500/30";
-  return "bg-red-500/20 text-red-600 dark:text-red-400 border-red-500/30";
-}
 
 function WindowCard({ point, keyword }: { point: DataPoint; keyword: string }) {
   return (
     <div className="flex flex-col gap-2 p-3 rounded-lg border bg-card/50 hover:bg-card transition-colors">
-      <div className="flex items-center gap-2">
-        <span className="text-xs font-medium">{keyword}</span>
+      <div className="flex items-center gap-2 min-w-0">
+        <span className="text-xs font-medium shrink-0">{keyword}</span>
         {point.subreddit && (
-          <span className="text-xs font-mono text-muted-foreground">
+          <span className="text-xs font-mono text-muted-foreground truncate">
             {point.subreddit}
           </span>
         )}
-        <span className="text-xs text-muted-foreground ml-auto">
+        <span className="text-xs text-muted-foreground ml-auto shrink-0">
           {format(new Date(point.window_start_utc * 1000), "MMM d, HH:mm")}
         </span>
       </div>
       <div className="w-full h-1.5 rounded-full bg-muted overflow-hidden">
         <div
-          className="h-full rounded-full bg-emerald-500"
+          className={`h-full rounded-full ${sentimentBg(point.positive_pct)}`}
           style={{ width: `${point.positive_pct}%` }}
         />
       </div>
@@ -46,7 +52,7 @@ function WindowCard({ point, keyword }: { point: DataPoint; keyword: string }) {
         </span>
         <Badge
           variant="outline"
-          className={`shrink-0 text-xs ${sentimentColor(point.positive_pct)}`}
+          className={`shrink-0 text-xs ${sentimentBadgeClass(point.positive_pct)}`}
         >
           {point.positive_pct.toFixed(0)}% pos
         </Badge>
@@ -61,12 +67,12 @@ function WindowCard({ point, keyword }: { point: DataPoint; keyword: string }) {
   );
 }
 
-export default function StreamPage() {
+export function SystemStreamTab() {
   const { data: kwData } = useKeywords();
-  const availableKeywords = (kwData?.keywords ?? []).map((k) => k.keyword);
+  const availableKeywords = (kwData?.keywords ?? []).map((k) => k.keyword).sort();
   const [selectedKeyword, setSelectedKeyword] = useState<string | null>(null);
 
-  const keyword = selectedKeyword ?? availableKeywords[0] ?? "Android";
+  const keyword = selectedKeyword ?? availableKeywords[0] ?? "";
   const { data, isLoading, isError } = useStreamSentiment(keyword);
 
   const points = (data?.data_points ?? []).slice(-20);
@@ -101,14 +107,7 @@ export default function StreamPage() {
   const sparklineData = points.map((p) => ({ v: p.total_count }));
 
   return (
-    <div className="space-y-6 max-w-7xl">
-      <div>
-        <h1 className="text-2xl font-bold">Live Stream</h1>
-        <p className="text-sm text-muted-foreground mt-0.5">
-          Recent sentiment windows · polling every 5s
-        </p>
-      </div>
-
+    <div className="space-y-6">
       {isError && (
         <Alert variant="destructive">
           <AlertDescription>Backend unreachable.</AlertDescription>
@@ -116,7 +115,7 @@ export default function StreamPage() {
       )}
 
       {isLoading ? (
-        <div className="grid grid-cols-4 gap-3">
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
           {Array.from({ length: 4 }).map((_, i) => (
             <Skeleton key={i} className="h-20" />
           ))}
@@ -125,25 +124,33 @@ export default function StreamPage() {
         <KpiStrip items={kpiItems} />
       )}
 
-      {/* Filter chips */}
-      <div className="flex flex-wrap gap-2">
-        <span className="text-xs text-muted-foreground self-center">
-          Keyword:
-        </span>
-        {availableKeywords.map((kw) => (
-          <Badge
-            key={kw}
-            variant={keyword === kw ? "default" : "outline"}
-            className="cursor-pointer"
-            onClick={() => setSelectedKeyword(kw)}
-          >
-            {kw}
-          </Badge>
-        ))}
+      <div className="flex items-center gap-3">
+        <span className="text-sm text-muted-foreground">Keyword:</span>
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <Button variant="outline" size="sm" className="gap-1.5 h-8 text-sm">
+              {keyword || "Select…"}
+              <ChevronDown className="h-3.5 w-3.5 text-muted-foreground" />
+            </Button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="start" className="w-40">
+            <ScrollArea className="max-h-60">
+              {availableKeywords.map((kw) => (
+                <DropdownMenuItem
+                  key={kw}
+                  onClick={() => setSelectedKeyword(kw)}
+                  className={`text-sm cursor-pointer${kw === keyword ? " bg-accent" : ""}`}
+                >
+                  {kw}
+                </DropdownMenuItem>
+              ))}
+            </ScrollArea>
+          </DropdownMenuContent>
+        </DropdownMenu>
       </div>
 
-      <div className="grid grid-cols-3 gap-4">
-        <div className="col-span-2 space-y-2">
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
+        <div className="lg:col-span-2 space-y-2">
           <h2 className="text-sm font-medium">Recent windows - {keyword}</h2>
           {isLoading ? (
             <div className="space-y-2">
@@ -180,8 +187,8 @@ export default function StreamPage() {
                   <Area
                     type="monotone"
                     dataKey="v"
-                    stroke="var(--chart-1)"
-                    fill="var(--chart-1)"
+                    stroke={VOLUME_BAR_COLOR}
+                    fill={VOLUME_BAR_COLOR}
                     fillOpacity={0.3}
                     dot={false}
                   />
@@ -223,7 +230,9 @@ export default function StreamPage() {
                         )}
                         {format(new Date(p.window_start_utc * 1000), "HH:mm")}
                       </p>
-                      <p className="text-xs line-clamp-2">{decodeHtmlEntities(p.original_body!)}</p>
+                      <p className="text-xs line-clamp-2">
+                        {decodeHtmlEntities(p.original_body!)}
+                      </p>
                     </div>
                   ))
               )}

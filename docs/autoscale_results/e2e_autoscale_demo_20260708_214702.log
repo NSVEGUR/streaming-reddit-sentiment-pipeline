@@ -1,0 +1,705 @@
+===================================================
+E2E AUTOSCALE DEMO
+Started:        Wed Jul  8 21:47:02 UTC 2026
+Repo:           /home/sonyabudilova/bd26_project_w1_a
+Limit:          20000
+Replay speed:   2000
+Dataset:        /data/RC_2019-04.zst
+Reset data:     1
+Build images:   1
+Retraining:     1
+Retrain every:  50000 labeled comments
+Evidence file:  docs/autoscale_results/e2e_autoscale_demo_20260708_214702.log
+===================================================
+[setup] Building frontend for API URL: http://34.32.47.55:8000
+[setup] The API URL is baked into the Next.js bundle, so frontend is rebuilt without cache.
+
+$ docker compose build --no-cache --build-arg NEXT_PUBLIC_API_URL=http://34.32.47.55:8000 dashboard-frontend
+ Image bd26_project_w1_a-dashboard-frontend Building 
+#1 [internal] load local bake definitions
+#1 reading from stdin 1.35kB done
+#1 DONE 0.0s
+
+#2 [internal] load build definition from Dockerfile
+#2 transferring dockerfile: 1.12kB done
+#2 DONE 0.0s
+
+#3 [internal] load metadata for docker.io/library/node:22-alpine
+#3 DONE 0.8s
+
+#4 [internal] load .dockerignore
+#4 transferring context: 2B done
+#4 DONE 0.0s
+
+#5 [builder 1/7] FROM docker.io/library/node:22-alpine@sha256:16e22a550f3863206a3f701448c45f7912c6896a62de43add43bb9c86130c3e2
+#5 resolve docker.io/library/node:22-alpine@sha256:16e22a550f3863206a3f701448c45f7912c6896a62de43add43bb9c86130c3e2 0.0s done
+#5 CACHED
+
+#6 [runner 2/5] WORKDIR /app
+#6 CACHED
+
+#7 [internal] load build context
+#7 transferring context: 705.34kB 0.0s done
+#7 DONE 0.1s
+
+#8 [builder 2/7] RUN corepack enable && corepack prepare pnpm@11.1.2 --activate
+#8 0.374 Preparing pnpm@11.1.2 for immediate activation...
+#8 DONE 1.7s
+
+#9 [builder 3/7] WORKDIR /app
+#9 DONE 0.0s
+
+#10 [builder 4/7] COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
+#10 DONE 0.0s
+
+#11 [builder 5/7] RUN pnpm install --frozen-lockfile
+#11 1.102 Lockfile is up to date, resolution step is skipped
+#11 1.177 Progress: resolved 1, reused 0, downloaded 0, added 0
+#11 1.351 Packages: +719
+#11 1.351 ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+#11 2.178 Progress: resolved 719, reused 0, downloaded 0, added 0
+#11 3.178 Progress: resolved 719, reused 0, downloaded 12, added 12
+#11 4.178 Progress: resolved 719, reused 0, downloaded 48, added 48
+#11 5.025 
+#11 5.025    ╭───────────────────────────────────────────────╮
+#11 5.025    │                                               │
+#11 5.025    │      Update available! 11.1.2 → 11.10.0.      │
+#11 5.025    │     Changelog: https://pnpm.io/v/11.10.0      │
+#11 5.025    │   To update, run: corepack use pnpm@11.10.0   │
+#11 5.025    │                                               │
+#11 5.025    ╰───────────────────────────────────────────────╯
+#11 5.025 
+#11 5.178 Progress: resolved 719, reused 0, downloaded 65, added 65
+#11 6.179 Progress: resolved 719, reused 0, downloaded 96, added 96
+#11 7.178 Progress: resolved 719, reused 0, downloaded 107, added 107
+#11 8.178 Progress: resolved 719, reused 0, downloaded 115, added 115
+#11 9.178 Progress: resolved 719, reused 0, downloaded 136, added 136
+#11 10.18 Progress: resolved 719, reused 0, downloaded 153, added 153
+#11 11.18 Progress: resolved 719, reused 0, downloaded 199, added 199
+#11 12.18 Progress: resolved 719, reused 0, downloaded 254, added 253
+#11 13.18 Progress: resolved 719, reused 0, downloaded 337, added 337
+#11 14.18 Progress: resolved 719, reused 0, downloaded 378, added 377
+#11 15.18 Progress: resolved 719, reused 0, downloaded 411, added 411
+#11 16.18 Progress: resolved 719, reused 0, downloaded 477, added 477
+#11 16.95 [WARN] GET https://registry.npmjs.org/@radix-ui/react-slot/-/react-slot-1.2.3.tgz error (ECONNRESET). Will retry in 10 seconds. 2 retries left.
+#11 16.97 [WARN] GET https://registry.npmjs.org/react-style-singleton/-/react-style-singleton-2.2.3.tgz error (ECONNRESET). Will retry in 10 seconds. 2 retries left.
+#11 17.18 Progress: resolved 719, reused 0, downloaded 515, added 515
+#11 17.23 [WARN] GET https://registry.npmjs.org/@radix-ui/react-dialog/-/react-dialog-1.1.15.tgz error (UND_ERR_SOCKET). Will retry in 10 seconds. 2 retries left.
+#11 17.99 [WARN] GET https://registry.npmjs.org/@types/react-dom/-/react-dom-19.2.3.tgz error (ECONNRESET). Will retry in 10 seconds. 2 retries left.
+#11 18.02 [WARN] GET https://registry.npmjs.org/@radix-ui/react-focus-scope/-/react-focus-scope-1.1.7.tgz error (ECONNRESET). Will retry in 10 seconds. 2 retries left.
+#11 18.18 Progress: resolved 719, reused 0, downloaded 582, added 582
+#11 19.18 Progress: resolved 719, reused 0, downloaded 667, added 667
+#11 20.18 Progress: resolved 719, reused 0, downloaded 698, added 698
+#11 21.18 Progress: resolved 719, reused 0, downloaded 707, added 707
+#11 23.38 Progress: resolved 719, reused 0, downloaded 708, added 707
+#11 24.38 Progress: resolved 719, reused 0, downloaded 709, added 709
+#11 25.38 Progress: resolved 719, reused 0, downloaded 710, added 710
+#11 26.38 Progress: resolved 719, reused 0, downloaded 711, added 711
+#11 27.38 Progress: resolved 719, reused 0, downloaded 715, added 715
+#11 28.38 Progress: resolved 719, reused 0, downloaded 718, added 718
+#11 29.52 Progress: resolved 719, reused 0, downloaded 719, added 718
+#11 29.52 Progress: resolved 719, reused 0, downloaded 719, added 719, done
+#11 29.77 .../node_modules/unrs-resolver postinstall$ napi-postinstall unrs-resolver 1.11.1 check
+#11 29.77 .../sharp@0.34.5/node_modules/sharp install$ node install/check.js || npm run build
+#11 29.80 .../node_modules/msw postinstall$ node -e "import('./config/scripts/postinstall.js').catch(() => void 0)"
+#11 29.86 .../node_modules/msw postinstall: Done
+#11 29.87 .../node_modules/unrs-resolver postinstall: Done
+#11 29.87 .../sharp@0.34.5/node_modules/sharp install: Done
+#11 30.05 
+#11 30.05 dependencies:
+#11 30.05 + @base-ui/react 1.4.1
+#11 30.05 + @tanstack/react-query 5.100.14
+#11 30.05 + class-variance-authority 0.7.1
+#11 30.05 + clsx 2.1.1
+#11 30.05 + cmdk 1.1.1
+#11 30.05 + date-fns 4.1.0
+#11 30.05 + embla-carousel-react 8.6.0
+#11 30.05 + input-otp 1.4.2
+#11 30.05 + lucide-react 1.16.0
+#11 30.05 + next 16.2.6
+#11 30.05 + next-themes 0.4.6
+#11 30.05 + radix-ui 1.4.3
+#11 30.05 + react 19.2.4
+#11 30.05 + react-day-picker 10.0.1
+#11 30.05 + react-dom 19.2.4
+#11 30.05 + react-resizable-panels 4.11.1
+#11 30.05 + recharts 3.8.0
+#11 30.05 + shadcn 4.7.0
+#11 30.05 + sonner 2.0.7
+#11 30.05 + tailwind-merge 3.6.0
+#11 30.05 + tw-animate-css 1.4.0
+#11 30.05 + vaul 1.1.2
+#11 30.05 
+#11 30.05 devDependencies:
+#11 30.05 + @tailwindcss/postcss 4.3.0
+#11 30.05 + @types/node 20.19.41
+#11 30.05 + @types/react 19.2.14
+#11 30.05 + @types/react-dom 19.2.3
+#11 30.05 + eslint 9.39.4
+#11 30.05 + eslint-config-next 16.2.6
+#11 30.05 + tailwindcss 4.3.0
+#11 30.05 + typescript 5.9.3
+#11 30.05 
+#11 30.15 Done in 29.9s using pnpm v11.1.2
+#11 DONE 31.4s
+
+#12 [builder 6/7] COPY . .
+#12 DONE 0.7s
+
+#13 [builder 7/7] RUN pnpm build
+#13 0.839 $ next build
+#13 1.441 ⚠ No build cache found. Please configure build caching for faster rebuilds. Read more: https://nextjs.org/docs/messages/no-cache
+#13 1.450 Attention: Next.js now collects completely anonymous telemetry regarding usage.
+#13 1.450 This information is used to shape Next.js' roadmap and prioritize features.
+#13 1.450 You can learn more, including how to opt-out if you'd not like to participate in this anonymous program, by visiting the following URL:
+#13 1.450 https://nextjs.org/telemetry
+#13 1.450 
+#13 1.468 ▲ Next.js 16.2.6 (Turbopack)
+#13 1.468 
+#13 1.530   Creating an optimized production build ...
+#13 6.149 ✓ Compiled successfully in 4.3s
+#13 6.156   Running TypeScript ...
+#13 13.62   Finished TypeScript in 7.5s ...
+#13 13.62   Collecting page data using 8 workers ...
+#13 14.36   Generating static pages using 8 workers (0/6) ...
+#13 15.16   Generating static pages using 8 workers (1/6) 
+#13 15.17   Generating static pages using 8 workers (2/6) 
+#13 15.17   Generating static pages using 8 workers (4/6) 
+#13 15.17 ✓ Generating static pages using 8 workers (6/6) in 805ms
+#13 15.18   Finalizing page optimization ...
+#13 15.43 
+#13 15.44 Route (app)
+#13 15.44 ┌ ○ /
+#13 15.44 ├ ○ /_not-found
+#13 15.44 ├ ○ /compare
+#13 15.44 ├ ƒ /keyword/[name]
+#13 15.44 └ ○ /system
+#13 15.44 
+#13 15.44 
+#13 15.44 ○  (Static)   prerendered as static content
+#13 15.44 ƒ  (Dynamic)  server-rendered on demand
+#13 15.44 
+#13 DONE 15.8s
+
+#14 [runner 3/5] COPY --from=builder /app/.next/standalone ./
+#14 DONE 0.3s
+
+#15 [runner 4/5] COPY --from=builder /app/.next/static ./.next/static
+#15 DONE 0.1s
+
+#16 [runner 5/5] COPY --from=builder /app/public ./public
+#16 DONE 0.1s
+
+#17 exporting to image
+#17 exporting layers
+#17 exporting layers 1.4s done
+#17 exporting manifest sha256:895186115747c1dc9275a02e4d8d186461696e108621682692da6a4caf82c0eb 0.0s done
+#17 exporting config sha256:47deacd4d20dc10eef7b8149dce29493f24413178914ff579ee1bc424ed5d618 0.0s done
+#17 exporting attestation manifest sha256:510f042799447372bf1daf6f70fcba73b62df251c7d1db02252db0b6fcb61f62 0.0s done
+#17 exporting manifest list sha256:8e02c7c64fa49eadc1154a52dd9d806d1a8df82b92a0bb2f510724fe43799407 0.0s done
+#17 naming to docker.io/library/bd26_project_w1_a-dashboard-frontend:latest done
+#17 unpacking to docker.io/library/bd26_project_w1_a-dashboard-frontend:latest
+#17 unpacking to docker.io/library/bd26_project_w1_a-dashboard-frontend:latest 0.4s done
+#17 DONE 2.0s
+
+#18 resolving provenance for metadata file
+#18 DONE 0.0s
+ Image bd26_project_w1_a-dashboard-frontend Built 
+
+$ docker compose build dashboard-backend preprocessing ml-inference
+ Image bd26_project_w1_a-ml-inference Building 
+ Image bd26_project_w1_a-dashboard-backend Building 
+ Image bd26_project_w1_a-preprocessing Building 
+#1 [internal] load local bake definitions
+#1 reading from stdin 1.64kB done
+#1 DONE 0.0s
+
+#2 [ml-inference internal] load build definition from Dockerfile
+#2 transferring dockerfile: 954B done
+#2 DONE 0.0s
+
+#3 [dashboard-backend internal] load build definition from Dockerfile
+#3 transferring dockerfile: 560B done
+#3 DONE 0.0s
+
+#4 [preprocessing internal] load build definition from Dockerfile
+#4 transferring dockerfile: 1.02kB done
+#4 DONE 0.1s
+
+#5 [preprocessing internal] load metadata for docker.io/library/flink:1.17-scala_2.12-java11
+#5 DONE 0.0s
+
+#6 [preprocessing internal] load .dockerignore
+#6 transferring context:
+#6 transferring context: 2B done
+#6 DONE 0.0s
+
+#7 [ml-inference internal] load .dockerignore
+#7 transferring context: 2B done
+#7 DONE 0.0s
+
+#8 [ml-inference internal] load build context
+#8 DONE 0.0s
+
+#9 [ml-inference 1/9] FROM docker.io/library/flink:1.17-scala_2.12-java11@sha256:657ca6218ee6f0e73065bfbfc6124fda8d72f75ee371776f5b0914fb7c65951f
+#9 resolve docker.io/library/flink:1.17-scala_2.12-java11@sha256:657ca6218ee6f0e73065bfbfc6124fda8d72f75ee371776f5b0914fb7c65951f 0.0s done
+#9 DONE 0.0s
+
+#10 [preprocessing internal] load build context
+#10 transferring context: 30.11kB done
+#10 DONE 0.0s
+
+#11 [dashboard-backend internal] load metadata for docker.io/library/python:3.12-slim
+#11 ...
+
+#8 [ml-inference internal] load build context
+#8 transferring context: 480.94kB 0.0s done
+#8 DONE 0.0s
+
+#12 [preprocessing 4/9] RUN ln -s /usr/bin/python3 /usr/bin/python
+#12 CACHED
+
+#13 [preprocessing 5/9] RUN wget -P /opt/flink/lib https://repo1.maven.org/maven2/org/apache/flink/flink-sql-connector-kafka/1.17.0/flink-sql-connector-kafka-1.17.0.jar
+#13 CACHED
+
+#14 [preprocessing 3/9] RUN apt-get update && apt-get install -y         python3 python3-dev python3-pip wget build-essential openjdk-11-jdk-headless         --no-install-recommends     && JDK_INC=$(find /usr/lib/jvm -name "jni.h" 2>/dev/null | head -1 | xargs dirname)     && mkdir -p "/opt/java/openjdk/include"     && [ -n "$JDK_INC" ] && cp -r "$JDK_INC/." "/opt/java/openjdk/include/"     && rm -rf /var/lib/apt/lists/*
+#14 CACHED
+
+#15 [preprocessing 8/9] RUN pip3 install -r requirements.txt
+#15 CACHED
+
+#16 [preprocessing 6/9] RUN mkdir -p /models-lid &&     wget -O /models-lid/lid.176.ftz https://dl.fbaipublicfiles.com/fasttext/supervised-models/lid.176.ftz
+#16 CACHED
+
+#17 [preprocessing 7/9] COPY requirements.txt .
+#17 CACHED
+
+#18 [ml-inference 3/7] RUN apt-get update && apt-get install -y         python3 python3-dev python3-pip wget build-essential openjdk-11-jdk-headless         librdkafka-dev         --no-install-recommends     && JDK_INC=$(find /usr/lib/jvm -name "jni.h" 2>/dev/null | head -1 | xargs dirname)     && mkdir -p "/opt/java/openjdk/include"     && [ -n "$JDK_INC" ] && cp -r "$JDK_INC/." "/opt/java/openjdk/include/"     && rm -rf /var/lib/apt/lists/*
+#18 CACHED
+
+#19 [ml-inference 4/7] RUN ln -s /usr/bin/python3 /usr/bin/python
+#19 CACHED
+
+#20 [ml-inference 2/9] WORKDIR /app
+#20 CACHED
+
+#21 [preprocessing 9/9] COPY . .
+#21 CACHED
+
+#22 [ml-inference 5/7] RUN wget -P /opt/flink/lib https://repo1.maven.org/maven2/org/apache/flink/flink-sql-connector-kafka/1.17.0/flink-sql-connector-kafka-1.17.0.jar
+#22 CACHED
+
+#23 [ml-inference 6/7] COPY ml/inference /app/ml/inference
+#23 DONE 0.1s
+
+#24 [preprocessing] exporting to image
+#24 exporting layers 0.0s done
+#24 exporting manifest sha256:80cccdf6bad09b6d6a823ff44fb2a238386e8129505eb3b2d424879bd3337ae4 done
+#24 exporting config sha256:4b3d679c2f7c4ad8d5cb193544beb46c9430e298a4d97e5e0c6b59fe4692edc9 done
+#24 exporting attestation manifest sha256:6a18e7db54d7fa932c42b537f1a252a2f0142483e99a9108eb2bb0f72012a80a 0.0s done
+#24 exporting manifest list sha256:f94af1c50bbf90b38dc5a12f88d6a2805fa2a67a277a3a81fc253cb784436e18 0.0s done
+#24 naming to docker.io/library/bd26_project_w1_a-preprocessing:latest done
+#24 unpacking to docker.io/library/bd26_project_w1_a-preprocessing:latest 0.0s done
+#24 DONE 0.2s
+
+#25 [dashboard-backend internal] load metadata for ghcr.io/astral-sh/uv:latest
+#25 DONE 0.5s
+
+#26 [ml-inference 7/7] RUN pip3 install -r /app/ml/inference/requirements.txt
+#26 ...
+
+#11 [dashboard-backend internal] load metadata for docker.io/library/python:3.12-slim
+#11 DONE 0.7s
+
+#27 [dashboard-backend internal] load .dockerignore
+#27 transferring context: 2B done
+#27 DONE 0.0s
+
+#28 [dashboard-backend] FROM ghcr.io/astral-sh/uv:latest@sha256:0f36cb9361a3346885ca3677e3767016687b5a170c1a6b88465ec14aefec90aa
+#28 resolve ghcr.io/astral-sh/uv:latest@sha256:0f36cb9361a3346885ca3677e3767016687b5a170c1a6b88465ec14aefec90aa 0.0s done
+#28 DONE 0.0s
+
+#29 [dashboard-backend stage-0 1/7] FROM docker.io/library/python:3.12-slim@sha256:423ed6ab25b1921a477529254bfeeabf5855151dc2c3141699a1bfc852199fbf
+#29 resolve docker.io/library/python:3.12-slim@sha256:423ed6ab25b1921a477529254bfeeabf5855151dc2c3141699a1bfc852199fbf 0.0s done
+#29 DONE 0.0s
+
+#30 [dashboard-backend internal] load build context
+#30 transferring context: 226.97kB done
+#30 DONE 0.0s
+
+#31 [dashboard-backend stage-0 5/7] COPY pyproject.toml uv.lock ./
+#31 CACHED
+
+#32 [dashboard-backend stage-0 3/7] COPY --from=ghcr.io/astral-sh/uv:latest /uv /usr/local/bin/uv
+#32 CACHED
+
+#33 [dashboard-backend stage-0 4/7] WORKDIR /app
+#33 CACHED
+
+#34 [dashboard-backend stage-0 2/7] RUN apt-get update && apt-get install -y --no-install-recommends         librdkafka-dev gcc     && rm -rf /var/lib/apt/lists/*
+#34 CACHED
+
+#35 [dashboard-backend stage-0 6/7] RUN uv sync --frozen && uv pip install confluent-kafka
+#35 CACHED
+
+#36 [preprocessing] resolving provenance for metadata file
+#36 DONE 0.0s
+
+#37 [dashboard-backend stage-0 7/7] COPY app/ ./app/
+#37 DONE 0.0s
+
+#38 [dashboard-backend] exporting to image
+#38 exporting layers 0.1s done
+#38 exporting manifest sha256:eab6580e35c7a2ca77e84bc484c30e55c9816b98500f0d41b2f8bbc16347f163 0.0s done
+#38 exporting config sha256:0ee27f360ea6d20a587a95919f3c38529cd95ddf02e87523dff30dd368107fd4
+#38 exporting config sha256:0ee27f360ea6d20a587a95919f3c38529cd95ddf02e87523dff30dd368107fd4 0.0s done
+#38 exporting attestation manifest sha256:b400836d43b6bce257ead1da132cc9d29ef6684f6fb6f80789cd903f87b6d61e 0.0s done
+#38 exporting manifest list sha256:6ec5e74640e6dfe005b5c5c2dce3d34ab9f43335bfc72d07273287f84effe873 0.0s done
+#38 naming to docker.io/library/bd26_project_w1_a-dashboard-backend:latest done
+#38 unpacking to docker.io/library/bd26_project_w1_a-dashboard-backend:latest 0.0s done
+#38 DONE 0.2s
+
+#26 [ml-inference 7/7] RUN pip3 install -r /app/ml/inference/requirements.txt
+#26 ...
+
+#39 [dashboard-backend] resolving provenance for metadata file
+#39 DONE 0.0s
+
+#26 [ml-inference 7/7] RUN pip3 install -r /app/ml/inference/requirements.txt
+#26 1.346 Collecting apache-flink==1.17.0
+#26 1.428   Downloading apache_flink-1.17.0-cp310-cp310-manylinux1_x86_64.whl (5.7 MB)
+#26 2.082      ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 5.7/5.7 MB 8.8 MB/s eta 0:00:00
+#26 2.705 Collecting numpy==1.21.6
+#26 2.838   Downloading numpy-1.21.6-cp310-cp310-manylinux_2_17_x86_64.manylinux2014_x86_64.whl (15.9 MB)
+#26 4.533      ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 15.9/15.9 MB 9.5 MB/s eta 0:00:00
+#26 4.927 Collecting scipy==1.11.4
+#26 4.942   Downloading scipy-1.11.4-cp310-cp310-manylinux_2_17_x86_64.manylinux2014_x86_64.whl (36.4 MB)
+#26 5.288      ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 36.4/36.4 MB 57.7 MB/s eta 0:00:00
+#26 5.581 Collecting scikit-learn==1.4.2
+#26 5.728   Downloading scikit_learn-1.4.2-cp310-cp310-manylinux_2_17_x86_64.manylinux2014_x86_64.whl (12.1 MB)
+#26 6.908      ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 12.1/12.1 MB 9.5 MB/s eta 0:00:00
+#26 7.022 Collecting pytest==8.3.4
+#26 7.036   Downloading pytest-8.3.4-py3-none-any.whl (343 kB)
+#26 7.046      ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 343.1/343.1 KB 46.9 MB/s eta 0:00:00
+#26 7.105 Collecting gitpython>=3.1.50
+#26 7.120   Downloading gitpython-3.1.50-py3-none-any.whl (212 kB)
+#26 7.128      ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 212.5/212.5 KB 35.1 MB/s eta 0:00:00
+#26 7.402 Collecting confluent-kafka>=2.3.0
+#26 7.418   Downloading confluent_kafka-2.15.0-cp310-cp310-manylinux_2_28_x86_64.whl (4.8 MB)
+#26 7.475      ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 4.8/4.8 MB 87.6 MB/s eta 0:00:00
+#26 9.030 Collecting rapidfuzz>=3.0.0
+#26 9.045   Downloading rapidfuzz-3.14.5-cp310-cp310-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl (3.2 MB)
+#26 9.289      ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 3.2/3.2 MB 13.1 MB/s eta 0:00:00
+#26 9.615 Collecting pandas<1.4.0,>=1.3.0
+#26 9.631   Downloading pandas-1.3.5-cp310-cp310-manylinux_2_17_x86_64.manylinux2014_x86_64.whl (11.5 MB)
+#26 9.817      ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 11.5/11.5 MB 128.9 MB/s eta 0:00:00
+#26 10.17 Collecting fastavro<1.4.8,>=1.1.0
+#26 10.29   Downloading fastavro-1.4.7-cp310-cp310-manylinux_2_17_x86_64.manylinux2014_x86_64.whl (2.6 MB)
+#26 10.33      ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 2.6/2.6 MB 61.9 MB/s eta 0:00:00
+#26 10.51 Collecting pemja==0.3.0
+#26 10.53   Downloading pemja-0.3.0-cp310-cp310-manylinux1_x86_64.whl (332 kB)
+#26 10.54      ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 332.7/332.7 KB 48.3 MB/s eta 0:00:00
+#26 10.68 Collecting py4j==0.10.9.7
+#26 10.69   Downloading py4j-0.10.9.7-py2.py3-none-any.whl (200 kB)
+#26 10.70      ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 200.5/200.5 KB 33.7 MB/s eta 0:00:00
+#26 10.76 Collecting requests>=2.26.0
+#26 10.77   Downloading requests-2.34.2-py3-none-any.whl (73 kB)
+#26 10.78      ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 73.1/73.1 KB 11.6 MB/s eta 0:00:00
+#26 10.91 Collecting avro-python3!=1.9.2,<1.10.0,>=1.8.1
+#26 10.92   Downloading avro-python3-1.9.2.1.tar.gz (37 kB)
+#26 10.93   Preparing metadata (setup.py): started
+#26 12.41   Preparing metadata (setup.py): finished with status 'done'
+#26 12.44 Collecting python-dateutil<3,>=2.8.0
+#26 12.46   Downloading python_dateutil-2.9.0.post0-py2.py3-none-any.whl (229 kB)
+#26 12.47      ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 229.9/229.9 KB 38.0 MB/s eta 0:00:00
+#26 12.51 Collecting httplib2<=0.20.4,>=0.19.0
+#26 12.52   Downloading httplib2-0.20.4-py3-none-any.whl (96 kB)
+#26 12.53      ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 96.6/96.6 KB 18.1 MB/s eta 0:00:00
+#26 12.66 Collecting apache-flink-libraries<1.17.1,>=1.17.0
+#26 12.67   Downloading apache-flink-libraries-1.17.0.tar.gz (240.0 MB)
+#26 47.56      ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 240.0/240.0 MB 3.5 MB/s eta 0:00:00
+#26 49.83   Preparing metadata (setup.py): started
+#26 49.98   Preparing metadata (setup.py): finished with status 'done'
+#26 50.06 Collecting pytz>=2018.3
+#26 50.07   Downloading pytz-2026.2-py2.py3-none-any.whl (510 kB)
+#26 50.09      ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 510.1/510.1 KB 58.0 MB/s eta 0:00:00
+#26 50.60 Collecting protobuf<=3.21,>=3.19.0
+#26 50.61   Downloading protobuf-3.20.3-cp310-cp310-manylinux_2_12_x86_64.manylinux2010_x86_64.whl (1.1 MB)
+#26 50.63      ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 1.1/1.1 MB 77.3 MB/s eta 0:00:00
+#26 50.67 Collecting cloudpickle==2.2.0
+#26 50.68   Downloading cloudpickle-2.2.0-py3-none-any.whl (25 kB)
+#26 51.04 Collecting apache-beam==2.43.0
+#26 51.17   Downloading apache_beam-2.43.0-cp310-cp310-manylinux_2_17_x86_64.manylinux2014_x86_64.whl (14.0 MB)
+#26 52.61      ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 14.0/14.0 MB 9.2 MB/s eta 0:00:00
+#26 52.88 Collecting pyarrow<9.0.0,>=5.0.0
+#26 52.89   Downloading pyarrow-8.0.0-cp310-cp310-manylinux_2_17_x86_64.manylinux2014_x86_64.whl (29.4 MB)
+#26 56.61      ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 29.4/29.4 MB 7.7 MB/s eta 0:00:00
+#26 56.73 Collecting threadpoolctl>=2.0.0
+#26 56.75   Downloading threadpoolctl-3.6.0-py3-none-any.whl (18 kB)
+#26 56.81 Collecting joblib>=1.2.0
+#26 56.82   Downloading joblib-1.5.3-py3-none-any.whl (309 kB)
+#26 56.83      ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 309.1/309.1 KB 44.0 MB/s eta 0:00:00
+#26 56.91 Collecting tomli>=1
+#26 56.93   Downloading tomli-2.4.1-py3-none-any.whl (14 kB)
+#26 56.96 Collecting iniconfig
+#26 56.97   Downloading iniconfig-2.3.0-py3-none-any.whl (7.5 kB)
+#26 57.02 Collecting pluggy<2,>=1.5
+#26 57.03   Downloading pluggy-1.6.0-py3-none-any.whl (20 kB)
+#26 57.07 Collecting exceptiongroup>=1.0.0rc8
+#26 57.08   Downloading exceptiongroup-1.3.1-py3-none-any.whl (16 kB)
+#26 57.14 Collecting packaging
+#26 57.15   Downloading packaging-26.2-py3-none-any.whl (100 kB)
+#26 57.16      ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 100.2/100.2 KB 18.2 MB/s eta 0:00:00
+#26 57.26 Collecting dill<0.3.2,>=0.3.1.1
+#26 57.27   Downloading dill-0.3.1.1.tar.gz (151 kB)
+#26 57.28      ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 152.0/152.0 KB 28.9 MB/s eta 0:00:00
+#26 57.29   Preparing metadata (setup.py): started
+#26 57.45   Preparing metadata (setup.py): finished with status 'done'
+#26 58.13 Collecting orjson<4.0
+#26 58.14   Downloading orjson-3.11.9-cp310-cp310-manylinux_2_17_x86_64.manylinux2014_x86_64.whl (134 kB)
+#26 58.15      ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 134.2/134.2 KB 25.2 MB/s eta 0:00:00
+#26 58.96 Collecting pymongo<4.0.0,>=3.8.0
+#26 59.08   Downloading pymongo-3.13.0-cp310-cp310-manylinux_2_17_x86_64.manylinux2014_x86_64.whl (516 kB)
+#26 59.09      ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 516.2/516.2 KB 62.3 MB/s eta 0:00:00
+#26 60.38 Collecting grpcio!=1.48.0,<2,>=1.33.1
+#26 60.40   Downloading grpcio-1.82.1-cp310-cp310-manylinux2014_x86_64.manylinux_2_17_x86_64.whl (6.9 MB)
+#26 60.47      ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 6.9/6.9 MB 97.2 MB/s eta 0:00:00
+#26 60.53 Collecting pydot<2,>=1.2.0
+#26 60.55   Downloading pydot-1.4.2-py2.py3-none-any.whl (21 kB)
+#26 60.59 Collecting fasteners<1.0,>=0.3
+#26 60.60   Downloading fasteners-0.20-py3-none-any.whl (18 kB)
+#26 60.65 Collecting crcmod<2.0,>=1.7
+#26 60.66   Downloading crcmod-1.7.tar.gz (89 kB)
+#26 60.67      ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 89.7/89.7 KB 15.2 MB/s eta 0:00:00
+#26 60.68   Preparing metadata (setup.py): started
+#26 60.84   Preparing metadata (setup.py): finished with status 'done'
+#26 61.04 Collecting zstandard<1,>=0.18.0
+#26 61.06   Downloading zstandard-0.25.0-cp310-cp310-manylinux2014_x86_64.manylinux_2_17_x86_64.whl (5.6 MB)
+#26 61.12      ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 5.6/5.6 MB 97.3 MB/s eta 0:00:00
+#26 61.26 Collecting hdfs<3.0.0,>=2.1.0
+#26 61.38   Downloading hdfs-2.7.3.tar.gz (43 kB)
+#26 61.39      ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 43.5/43.5 KB 8.1 MB/s eta 0:00:00
+#26 61.40   Preparing metadata (setup.py): started
+#26 61.55   Preparing metadata (setup.py): finished with status 'done'
+#26 61.61 Collecting proto-plus<2,>=1.7.1
+#26 61.62   Downloading proto_plus-1.28.1-py3-none-any.whl (50 kB)
+#26 61.62      ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 50.4/50.4 KB 10.1 MB/s eta 0:00:00
+#26 61.69 Collecting typing-extensions>=3.7.0
+#26 61.71   Downloading typing_extensions-4.16.0-py3-none-any.whl (45 kB)
+#26 61.71      ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 45.6/45.6 KB 7.3 MB/s eta 0:00:00
+#26 61.84 Collecting objsize<0.6.0,>=0.5.2
+#26 61.86   Downloading objsize-0.5.2-py3-none-any.whl (8.2 kB)
+#26 62.92 Collecting regex>=2020.6.8
+#26 62.94   Downloading regex-2026.6.28-cp310-cp310-manylinux2014_x86_64.manylinux_2_17_x86_64.manylinux_2_28_x86_64.whl (794 kB)
+#26 62.95      ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 794.1/794.1 KB 65.0 MB/s eta 0:00:00
+#26 62.99 Collecting find-libpython
+#26 63.00   Downloading find_libpython-0.5.1-py3-none-any.whl (9.2 kB)
+#26 63.06 Collecting gitdb<5,>=4.0.1
+#26 63.07   Downloading gitdb-4.0.12-py3-none-any.whl (62 kB)
+#26 63.08      ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 62.8/62.8 KB 11.4 MB/s eta 0:00:00
+#26 63.38 Collecting smmap<6,>=3.0.1
+#26 63.39   Downloading smmap-5.0.3-py3-none-any.whl (24 kB)
+#26 63.48 Collecting pyparsing!=3.0.0,!=3.0.1,!=3.0.2,!=3.0.3,<4,>=2.4.2
+#26 63.49   Downloading pyparsing-3.3.2-py3-none-any.whl (122 kB)
+#26 63.50      ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 122.8/122.8 KB 24.3 MB/s eta 0:00:00
+#26 63.59 Collecting six>=1.5
+#26 63.60   Downloading six-1.17.0-py2.py3-none-any.whl (11 kB)
+#26 63.67 Collecting certifi>=2023.5.7
+#26 63.68   Downloading certifi-2026.6.17-py3-none-any.whl (133 kB)
+#26 63.69      ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 133.3/133.3 KB 22.2 MB/s eta 0:00:00
+#26 63.73 Collecting idna<4,>=2.5
+#26 63.74   Downloading idna-3.18-py3-none-any.whl (65 kB)
+#26 63.75      ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 65.5/65.5 KB 13.0 MB/s eta 0:00:00
+#26 64.03 Collecting charset_normalizer<4,>=2
+#26 64.04   Downloading charset_normalizer-3.4.9-cp310-cp310-manylinux2014_x86_64.manylinux_2_17_x86_64.manylinux_2_28_x86_64.whl (223 kB)
+#26 64.05      ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 223.8/223.8 KB 36.9 MB/s eta 0:00:00
+#26 64.12 Collecting urllib3<3,>=1.26
+#26 64.14   Downloading urllib3-2.7.0-py3-none-any.whl (131 kB)
+#26 64.15      ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 131.1/131.1 KB 22.6 MB/s eta 0:00:00
+#26 64.23 Collecting docopt
+#26 64.25   Downloading docopt-0.6.2.tar.gz (25 kB)
+#26 64.26   Preparing metadata (setup.py): started
+#26 64.40   Preparing metadata (setup.py): finished with status 'done'
+#26 64.47 Collecting proto-plus<2,>=1.7.1
+#26 64.49   Downloading proto_plus-1.28.0-py3-none-any.whl (50 kB)
+#26 64.49      ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 50.4/50.4 KB 10.1 MB/s eta 0:00:00
+#26 64.52   Downloading proto_plus-1.27.2-py3-none-any.whl (50 kB)
+#26 64.52      ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 50.5/50.5 KB 10.3 MB/s eta 0:00:00
+#26 64.55   Downloading proto_plus-1.27.1-py3-none-any.whl (50 kB)
+#26 64.55      ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 50.5/50.5 KB 10.6 MB/s eta 0:00:00
+#26 64.67 Building wheels for collected packages: apache-flink-libraries, avro-python3, crcmod, dill, hdfs, docopt
+#26 64.67   Building wheel for apache-flink-libraries (setup.py): started
+#26 73.72   Building wheel for apache-flink-libraries (setup.py): finished with status 'done'
+#26 73.90   Created wheel for apache-flink-libraries: filename=apache_flink_libraries-1.17.0-py2.py3-none-any.whl size=240040487 sha256=cc67f5c793e9354aab4fbd58abfd7f6f0c6410888cc88b0de0831c0a02f90c0d
+#26 73.90   Stored in directory: /root/.cache/pip/wheels/aa/f3/9f/f268297890997d81b90bbd0f2664d64fbd7c94dab680baab28
+#26 73.90   Building wheel for avro-python3 (setup.py): started
+#26 74.11   Building wheel for avro-python3 (setup.py): finished with status 'done'
+#26 74.11   Created wheel for avro-python3: filename=avro_python3-1.9.2.1-py3-none-any.whl size=43513 sha256=1103d445a9a43017a5ed989c120b3b0677a6e270c15ba8948c3772b4affad6e8
+#26 74.11   Stored in directory: /root/.cache/pip/wheels/f9/dc/61/0e621c0c1c1d61c4699d6c6565de69171cbec6f244b8b380f5
+#26 74.12   Building wheel for crcmod (setup.py): started
+#26 74.80   Building wheel for crcmod (setup.py): finished with status 'done'
+#26 74.80   Created wheel for crcmod: filename=crcmod-1.7-cp310-cp310-linux_x86_64.whl size=31425 sha256=98af1953b512d8c9cf56801e9b2db899b3becbe28ec7729d5f0ae0d7e3373c66
+#26 74.81   Stored in directory: /root/.cache/pip/wheels/85/4c/07/72215c529bd59d67e3dac29711d7aba1b692f543c808ba9e86
+#26 74.81   Building wheel for dill (setup.py): started
+#26 75.02   Building wheel for dill (setup.py): finished with status 'done'
+#26 75.02   Created wheel for dill: filename=dill-0.3.1.1-py3-none-any.whl size=78544 sha256=1cf461f0c97d3923e225009a4372ef1f68b86e774be0077fcaae3fb199e08af1
+#26 75.02   Stored in directory: /root/.cache/pip/wheels/ea/e2/86/64980d90e297e7bf2ce588c2b96e818f5399c515c4bb8a7e4f
+#26 75.03   Building wheel for hdfs (setup.py): started
+#26 75.23   Building wheel for hdfs (setup.py): finished with status 'done'
+#26 75.23   Created wheel for hdfs: filename=hdfs-2.7.3-py3-none-any.whl size=34347 sha256=eabe84d3f14f86f9bd06b3aef8440063a573351fe2d5e5658806ec2ca5c0eba7
+#26 75.23   Stored in directory: /root/.cache/pip/wheels/e5/8d/b6/99c1c0a3ac5788c866b0ecd3f48b0134a5910e6ed26011800b
+#26 75.23   Building wheel for docopt (setup.py): started
+#26 75.42   Building wheel for docopt (setup.py): finished with status 'done'
+#26 75.42   Created wheel for docopt: filename=docopt-0.6.2-py2.py3-none-any.whl size=13723 sha256=a23785e86e7e2770a6c3d7405cb7cba91b16315c099b3314af7a9240d60d6be0
+#26 75.42   Stored in directory: /root/.cache/pip/wheels/fc/ab/d4/5da2067ac95b36618c629a5f93f809425700506f72c9732fac
+#26 75.42 Successfully built apache-flink-libraries avro-python3 crcmod dill hdfs docopt
+#26 75.91 Installing collected packages: pytz, py4j, docopt, crcmod, zstandard, urllib3, typing-extensions, tomli, threadpoolctl, smmap, six, regex, rapidfuzz, pyparsing, pymongo, protobuf, pluggy, packaging, orjson, objsize, numpy, joblib, iniconfig, idna, find-libpython, fasteners, fastavro, dill, cloudpickle, charset_normalizer, certifi, avro-python3, apache-flink-libraries, scipy, requests, python-dateutil, pydot, pyarrow, proto-plus, pemja, httplib2, grpcio, gitdb, exceptiongroup, confluent-kafka, scikit-learn, pytest, pandas, hdfs, gitpython, apache-beam, apache-flink
+#26 92.01 Successfully installed apache-beam-2.43.0 apache-flink-1.17.0 apache-flink-libraries-1.17.0 avro-python3-1.9.2.1 certifi-2026.6.17 charset_normalizer-3.4.9 cloudpickle-2.2.0 confluent-kafka-2.15.0 crcmod-1.7 dill-0.3.1.1 docopt-0.6.2 exceptiongroup-1.3.1 fastavro-1.4.7 fasteners-0.20 find-libpython-0.5.1 gitdb-4.0.12 gitpython-3.1.50 grpcio-1.82.1 hdfs-2.7.3 httplib2-0.20.4 idna-3.18 iniconfig-2.3.0 joblib-1.5.3 numpy-1.21.6 objsize-0.5.2 orjson-3.11.9 packaging-26.2 pandas-1.3.5 pemja-0.3.0 pluggy-1.6.0 proto-plus-1.27.1 protobuf-3.20.3 py4j-0.10.9.7 pyarrow-8.0.0 pydot-1.4.2 pymongo-3.13.0 pyparsing-3.3.2 pytest-8.3.4 python-dateutil-2.9.0.post0 pytz-2026.2 rapidfuzz-3.14.5 regex-2026.6.28 requests-2.34.2 scikit-learn-1.4.2 scipy-1.11.4 six-1.17.0 smmap-5.0.3 threadpoolctl-3.6.0 tomli-2.4.1 typing-extensions-4.16.0 urllib3-2.7.0 zstandard-0.25.0
+#26 92.01 WARNING: Running pip as the 'root' user can result in broken permissions and conflicting behaviour with the system package manager. It is recommended to use a virtual environment instead: https://pip.pypa.io/warnings/venv
+#26 DONE 95.5s
+
+#40 [ml-inference] exporting to image
+#40 exporting layers
+#40 exporting layers 53.0s done
+#40 exporting manifest sha256:beb6f3b8c7983417022373cdf5cc640730401ff71df7430d1826da99a8fa2686 0.0s done
+#40 exporting config sha256:aa8ace3452e6ff3ad3c7704f0ec1715c1a34dd0f42d52bc1a03a2e417788775b 0.0s done
+#40 exporting attestation manifest sha256:f5cca74aafb1dbd64f7c1620b031634270288cd84a0b5079ca0955335aaf1815 0.0s done
+#40 exporting manifest list sha256:20c7472a744622aa13764aa052cceca7b5364d68807980ac9c9f0a4bcd7947ed 0.0s done
+#40 naming to docker.io/library/bd26_project_w1_a-ml-inference:latest done
+#40 unpacking to docker.io/library/bd26_project_w1_a-ml-inference:latest
+#40 unpacking to docker.io/library/bd26_project_w1_a-ml-inference:latest 7.0s done
+#40 DONE 60.1s
+
+#41 [ml-inference] resolving provenance for metadata file
+#41 DONE 0.0s
+ Image bd26_project_w1_a-preprocessing Built 
+ Image bd26_project_w1_a-ml-inference Built 
+ Image bd26_project_w1_a-dashboard-backend Built 
+[setup] Starting base services...
+
+$ docker compose up -d zookeeper kafka flink-jobmanager flink-taskmanager redis redis-insight kafka-ui
+ Container flink-jobmanager Running 
+ Container zookeeper Running 
+ Container kafka Running 
+ Container dashboard-backend Running 
+ Container redis Running 
+ Container redis-insight Running 
+ Container flink-taskmanager Running 
+ Container preprocessing Running 
+ Container dashboard-frontend Running 
+ Container ml-inference Running 
+ Container kafka-ui Running 
+[setup] Waiting for Kafka...
+[setup] Kafka is ready.
+[setup] Resetting topics and consumer groups...
+[setup] Topics recreated.
+[setup] Starting pipeline services...
+
+$ docker compose up -d preprocessing ml-inference dashboard-backend dashboard-frontend
+ Container zookeeper Running 
+ Container kafka Running 
+ Container flink-jobmanager Running 
+ Container redis Running 
+ Container redis-insight Running 
+ Container kafka-ui Running 
+ Container flink-taskmanager Running 
+ Container dashboard-backend Recreate 
+ Container ml-inference Recreate 
+ Container preprocessing Recreate 
+ Container preprocessing Recreated 
+ Container dashboard-backend Recreated 
+ Container dashboard-frontend Recreate 
+ Container ml-inference Recreated 
+ Container dashboard-frontend Recreated 
+ Container preprocessing Starting 
+ Container ml-inference Starting 
+ Container dashboard-backend Starting 
+ Container dashboard-backend Started 
+ Container dashboard-frontend Starting 
+ Container preprocessing Started 
+ Container ml-inference Started 
+ Container dashboard-frontend Started 
+[setup] Force-recreating dashboard frontend so it uses the freshly built API URL.
+
+$ docker compose up -d --force-recreate dashboard-frontend
+ Container dashboard-backend Running 
+ Container kafka Running 
+ Container zookeeper Running 
+ Container redis Running 
+ Container redis-insight Running 
+ Container flink-taskmanager Running 
+ Container flink-jobmanager Running 
+ Container ml-inference Running 
+ Container preprocessing Running 
+ Container kafka-ui Running 
+ Container dashboard-frontend Recreate 
+ Container dashboard-frontend Recreated 
+ Container dashboard-frontend Starting 
+ Container dashboard-frontend Started 
+[run] Starting live P4 retraining loop...
+[run] Retraining command uses group_id=p4.retrainer.e2e.20260708_214702 labeled_path=ml/training/data/retrain_e2e_20260708_214702/labeled_cumulative.jsonl retrain_every=50000
+[run] Retraining PID: 49630
+[run] Starting evidence monitor...
+[run] Starting autoscaler with current repo logic...
+[run] Autoscaler PID: 49642
+[run] Publishing default dashboard keywords...
+[21:51:57] Autoscaler started (dry_run=False)
+[21:51:57]   [monitor-only] preprocess-stage1: 3-5 workers, up>100,000 down<10,000
+[21:51:57]   [ACTIVE] preprocess-stage2: 3-15 workers, up>100,000 down<3,000
+[21:51:57]   [ACTIVE] ml-inference: 5-10 workers, up>100,000 down<10,000
+[run] Streaming 20000 comments at 2000x replay...
+Starting producer...
+  Broker:  localhost:9094
+  Dataset: /data/RC_2019-04.zst
+  Speed:   2000.0x
+  UTC:     1554076800 → 1555472130
+  Limit:   20000 comments (Testing Mode)
+
+Sent 10038 comments to Kafka...
+Total sent: 20036 comments
+[run] Producer finished after 1s.
+[run] Waiting for Kafka consumer-group lags to settle.
+[run] This is where a mismatch can become visible: topic-difference lag may remain high while real group lag reaches zero.
+
+----- monitor 2026-07-08 21:52:16 UTC -----
+topic_totals raw=20036 filtered=17544 clean=10147 results=307 clean/raw=50.64%
+autoscaler_view apparent_stage2_lag=filtered-clean=7397 apparent_inference_lag=clean-results=9840
+kafka_group_lag stage1=0 stage2=0 inference=0 dashboard=0 training=0
+workers PARALLELISM_STAGE_2=10 INFERENCE_PARALLELISM=5
+retraining status=running retrain_every=50000 labeled_rows=0 latest_model=latest
+[21:52:22] preprocess-stage1: lag=0  throughput=0 msg/s  workers=5
+[21:52:27] preprocess-stage2: lag=6,034  throughput=0 msg/s  workers=10
+[21:52:29] ml-inference: in-rate/20s=0  throughput=0 msg/s  workers=5
+
+----- monitor 2026-07-08 21:52:53 UTC -----
+topic_totals raw=20036 filtered=20036 clean=14002 results=585 clean/raw=69.88%
+autoscaler_view apparent_stage2_lag=filtered-clean=6034 apparent_inference_lag=clean-results=13417
+kafka_group_lag stage1=0 stage2=0 inference=0 dashboard=0 training=0
+workers PARALLELISM_STAGE_2=10 INFERENCE_PARALLELISM=5
+retraining status=running retrain_every=50000 labeled_rows=0 latest_model=latest
+[21:52:55] preprocess-stage1: lag=0  throughput=0 msg/s  workers=5
+[21:53:00] preprocess-stage2: lag=6,034  throughput=0 msg/s  workers=10
+[21:53:02] ml-inference: in-rate/20s=0  throughput=0 msg/s  workers=5
+[run] Consumer-group lag has been zero for 3 checks.
+
+===================================================
+E2E AUTOSCALE DEMO SUMMARY
+Finished:                      Wed Jul  8 21:53:14 UTC 2026
+Raw topic total:               20036
+Filtered topic total:          20036
+Clean topic total:             14002
+Results topic total:           585
+Apparent stage2 lag:           6034  (filtered - clean)
+Actual stage2 consumer lag:    0
+Actual training consumer lag:  0
+Labeled training file:         ml/training/data/retrain_e2e_20260708_214702/labeled_cumulative.jsonl
+Latest model target:           latest
+Final PARALLELISM_STAGE_2:     10
+Final INFERENCE_PARALLELISM:   5
+Evidence file:                 docs/autoscale_results/e2e_autoscale_demo_20260708_214702.log
+===================================================
+
+Services are still running for inspection.
+Dashboard: http://34.32.47.55:3000
+API docs:  http://34.32.47.55:8000/docs
+Stop later with: ./scripts/e2e_autoscale_down.sh
