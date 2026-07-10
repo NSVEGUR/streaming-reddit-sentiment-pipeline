@@ -1,10 +1,9 @@
 """
-Small executable checks for `cleaner.py`.
+Small executable checks for cleaner.py.
 
-These tests intentionally match the current production behavior on `main`:
+These tests intentionally match the current production behavior on 'main':
 only English comments are emitted to the clean topic, while placeholder,
-bot/moderation, empty, short/unknown-language, and non-English records return
-`None`.
+bot/moderation, empty, short/unknown-language, and non-English records return 'None'.
 """
 
 import json
@@ -12,13 +11,13 @@ import sys
 
 from cleaner import preprocess_comment, preprocess_json_line, stage_1_fast_clean
 
-
+# Make emoji output readable in Windows terminals
 if hasattr(sys.stdout, "reconfigure"):
     sys.stdout.reconfigure(encoding="utf-8")
 
-
+# Build a small raw Reddit comment for tests
 def raw_comment(comment_id: str, body: str, subreddit: str = "technology") -> dict:
-    """Build a minimal Schema A-like Reddit comment for tests."""
+    # Build a minimal Schema A-like Reddit comment for tests.
     return {
         "id": comment_id,
         "author": "some_user",
@@ -29,7 +28,7 @@ def raw_comment(comment_id: str, body: str, subreddit: str = "technology") -> di
         "controversiality": 0,
     }
 
-
+# Check that the cleaner returns the expected Schema B fields
 def assert_schema_b(clean: dict, raw: dict) -> None:
     assert set(clean) == {
         "id",
@@ -46,7 +45,7 @@ def assert_schema_b(clean: dict, raw: dict) -> None:
     assert clean["language"] == "en"
     assert isinstance(clean["tokens"], list)
 
-
+# Basic English comments should become clean Schema B records
 def test_basic_english_comment() -> tuple[dict, dict]:
     raw = raw_comment(
         "basic1",
@@ -64,7 +63,7 @@ def test_basic_english_comment() -> tuple[dict, dict]:
     assert "score" not in clean
     return raw, clean
 
-
+# Contractions should expand so negation is preserved 
 def test_negation_and_contractions() -> tuple[dict, dict]:
     raw = raw_comment(
         "contract1",
@@ -79,7 +78,7 @@ def test_negation_and_contractions() -> tuple[dict, dict]:
     assert "doesn" not in clean["tokens"]
     return raw, clean
 
-
+# Uppercase contractions should keep their emphasis
 def test_uppercase_contraction_preserves_intensity() -> tuple[dict, dict]:
     raw = raw_comment(
         "caps1",
@@ -93,7 +92,7 @@ def test_uppercase_contraction_preserves_intensity() -> tuple[dict, dict]:
     assert "DOESN" not in clean["tokens"]
     return raw, clean
 
-
+# Emojis, emoticons, and !/? should survive tokenization
 def test_emoji_emoticon_and_punctuation_preserved() -> tuple[dict, dict]:
     raw = raw_comment(
         "emoji1",
@@ -107,7 +106,7 @@ def test_emoji_emoticon_and_punctuation_preserved() -> tuple[dict, dict]:
     assert "!" in clean["tokens"]
     return raw, clean
 
-
+# URLs should be removed without leaving URL fragments as tokens
 def test_urls_are_removed_from_processing_copy() -> tuple[dict, dict]:
     raw = raw_comment(
         "url1",
@@ -125,7 +124,7 @@ def test_urls_are_removed_from_processing_copy() -> tuple[dict, dict]:
     assert "com" not in clean["tokens"]
     return raw, clean
 
-
+# Markdown link text should stay, but the link target should be removed
 def test_markdown_visible_text_is_preserved() -> tuple[dict, dict]:
     raw = raw_comment(
         "markdown1",
@@ -139,7 +138,7 @@ def test_markdown_visible_text_is_preserved() -> tuple[dict, dict]:
     assert "example" not in clean["tokens"]
     return raw, clean
 
-
+# HTML entities, Reddit quotes, and zero-width markers should be cleaned
 def test_html_quotes_and_zero_width_cleanup() -> tuple[dict, dict]:
     raw = raw_comment(
         "markup1",
@@ -155,7 +154,7 @@ def test_html_quotes_and_zero_width_cleanup() -> tuple[dict, dict]:
     assert "readable" in clean["tokens"]
     return raw, clean
 
-
+# Reddit placeholder comments should not reach the clean topic
 def test_placeholder_comment_is_dropped() -> tuple[dict, None]:
     raw = raw_comment("removed1", "[removed]", subreddit="AskReddit")
     clean = preprocess_comment(raw)
@@ -163,7 +162,7 @@ def test_placeholder_comment_is_dropped() -> tuple[dict, None]:
     assert clean is None
     return raw, clean
 
-
+# Bot/moderation templates should be dropped before NLP
 def test_bot_moderation_comment_is_dropped() -> tuple[dict, None]:
     raw = raw_comment(
         "bot1",
@@ -175,7 +174,7 @@ def test_bot_moderation_comment_is_dropped() -> tuple[dict, None]:
     assert clean is None
     return raw, clean
 
-
+# Very short text is too unreliable for language detection and should be dropped
 def test_short_unknown_language_comment_is_dropped() -> tuple[dict, None]:
     raw = raw_comment("short1", "Not good")
     clean = preprocess_comment(raw)
@@ -183,7 +182,7 @@ def test_short_unknown_language_comment_is_dropped() -> tuple[dict, None]:
     assert clean is None
     return raw, clean
 
-
+# Non-English comments are filtered out of the clean topic
 def test_non_english_comment_is_dropped() -> tuple[dict, None]:
     raw = raw_comment(
         "nonen1",
@@ -194,7 +193,7 @@ def test_non_english_comment_is_dropped() -> tuple[dict, None]:
     assert clean is None
     return raw, clean
 
-
+# JSONL helper should return None when the cleaner drops a record
 def test_preprocess_json_line_skips_dropped_records() -> tuple[dict, None]:
     raw = raw_comment("jsondrop1", "[deleted]", subreddit="AskReddit")
     clean_line = preprocess_json_line(json.dumps(raw))
@@ -202,7 +201,7 @@ def test_preprocess_json_line_skips_dropped_records() -> tuple[dict, None]:
     assert clean_line is None
     return raw, clean_line
 
-
+# Print each check in a readable demo format
 def print_case(name: str, raw: dict, clean: dict | None) -> None:
     print("=" * 72)
     print(name)
@@ -211,7 +210,7 @@ def print_case(name: str, raw: dict, clean: dict | None) -> None:
     print("Clean output:")
     print(json.dumps(clean, ensure_ascii=False, indent=2))
 
-
+# Run all checks when this file is executed directly
 if __name__ == "__main__":
     demo_cases = [
         ("Basic English comment", test_basic_english_comment),
@@ -228,9 +227,11 @@ if __name__ == "__main__":
         ("JSONL wrapper skips dropped records", test_preprocess_json_line_skips_dropped_records),
     ]
 
+    # Execute each check and print its input/output pair
     for case_name, test_func in demo_cases:
         raw_comment_data, clean_comment_data = test_func()
         print_case(case_name, raw_comment_data, clean_comment_data)
 
     print("=" * 72)
+    # Show a final success message after all checks pass
     print(f"All {len(demo_cases)} cleaner checks passed.")

@@ -26,12 +26,14 @@ Health check HTTP server runs on port 8090 so Docker can verify the job
 is alive without inspecting Flink internals.
 """
 
+# Standard libraries used for JSON handling, environment config, and health checks
 import json
 import os
 import threading
 from http.server import BaseHTTPRequestHandler, HTTPServer
 from typing import Optional
 
+# Reuse the actual preprocessing logic from cleaner.py instead of duplicating it here
 from cleaner import stage_1_fast_clean, stage_2_heavy_nlp
 
 # ── Kafka topic names (from CONTRACTS.md) ────────────────────────────────
@@ -39,19 +41,24 @@ RAW_TOPIC      = "reddit.comments.raw"
 FILTERED_TOPIC = "reddit.comments.filtered"
 CLEAN_TOPIC    = "reddit.comments.clean"
 
+
 # ── Consumer group IDs ────────────────────────────────────────────────────
+# Separate consumer groups let each stage resume independently after restarts
 STAGE_1_GROUP_ID = "group.preprocessing.stage1"
 STAGE_2_GROUP_ID = "group.preprocessing.stage2"
 
 # ── Parallelism (different per stage — stage 2 is ~20x heavier) ──────────
+# Checkpoints let Flink commit Kafka offsets safely after processing each record, so the parallelism can be tuned to match the available CPU cores and memory
 PARALLELISM_STAGE_1 = int(os.getenv("PARALLELISM_STAGE_1", "5"))
 PARALLELISM_STAGE_2 = int(os.getenv("PARALLELISM_STAGE_2", "10"))
 
 # ── Checkpointing ─────────────────────────────────────────────────────────
+# Checkpoints let Flink commit Kafka offsets safely after processing
 CHECKPOINT_INTERVAL_MS = int(os.getenv("CHECKPOINT_INTERVAL_MS", "30000"))
 CHECKPOINT_DIR         = os.getenv("CHECKPOINT_DIR", "file:///tmp/flink-checkpoints")
 
 # ── Infrastructure ────────────────────────────────────────────────────────
+# Default Docker-network Kafka address and Flink Kafka connector path
 DEFAULT_BROKER              = "kafka:9092"
 DEFAULT_KAFKA_CONNECTOR_JAR = (
     "file:///opt/flink/lib/flink-sql-connector-kafka-1.17.0.jar"
@@ -59,20 +66,24 @@ DEFAULT_KAFKA_CONNECTOR_JAR = (
 
 
 # ── Health check server ───────────────────────────────────────────────────
+# Small health endpoint so Docker can check whether the job is alive
 class _HealthHandler(BaseHTTPRequestHandler):
     """Minimal HTTP handler — returns 200 OK for any GET request."""
 
+    # Return a simple OK response for health checks
     def do_GET(self) -> None:
         self.send_response(200)
         self.send_header("Content-Type", "application/json")
         self.end_headers()
         self.wfile.write(b'{"status": "ok", "service": "preprocessing"}')
 
+    # Avoid noisy health-check logs
     def log_message(self, *args) -> None:
         pass  # silence default access log noise
 
 
 # ── User defined functions ────────────────────────────────────────────────
+# Convert one raw Kafka message into one intermediate preprocessing message
 def process_stage_1(message: str) -> Optional[str]:
     """
     Flink map UDF for Stage 1.
@@ -80,6 +91,8 @@ def process_stage_1(message: str) -> Optional[str]:
     returns the intermediate result as a JSON string for the filtered topic.
     Returns None on any error so the filter step can drop the record cleanly.
     """
+
+    # Bad records are skipped instead of stopping the whole stream
     try:
         raw               = json.loads(message)
         intermediate_data = stage_1_fast_clean(raw)
@@ -88,7 +101,7 @@ def process_stage_1(message: str) -> Optional[str]:
         print(f"[Stage 1] processing error: {exc}")
         return None
 
-
+# Convert one intermediate message into one final clean Schema B message
 def process_stage_2(message: str) -> Optional[str]:
     """
     Flink map UDF for Stage 2.
@@ -99,6 +112,7 @@ def process_stage_2(message: str) -> Optional[str]:
     try:
         intermediate_data = json.loads(message)
         final_clean_data  = stage_2_heavy_nlp(intermediate_data)
+        # None means the cleaner intentionally dropped the record
         if final_clean_data is None:
             return None
         return json.dumps(final_clean_data, ensure_ascii=False)
@@ -108,7 +122,9 @@ def process_stage_2(message: str) -> Optional[str]:
 
 
 # ── Main Flink job ────────────────────────────────────────────────────────
+# Build and start the PyFlink streaming pipeline
 def main() -> None:
+    # Import PyFlink only when the job starts, so cleaner.py stays testable locally
     from pyflink.common import WatermarkStrategy
     from pyflink.common.serialization import SimpleStringSchema
     from pyflink.common.typeinfo import Types
@@ -121,9 +137,11 @@ def main() -> None:
         KafkaSource,
     )
 
+    # Read runtime config from Docker environment variables
     broker              = os.getenv("KAFKA_BROKER",        DEFAULT_BROKER)
     kafka_connector_jar = os.getenv("KAFKA_CONNECTOR_JAR", DEFAULT_KAFKA_CONNECTOR_JAR)
 
+    # Create a Kafka source that resumes from committed offsets
     def build_source(topic: str, group_id: str) -> KafkaSource:
         return (
             KafkaSource.builder()
@@ -142,6 +160,7 @@ def main() -> None:
             .build()
         )
 
+    # Create a Kafka sink for writing string JSON messages
     def build_sink(topic: str) -> KafkaSink:
         return (
             KafkaSink.builder()
@@ -155,6 +174,7 @@ def main() -> None:
             .build()
         )
 
+    # Create the Flink execution environment
     env = StreamExecutionEnvironment.get_execution_environment()
     env.set_python_executable("python3")
 
@@ -165,9 +185,10 @@ def main() -> None:
     env.get_checkpoint_config().set_checkpoint_storage_dir(CHECKPOINT_DIR)
 
     if kafka_connector_jar:
+        # Add the Kafka connector JAR required by Flink
         env.add_jars(kafka_connector_jar)
 
-    # ── Stage 1: raw -> filtered ─────────────────────────────────────────
+    # ── Stage 1: raw comments -> filtered intermediate topic ─────────────────────────────────────────
     # Lower parallelism — this stage is fast (no NLP, no regex per comment)
     (
         env.from_source(
@@ -183,7 +204,7 @@ def main() -> None:
         .set_parallelism(PARALLELISM_STAGE_1)
     )
 
-    # ── Stage 2: filtered -> clean ────────────────────────────────────────
+    # ── Stage 2: filtered intermediate records -> final clean comments ────────────────────────────────────────
     # Higher parallelism — contraction expansion + language detection +
     # tokenisation make this stage ~20x heavier than Stage 1 per comment
     (
@@ -212,8 +233,9 @@ def main() -> None:
         f"checkpointing every {CHECKPOINT_INTERVAL_MS}ms -> {CHECKPOINT_DIR}"
     )
 
+    # Submit the streaming job to Flink
     env.execute("reddit-preprocessing-pipeline")
 
-
+# Run the job when this file is executed directly
 if __name__ == "__main__":
     main()
