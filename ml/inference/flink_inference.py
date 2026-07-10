@@ -108,6 +108,9 @@ class SentimentInferenceBroadcastFunction(BroadcastProcessFunction):
 
     def process_element(self, clean_json, ctx):
         """Processes each comment coming from reddit.comments.clean"""
+        if not _model_ready:
+            return
+        
         try:
             clean = json.loads(clean_json)
             tokens = clean.get("tokens", [])
@@ -226,24 +229,51 @@ class WindowAggregateFunction(KeyedProcessFunction):
 
 
 def reload_model():
-    """Callback function to hot-reload global variables inside the worker."""
+    """Callback function to hot-reload global variables inside the worker safely."""
     global _clf, _embedder, _model_version
-    print("Reloading model")
-    _clf, _embedder, _model_version, _ = load_model(MODEL_REGISTRY)
+    print("New model deployment detected. Attempting to hot-reload...")
+    try:
+        # Load to temporary variables first to prevent blowing up the current active stream model
+        new_clf, new_embedder, new_version, _ = load_model(MODEL_REGISTRY)
+        
+        _clf = new_clf
+        _embedder = new_embedder
+        _model_version = new_version
+        print(f"Model successfully hot-reloaded to version: {_model_version}")
+    except Exception as e:
+        print(f"Failed to hot-reload new model. Keeping previous version ({_model_version}). Error: {e}")
 
 
 # Global model state (loaded once, hot-reloaded periodically)
 _clf, _embedder, _model_version = None, None, "unknown"
+_model_ready = False
 
 
 def _ensure_model_loaded():
-    global _clf, _embedder, _model_version
-    if _clf is None:
-        _clf, _embedder, _model_version, metadata = load_model(MODEL_REGISTRY)
-        print(
-            f"Loaded model {metadata['version']} "
-            f"(accuracy={metadata.get('accuracy', 'unknown')})"
-        )
+    global _clf, _model_ready
+    
+    # If already loaded or already initializing, don't spin up another thread
+    if _clf is not None or threading.current_thread().name == "initial-model-loader":
+        return
+
+    def bootstrap_loop():
+        global _clf, _embedder, _model_version, _model_ready
+        while _clf is None:
+            try:
+                print(f"🔄 [Background] Checking model registry at {MODEL_REGISTRY}...")
+                _clf, _embedder, _model_version, metadata = load_model(MODEL_REGISTRY)
+                _model_ready = True
+                print(
+                    f"✅ [Background] Successfully loaded model {metadata['version']} "
+                    f"(accuracy={metadata.get('accuracy', 'unknown')})"
+                )
+            except Exception as e:
+                print(f"⚠️ [Background] Model registry not ready ({e}). Retrying in 10 seconds...")
+                time.sleep(10)
+
+    # Launch it off the main gRPC thread
+    t = threading.Thread(target=bootstrap_loop, daemon=True, name="initial-model-loader")
+    t.start()
 
 
 
@@ -361,7 +391,7 @@ def main():
 
     env.enable_checkpointing(10000)
     env.set_restart_strategy(
-        RestartStrategies.fixed_delay_restart(3, 10000)
+        RestartStrategies.fixed_delay_restart(60, 10000)
     )
 
     env.add_jars("file:///opt/flink/lib/flink-sql-connector-kafka-1.17.0.jar")
@@ -441,6 +471,7 @@ def main():
 
 if __name__ == "__main__":
     main()
+
 
 
 

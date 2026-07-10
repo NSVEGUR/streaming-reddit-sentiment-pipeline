@@ -22,14 +22,34 @@ def latest_model_dir(registry: str | os.PathLike) -> Path:
 
 
 def load_model(registry: str | os.PathLike):
-    latest = latest_model_dir(registry)
-    with (latest / "model.pkl").open("rb") as source:
-        model = pickle.load(source)
-    with (latest / "vectorizer.pkl").open("rb") as source:
-        embedder = pickle.load(source)
-    with (latest / "metadata.json").open(encoding="utf-8") as source:
-        metadata = json.load(source)
-    return model, embedder, metadata["version"], metadata
+    try:
+        latest = Path(latest_model_dir(registry))
+        
+        model_path = latest / "model.pkl"
+        with model_path.open("rb") as source:
+            model = pickle.load(source)
+            
+        vectorizer_path = latest / "vectorizer.pkl"
+        with vectorizer_path.open("rb") as source:
+            embedder = pickle.load(source)
+            
+        metadata_path = latest / "metadata.json"
+        with metadata_path.open(encoding="utf-8") as source:
+            metadata = json.load(source)
+            
+        return model, embedder, metadata["version"], metadata
+        
+    except FileNotFoundError as e:
+        print(f"Failed to load model: A required file was missing. Details: {e}")
+        raise
+        
+    except (pickle.UnpicklingError, json.JSONDecodeError) as e:
+        print(f"Failed to load model: Artifact corruption detected. Details: {e}")
+        raise
+        
+    except Exception as e:
+        print(f"Unexpected error while loading model from '{registry}': {e}")
+        raise
 
 
 def new_window_counts():
@@ -93,3 +113,4 @@ def score_clean_comment(
         results.append((key, result))
 
     return results
+
