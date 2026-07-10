@@ -48,7 +48,7 @@ STAGES = [
         "output_topic":   "reddit.comments.clean",
         "env_var":        "PARALLELISM_STAGE_2",
         "service":        "preprocessing",
-        "min": 3, "max": 15, "step": 2,
+        "min": 3, "max": 15, "step": 4,
         "up_threshold": 100_000, "down_threshold": 3_000,
         "enabled": True,
     },
