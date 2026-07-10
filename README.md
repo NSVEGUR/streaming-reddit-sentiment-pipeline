@@ -20,7 +20,7 @@ Run from the VM repository:
 
 ```bash
 cd ~/bd26_project_w1_a
-git checkout integration/final-team-merge
+git checkout main
 git pull --ff-only
 ```
 
@@ -102,6 +102,9 @@ python data-provider/producer.py --limit 0
 ```
 
 The producer streams the compressed file and does not load the full corpus into memory.
+It filters comments to the required UTC range, groups comments with the same
+`created_utc` timestamp, and replays timestamp groups in chronological order
+according to `REPLAY_SPEED`.
 
 ## Monitor The Run
 
@@ -353,7 +356,8 @@ sudo docker compose down -v
 
 Both `preprocessing` and `ml-inference` now resume from Kafka's own committed consumer-group
 offset (`KafkaOffsetsInitializer.committed_offsets(...)`) rather than always replaying from the
-beginning, and checkpoint every 10 seconds. A restart of either container — or of `kafka` itself
+beginning. Preprocessing checkpoints every 30 seconds by default, while inference checkpoints
+every 10 seconds. A restart of either container — or of `kafka` itself
 (e.g. an OOM-kill under heavy load, auto-recovered by Docker's restart policy) — resumes from
 where it left off instead of reprocessing the whole topic. Verify with:
 
