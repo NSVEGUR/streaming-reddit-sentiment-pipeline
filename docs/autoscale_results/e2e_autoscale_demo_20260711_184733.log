@@ -1,0 +1,75 @@
+===================================================
+E2E AUTOSCALE DEMO
+Started:        Sat Jul 11 18:47:33 UTC 2026
+Repo:           /home/sarguncodes09/bd26_project_w1_a
+Limit:          500000
+Replay speed:   100000
+Dataset:        /data/RC_2019-04.zst
+Reset data:     1
+Build images:   1
+Retraining:     1
+Retrain every:  150000 labeled comments
+Evidence file:  docs/autoscale_results/e2e_autoscale_demo_20260711_184733.log
+===================================================
+[setup] Building frontend for API URL: http://34.32.25.170:8000
+[setup] The API URL is baked into the Next.js bundle, so frontend is rebuilt without cache.
+
+$ docker compose build --no-cache --build-arg NEXT_PUBLIC_API_URL=http://34.32.25.170:8000 dashboard-frontend
+ Image bd26_project_w1_a-dashboard-frontend Building 
+#1 [internal] load local bake definitions
+#1 reading from stdin 1.36kB done
+#1 DONE 0.0s
+
+#2 [internal] load build definition from Dockerfile
+#2 transferring dockerfile: 1.12kB done
+#2 DONE 0.0s
+
+#3 [internal] load metadata for docker.io/library/node:22-alpine
+#3 DONE 0.8s
+
+#4 [internal] load .dockerignore
+#4 transferring context: 2B done
+#4 DONE 0.0s
+
+#5 [builder 1/7] FROM docker.io/library/node:22-alpine@sha256:16e22a550f3863206a3f701448c45f7912c6896a62de43add43bb9c86130c3e2
+#5 resolve docker.io/library/node:22-alpine@sha256:16e22a550f3863206a3f701448c45f7912c6896a62de43add43bb9c86130c3e2 0.0s done
+#5 CACHED
+
+#6 [runner 2/5] WORKDIR /app
+#6 CACHED
+
+#7 [internal] load build context
+#7 transferring context: 4.76kB 0.0s done
+#7 DONE 0.0s
+
+#8 [builder 2/7] RUN corepack enable && corepack prepare pnpm@11.1.2 --activate
+#8 0.574 Preparing pnpm@11.1.2 for immediate activation...
+#8 DONE 1.8s
+
+#9 [builder 3/7] WORKDIR /app
+#9 DONE 0.0s
+
+#10 [builder 4/7] COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
+#10 DONE 0.0s
+
+#11 [builder 5/7] RUN pnpm install --frozen-lockfile
+#11 1.083 Lockfile is up to date, resolution step is skipped
+#11 1.161 Progress: resolved 1, reused 0, downloaded 0, added 0
+#11 1.329 Packages: +719
+#11 1.329 ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+#11 2.234 Progress: resolved 719, reused 0, downloaded 56, added 16
+#11 3.257 Progress: resolved 719, reused 0, downloaded 241, added 63
+#11 4.280 Progress: resolved 719, reused 0, downloaded 508, added 142
+#11 4.761 
+#11 4.761    ╭───────────────────────────────────────────────╮
+#11 4.761    │                                               │
+#11 4.761    │      Update available! 11.1.2 → 11.11.0.      │
+#11 4.761    │     Changelog: https://pnpm.io/v/11.11.0      │
+#11 4.761    │   To update, run: corepack use pnpm@11.11.0   │
+#11 4.761    │                                               │
+#11 4.761    ╰───────────────────────────────────────────────╯
+#11 4.761 
+#11 5.280 Progress: resolved 719, reused 0, downloaded 717, added 717
+
+[interrupt] Stopping monitor/autoscaler. Docker services are left running.
+[interrupt] Evidence log: docs/autoscale_results/e2e_autoscale_demo_20260711_184733.log

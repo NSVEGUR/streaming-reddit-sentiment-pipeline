@@ -26,7 +26,7 @@ Health check HTTP server runs on port 8090 so Docker can verify the job
 is alive without inspecting Flink internals.
 """
 
-# Standard libraries used for JSON handling, environment config, and health checks
+# Standard libraries used for data handling, environment config, and health checks
 import json
 import os
 import threading
@@ -48,7 +48,7 @@ STAGE_1_GROUP_ID = "group.preprocessing.stage1"
 STAGE_2_GROUP_ID = "group.preprocessing.stage2"
 
 # ── Parallelism (different per stage — stage 2 is ~20x heavier) ──────────
-# Checkpoints let Flink commit Kafka offsets safely after processing each record, so the parallelism can be tuned to match the available CPU cores and memory
+# Parallelism can be tuned to match the available CPU cores and memory
 PARALLELISM_STAGE_1 = int(os.getenv("PARALLELISM_STAGE_1", "5"))
 PARALLELISM_STAGE_2 = int(os.getenv("PARALLELISM_STAGE_2", "10"))
 
