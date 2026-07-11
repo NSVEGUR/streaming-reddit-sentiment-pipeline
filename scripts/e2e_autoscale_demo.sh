@@ -164,6 +164,15 @@ latest_model_version() {
   fi
 }
 
+ensure_writable_dir() {
+  local path="$1"
+  mkdir -p "$path"
+  if [[ ! -w "$path" ]]; then
+    log "[setup] $path is not writable by $(id -un); repairing ownership."
+    sudo chown -R "$(id -u):$(id -g)" "$path"
+  fi
+}
+
 model_exists() {
   [[ -L "models/latest" || -e "models/latest" ]]
 }
@@ -174,7 +183,7 @@ collect_clean_rows() {
   local timeout_seconds="$3"
   local group_id="bootstrap.model.$STAMP"
 
-  mkdir -p "$(dirname "$output_path")"
+  ensure_writable_dir "$(dirname "$output_path")"
   PYTHONUNBUFFERED=1 "$(python_bin)" - "$output_path" "$target_rows" "$timeout_seconds" "$group_id" <<'PY'
 import json
 import sys
@@ -454,7 +463,9 @@ LABELED_PATH="${LABELED_PATH:-ml/training/data/retrain_e2e_$STAMP/labeled_cumula
 VM_IP="$(detect_public_ip)"
 FRONTEND_API_URL="${FRONTEND_API_URL:-http://$VM_IP:8000}"
 export NEXT_PUBLIC_API_URL="$FRONTEND_API_URL"
-mkdir -p "$(dirname "$LABELED_PATH")" models
+ensure_writable_dir "$(dirname "$LABELED_PATH")"
+ensure_writable_dir models
+ensure_writable_dir "$RESULTS_DIR"
 
 if [[ "$BUILD" -eq 1 ]]; then
   log "[setup] Building frontend for API URL: $FRONTEND_API_URL"
