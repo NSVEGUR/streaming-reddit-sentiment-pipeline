@@ -15,7 +15,7 @@ keywords, and serves the results through a Redis-backed dashboard.
 ```text
 P1 producer
   -> reddit.comments.raw
-P3 preprocessing
+P2 & P3 preprocessing
   -> reddit.comments.filtered
   -> reddit.comments.clean
 P4 training and retraining
