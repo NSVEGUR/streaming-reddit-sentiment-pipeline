@@ -86,8 +86,8 @@ It does the following:
 Common options:
 
 ```bash
---limit N                    Number of comments to stream.
---speed N                    Replay speed multiplier.
+--limit N                    Number of comments to stream. Default: 0, no limit.
+--speed N                    Replay speed multiplier. Default: 1000.
 --frontend-api-url URL       Public dashboard backend URL, for example http://34.x.x.x:8000.
 --retrain-every N            Retrain after N new labeled comments. Default: 50000.
 --bootstrap-clean-rows N     Clean rows used for bootstrap model. Default: 10000.

@@ -18,8 +18,8 @@ set -euo pipefail
 REPO_ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$REPO_ROOT"
 
-LIMIT=500000
-SPEED=100000
+LIMIT=0
+SPEED=1000
 BUILD=1
 RESET=1
 MONITOR_INTERVAL=15
