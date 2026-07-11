@@ -11,6 +11,7 @@
 #   ./scripts/e2e_autoscale_demo.sh --limit 1000000 --speed 100000
 #   DATASET_PATH=/data/RC_2019-04.zst ./scripts/e2e_autoscale_demo.sh --limit 10000000
 #   ./scripts/e2e_autoscale_demo.sh --no-retrain
+#   ./scripts/e2e_autoscale_demo.sh --bootstrap-clean-rows 10000 --retrain-every 50000
 
 set -euo pipefail
 
@@ -25,7 +26,11 @@ MONITOR_INTERVAL=15
 TOPIC_PARTITIONS=${TOPIC_PARTITIONS:-10}
 DATASET_PATH="${DATASET_PATH:-/data/RC_2019-04.zst}"
 RETRAIN=1
-RETRAIN_EVERY=150000
+RETRAIN_EVERY=50000
+BOOTSTRAP_MODEL=1
+BOOTSTRAP_CLEAN_ROWS=10000
+BOOTSTRAP_LIMIT=20000
+BOOTSTRAP_TIMEOUT=600
 TRAINING_GROUP_ID=""
 LABELED_PATH=""
 FRONTEND_API_URL=""
@@ -42,12 +47,19 @@ while [[ $# -gt 0 ]]; do
     --monitor-interval=*) MONITOR_INTERVAL="${1#*=}"; shift ;;
     --retrain-every) RETRAIN_EVERY="$2"; shift 2 ;;
     --retrain-every=*) RETRAIN_EVERY="${1#*=}"; shift ;;
+    --bootstrap-clean-rows) BOOTSTRAP_CLEAN_ROWS="$2"; shift 2 ;;
+    --bootstrap-clean-rows=*) BOOTSTRAP_CLEAN_ROWS="${1#*=}"; shift ;;
+    --bootstrap-limit) BOOTSTRAP_LIMIT="$2"; shift 2 ;;
+    --bootstrap-limit=*) BOOTSTRAP_LIMIT="${1#*=}"; shift ;;
+    --bootstrap-timeout) BOOTSTRAP_TIMEOUT="$2"; shift 2 ;;
+    --bootstrap-timeout=*) BOOTSTRAP_TIMEOUT="${1#*=}"; shift ;;
     --training-group-id) TRAINING_GROUP_ID="$2"; shift 2 ;;
     --training-group-id=*) TRAINING_GROUP_ID="${1#*=}"; shift ;;
     --labeled-path) LABELED_PATH="$2"; shift 2 ;;
     --labeled-path=*) LABELED_PATH="${1#*=}"; shift ;;
     --frontend-api-url) FRONTEND_API_URL="$2"; shift 2 ;;
     --frontend-api-url=*) FRONTEND_API_URL="${1#*=}"; shift ;;
+    --no-bootstrap-model) BOOTSTRAP_MODEL=0; shift ;;
     --no-retrain) RETRAIN=0; shift ;;
     --no-build) BUILD=0; shift ;;
     --keep-data) RESET=0; shift ;;
@@ -150,6 +162,123 @@ latest_model_version() {
   else
     echo "none"
   fi
+}
+
+model_exists() {
+  [[ -L "models/latest" || -e "models/latest" ]]
+}
+
+collect_clean_rows() {
+  local output_path="$1"
+  local target_rows="$2"
+  local timeout_seconds="$3"
+  local group_id="bootstrap.model.$STAMP"
+
+  mkdir -p "$(dirname "$output_path")"
+  PYTHONUNBUFFERED=1 "$(python_bin)" - "$output_path" "$target_rows" "$timeout_seconds" "$group_id" <<'PY'
+import json
+import sys
+import time
+
+from confluent_kafka import Consumer
+
+output_path = sys.argv[1]
+target_rows = int(sys.argv[2])
+timeout_seconds = int(sys.argv[3])
+group_id = sys.argv[4]
+
+consumer = Consumer({
+    "bootstrap.servers": "localhost:9094",
+    "group.id": group_id,
+    "auto.offset.reset": "earliest",
+    "enable.auto.commit": False,
+})
+consumer.subscribe(["reddit.comments.clean"])
+
+deadline = time.time() + timeout_seconds
+written = 0
+last_message = time.time()
+
+with open(output_path, "w", encoding="utf-8") as target:
+    while written < target_rows and time.time() < deadline:
+        msg = consumer.poll(1.0)
+        if msg is None:
+            if written and time.time() - last_message > 30:
+                break
+            continue
+        if msg.error():
+            continue
+        last_message = time.time()
+        try:
+            clean = json.loads(msg.value().decode("utf-8"))
+        except Exception:
+            continue
+        target.write(json.dumps(clean, ensure_ascii=False) + "\n")
+        written += 1
+
+consumer.close()
+print(written)
+PY
+}
+
+bootstrap_model_if_needed() {
+  if [[ "$BOOTSTRAP_MODEL" -ne 1 ]]; then
+    log "[bootstrap] Model bootstrap disabled."
+    return 0
+  fi
+
+  if model_exists; then
+    log "[bootstrap] Existing models/latest found: $(latest_model_version)."
+    return 0
+  fi
+
+  log "[bootstrap] No models/latest found."
+  log "[bootstrap] Training a bootstrap model from the first $BOOTSTRAP_CLEAN_ROWS clean stream rows."
+  log "[bootstrap] Installing training dependencies if needed."
+  "$(python_bin)" -m pip install -r ml/training/requirements.txt 2>&1 | tee -a "$RESULTS_FILE"
+
+  log "[bootstrap] Starting preprocessing only, then streaming $BOOTSTRAP_LIMIT comments to create clean training data."
+  run_logged docker compose up -d preprocessing
+  sleep 10
+
+  local clean_bootstrap_path="ml/training/data/bootstrap_clean_$STAMP.jsonl"
+  local labeled_bootstrap_path="ml/training/data/bootstrap_labeled_$STAMP.jsonl"
+  local collector_log="$RESULTS_DIR/bootstrap_clean_collector_$STAMP.log"
+
+  collect_clean_rows "$clean_bootstrap_path" "$BOOTSTRAP_CLEAN_ROWS" "$BOOTSTRAP_TIMEOUT" \
+    > "$collector_log" 2>&1 &
+  local collector_pid="$!"
+
+  DATASET_PATH="$DATASET_PATH" KAFKA_BROKER=localhost:9094 REPLAY_SPEED="$SPEED" \
+    python3 data-provider/producer.py --limit "$BOOTSTRAP_LIMIT" 2>&1 | tee -a "$RESULTS_FILE"
+
+  wait "$collector_pid" || true
+
+  local collected
+  collected="$(tail -1 "$collector_log" 2>/dev/null | tr -dc '0-9')"
+  collected="${collected:-0}"
+  log "[bootstrap] Collected $collected clean rows for bootstrap training."
+
+  if [[ "$collected" -lt "$BOOTSTRAP_CLEAN_ROWS" ]]; then
+    log "[bootstrap] Expected $BOOTSTRAP_CLEAN_ROWS rows but got $collected."
+    log "[bootstrap] Increase --bootstrap-limit or --bootstrap-timeout and rerun."
+    return 1
+  fi
+
+  log "[bootstrap] Labeling bootstrap clean rows."
+  run_logged "$(python_bin)" -m ml.training.label_data \
+    --input "$clean_bootstrap_path" \
+    --output "$labeled_bootstrap_path"
+
+  log "[bootstrap] Training bootstrap model version bootstrap-v1."
+  run_logged "$(python_bin)" -m ml.training.train \
+    --input "$labeled_bootstrap_path" \
+    --registry ./models \
+    --version bootstrap-v1 \
+    --max-features 10000 \
+    --notes "Auto-bootstrap model from first $BOOTSTRAP_CLEAN_ROWS clean stream rows."
+
+  log "[bootstrap] Bootstrap model ready: $(latest_model_version)."
 }
 
 wait_for_kafka() {
@@ -314,6 +443,9 @@ log "Reset data:     $RESET"
 log "Build images:   $BUILD"
 log "Retraining:     $RETRAIN"
 log "Retrain every:  $RETRAIN_EVERY labeled comments"
+log "Bootstrap model:$BOOTSTRAP_MODEL"
+log "Bootstrap rows: $BOOTSTRAP_CLEAN_ROWS clean comments"
+log "Bootstrap limit:$BOOTSTRAP_LIMIT streamed comments"
 log "Evidence file:  $RESULTS_FILE"
 log "==================================================="
 
@@ -338,6 +470,8 @@ wait_for_kafka
 if [[ "$RESET" -eq 1 ]]; then
   reset_topics_and_groups
 fi
+
+bootstrap_model_if_needed
 
 log "[setup] Starting pipeline services..."
 run_logged docker compose up -d preprocessing ml-inference dashboard-backend dashboard-frontend
