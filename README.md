@@ -1,392 +1,566 @@
 # BD26 Topic A - Streaming Reddit Sentiment Pipeline
 
-This project runs an end-to-end streaming sentiment pipeline over Reddit comments.
+This repository contains a reproducible, end-to-end streaming pipeline for
+tracking sentiment in Reddit comments. The final demo path is intentionally
+scripted: one command starts the stack, bootstraps a model if needed, streams the
+real Reddit corpus, retrains models live, serves dashboard results, and records
+autoscaling evidence.
 
-Pipeline:
+## Executive Summary
+
+The system replays compressed Reddit comments into Kafka, cleans them with Flink,
+trains and hot-reloads sentiment models from the live stream, scores tracked
+keywords, and serves the results through a Redis-backed dashboard.
 
 ```text
-P1 producer -> reddit.comments.raw
-P3 preprocessing -> reddit.comments.clean
-P4 live retraining -> models/latest
-P5 inference -> sentiment.results
-P6 dashboard/API -> reads sentiment.results
+P1 producer
+  -> reddit.comments.raw
+P3 preprocessing
+  -> reddit.comments.filtered
+  -> reddit.comments.clean
+P4 training and retraining
+  -> models/latest
+P5 inference and keyword backfill
+  -> sentiment.results
+P6 dashboard and API
+  -> Redis-backed views and live UI
 ```
 
-The production-style run uses the real compressed corpus on the VM and trains/retrains from the Kafka stream as comments arrive. Static clean JSONL files are only for local tests and bootstrapping.
+The main reproducible demo command is:
 
-## VM Prerequisites
+```bash
+DATASET_PATH=/data/RC_2019-04.zst ./scripts/e2e_autoscale_demo.sh \
+  --limit 500000 \
+  --speed 5000 \
+  --frontend-api-url http://<VM_IP>:8000
+```
 
-Run from the VM repository:
+Use a larger limit for the final evidence run:
+
+```bash
+DATASET_PATH=/data/RC_2019-04.zst ./scripts/e2e_autoscale_demo.sh \
+  --limit 10000000 \
+  --speed 5000 \
+  --frontend-api-url http://<VM_IP>:8000
+```
+
+## What The Demo Proves
+
+- Real compressed Reddit data is streamed from `/data/RC_2019-04.zst`; the
+  producer does not load the full corpus into memory.
+- Kafka carries the stream across raw, filtered, clean, keyword request, backfill,
+  and sentiment result topics.
+- Flink preprocessing runs as a two-stage pipeline and emits schema-compatible
+  clean comments.
+- If no model exists, the E2E script bootstraps `models/latest` from the first
+  clean stream rows before starting inference.
+- P4 retraining keeps consuming `reddit.comments.clean`, labels usable comments,
+  writes cumulative training data, and publishes successive model versions.
+- P5 inference hot-reloads `models/latest`, scores active keywords, and writes
+  hourly sentiment aggregates to `sentiment.results`.
+- P6 dashboard/backend persists results in Redis and exposes overview, compare,
+  deep-dive, stream, ops, and model views.
+- The autoscaler reacts to Kafka lag by scaling preprocessing stage 2 and
+  inference workers, then scaling down after the stream drains.
+
+## Main Scripts
+
+### `scripts/e2e_autoscale_demo.sh`
+
+Use this for submission and final demos. It is the full system run.
+
+It does the following:
+
+- builds the Docker images;
+- starts Kafka, Flink, Redis, Kafka UI, Redis Insight, preprocessing, inference,
+  dashboard backend, and dashboard frontend;
+- recreates Kafka topics for a clean evidence run unless `--keep-data` is used;
+- detects or accepts the public API URL used by the frontend build;
+- bootstraps a model if `models/latest` is missing;
+- starts live P4 retraining;
+- starts the autoscaler;
+- publishes default dashboard keywords;
+- streams comments from the compressed dataset;
+- writes evidence logs under `docs/autoscale_results/`.
+
+Common options:
+
+```bash
+--limit N                    Number of comments to stream.
+--speed N                    Replay speed multiplier.
+--frontend-api-url URL       Public dashboard backend URL, for example http://34.x.x.x:8000.
+--retrain-every N            Retrain after N new labeled comments. Default: 50000.
+--bootstrap-clean-rows N     Clean rows used for bootstrap model. Default: 10000.
+--bootstrap-limit N          Comments streamed during bootstrap. Default: 20000.
+--no-bootstrap-model         Skip automatic model bootstrap.
+--no-retrain                 Skip live retraining.
+--keep-data                  Do not recreate topics.
+--no-build                   Reuse existing Docker images.
+```
+
+### `scripts/e2e_autoscale_down.sh`
+
+Use this after a demo run.
+
+```bash
+./scripts/e2e_autoscale_down.sh
+```
+
+By default it:
+
+- stops helper processes such as the autoscaler and retrainer;
+- flushes Redis dashboard/cache state;
+- stops the Docker Compose stack.
+
+Variants:
+
+```bash
+./scripts/e2e_autoscale_down.sh --keep-redis
+./scripts/e2e_autoscale_down.sh --wipe
+```
+
+`--keep-redis` preserves dashboard state. `--wipe` also removes Docker volumes.
+
+### `scripts/benchmark.sh`
+
+Use this only for a quick P1/P3 preprocessing benchmark.
+
+```bash
+./scripts/benchmark.sh 100000
+```
+
+It resets raw/filter/clean/result topics, streams N comments, waits for
+preprocessing to stabilize, and prints raw, filtered, clean, partition, and
+throughput counts. It is useful for checking producer and preprocessing speed,
+but it is not the final E2E demo because it does not cover model bootstrap,
+retraining, inference, dashboard behavior, or autoscaling evidence.
+
+## Reproducible Demo Run
+
+From the VM repository:
 
 ```bash
 cd ~/bd26_project_w1_a
-git checkout main
-git pull --ff-only
+git switch main
+git pull --ff-only origin main
+chmod +x scripts/e2e_autoscale_demo.sh scripts/e2e_autoscale_down.sh scripts/benchmark.sh
 ```
 
-The full Reddit corpus should exist at:
+Verify the real corpus exists:
 
 ```bash
 ls -lah /data/RC_2019-04.zst
 ```
 
-Create the Python environment used by the producer and P4 retrainer:
+Run the full demo:
 
 ```bash
-python3 -m venv .venv
-source .venv/bin/activate
-python -m pip install --upgrade pip setuptools wheel
-python -m pip install -r ml/training/requirements.txt
-python -m pip install zstandard confluent-kafka
+DATASET_PATH=/data/RC_2019-04.zst ./scripts/e2e_autoscale_demo.sh \
+  --limit 500000 \
+  --speed 5000 \
+  --frontend-api-url http://<VM_IP>:8000
 ```
 
-## Clean From-Scratch Streaming Run
-
-This deletes Kafka state and starts a clean run. Use it when you want a fresh demo.
+For the final evidence run, use a larger limit:
 
 ```bash
-sudo docker compose down -v
-rm -rf models ml/training/data/retrain_production
-mkdir -p models
+DATASET_PATH=/data/RC_2019-04.zst ./scripts/e2e_autoscale_demo.sh \
+  --limit 10000000 \
+  --speed 5000 \
+  --frontend-api-url http://<VM_IP>:8000
 ```
 
-Start Kafka, Flink, Kafka UI, and preprocessing:
-
-```bash
-sudo docker compose up -d zookeeper kafka flink-jobmanager flink-taskmanager kafka-ui preprocessing
-sleep 30
-sudo docker compose ps
-```
-
-Do not start `ml-inference` yet if `models/latest` does not exist. The inference job needs a model registry before it can score comments.
-
-## Start Live P4 Retraining
-
-Open a second terminal on the VM:
-
-```bash
-cd ~/bd26_project_w1_a
-source .venv/bin/activate
-
-python -m ml.training.retrain \
-  --broker localhost:9094 \
-  --group-id p4.retrainer.production \
-  --registry ./models \
-  --labeled-path ml/training/data/retrain_production/labeled_cumulative.jsonl \
-  --retrain-every 1000
-```
-
-For a longer production run, use `--retrain-every 10000`. For a short demo, `1000` creates model versions sooner. The threshold counts labeled comments, not all clean comments; neutral comments are skipped by the labeler.
-
-Leave this process running. It consumes `reddit.comments.clean`, labels comments, appends them to the cumulative training set, and writes model versions such as `models/v1`, `models/v2`, etc.
-
-## Start Real Corpus Producer
-
-Open a third terminal on the VM:
-
-```bash
-cd ~/bd26_project_w1_a
-source .venv/bin/activate
-
-DATASET_PATH=/data/RC_2019-04.zst \
-REPLAY_SPEED=1000 \
-python data-provider/producer.py --limit 100000
-```
-
-For the full available corpus, use:
-
-```bash
-DATASET_PATH=/data/RC_2019-04.zst \
-REPLAY_SPEED=1000 \
-python data-provider/producer.py --limit 0
-```
-
-The producer streams the compressed file and does not load the full corpus into memory.
-It filters comments to the required UTC range, groups comments with the same
-`created_utc` timestamp, and replays timestamp groups in chronological order
-according to `REPLAY_SPEED`.
-
-## Monitor The Run
-
-Open another terminal:
-
-```bash
-cd ~/bd26_project_w1_a
-
-watch -n 10 '
-echo "RAW"; sudo docker exec kafka kafka-run-class.sh kafka.tools.GetOffsetShell --broker-list localhost:9092 --topic reddit.comments.raw;
-echo;
-echo "FILTERED"; sudo docker exec kafka kafka-run-class.sh kafka.tools.GetOffsetShell --broker-list localhost:9092 --topic reddit.comments.filtered;
-echo;
-echo "CLEAN"; sudo docker exec kafka kafka-run-class.sh kafka.tools.GetOffsetShell --broker-list localhost:9092 --topic reddit.comments.clean;
-echo;
-echo "RESULTS"; sudo docker exec kafka kafka-run-class.sh kafka.tools.GetOffsetShell --broker-list localhost:9092 --topic sentiment.results;
-echo;
-echo "MODEL"; ls -lah models 2>/dev/null; readlink models/latest 2>/dev/null; cat models/latest/metadata.json 2>/dev/null | grep -E "version|training_samples|accuracy|f1|notes"
-'
-```
-
-Success signals:
-
-- `reddit.comments.raw` increases when P1 is streaming.
-- `reddit.comments.clean` increases when P3 preprocessing is working.
-- `models/vN` directories appear when P4 retraining is working.
-- `models/latest/metadata.json` shows the latest model version, training sample count, accuracy, and notes.
-- `sentiment.results` increases when P5 inference is working.
-
-## Start Inference After First Model
-
-When `models/latest` exists, start inference:
-
-```bash
-sudo docker compose up -d ml-inference
-sleep 20
-```
-
-The trainer writes `models/latest` as a relative symlink, for example `latest -> v28`, so Docker can resolve it inside `/models`.
-
-Verify that the container can see the model:
-
-```bash
-sudo docker exec ml-inference ls -lah /models/latest
-sudo docker exec ml-inference cat /models/latest/metadata.json
-```
-
-If `models/latest` points to an absolute `/home/...` path from an older run, repair it once:
-
-```bash
-latest_target=$(basename "$(readlink models/latest)")
-rm -f models/latest
-ln -s "$latest_target" models/latest
-sudo docker compose up -d --force-recreate ml-inference
-```
-
-## Keywords And Results
-
-`ml-inference` can run in two modes:
-
-- `KEYWORD_MODE=STATIC`: uses `KEYWORDS` from `docker-compose.yml`.
-- `KEYWORD_MODE=DYNAMIC`: waits for keyword requests on `sentiment.keyword.requests`.
-
-For a simple E2E demo, use static mode:
-
-```bash
-sed -i.bak 's/KEYWORD_MODE=DYNAMIC/KEYWORD_MODE=STATIC/' docker-compose.yml
-grep -n 'KEYWORDS\|KEYWORD_MODE' docker-compose.yml
-```
-
-If using dynamic mode, start `ml-inference` first and then publish keywords:
-
-```bash
-echo '{"keywords":["Android","Apple"],"requested_at_utc":1782284300}' | \
-sudo docker exec -i kafka kafka-console-producer.sh \
-  --bootstrap-server localhost:9092 \
-  --topic sentiment.keyword.requests
-```
-
-To inspect inference output:
-
-```bash
-sudo docker exec kafka kafka-console-consumer.sh \
-  --bootstrap-server localhost:9092 \
-  --topic sentiment.results \
-  --from-beginning \
-  --property print.key=true \
-  --timeout-ms 5000
-```
-
-Expected output has Kafka keys like:
+Dashboard and supporting UIs:
 
 ```text
-Android|1554076800
-Apple|1554076800
+Dashboard frontend: http://<VM_IP>:3000
+Dashboard API docs: http://<VM_IP>:8000/docs
+Kafka UI:           http://<VM_IP>:8080
+Flink UI:           http://<VM_IP>:8081
+Redis Insight:      http://<VM_IP>:5540
 ```
 
-and JSON values containing:
-
-- `keyword`
-- `window_start_utc`
-- `window_end_utc`
-- positive/negative counts and percentages
-- `model_version`
-- context fields such as `subreddit`, `original_body`, `created_utc`, and `language`
-
-## Adding a Keyword via Backfill
-
-When the dashboard adds a keyword that has no existing sentiment history, the pipeline
-runs a one-time historical scan instead of leaving it empty until new comments arrive:
-
-```text
-dashboard  --POST /api/keywords-->  dashboard-backend
-dashboard-backend  --publish-->  sentiment.backfill.requests
-ml-inference (_backfill_listener thread)  --spawns subprocess-->  backfill_job.py --keyword <kw>
-backfill_job.py  --bounded scan of reddit.comments.clean-->  sentiment.results  (same topic the live path writes to)
-ml-inference  --on completion, direct HTTP POST-->  dashboard-backend: /api/backfill-status
-dashboard-backend  --persists to Redis-->  surfaced as "backfill_status" on GET /api/keywords
-```
-
-Notes:
-
-- The backfill job is *bounded* — it scans from the earliest offset to whatever the current
-  end offset is at the moment it starts, then terminates on its own. It does not need a
-  restart-strategy or checkpointing since it's a one-shot job, not a long-running stream.
-- Status (`"running"`, `"done"`, `"failed"`) is reported directly over HTTP, not through Kafka —
-  it's a point-to-point signal to dashboard-backend, not something other consumers need to see.
-- A keyword whose backfill scan finds zero real matches correctly resolves to `"done"` with zero
-  data, rather than staying `"running"` forever — status comes from an explicit completion signal,
-  not from inferring "still running" out of an absence of data.
-- This is separate from the live multi-keyword broadcast scoring path (`KEYWORD_MODE=DYNAMIC`,
-  above) — the backfill only covers history up to the moment it started; the live path keeps
-  scoring new incoming comments against the keyword going forward.
-
-## Dashboard
-
-Start the dashboard services after Kafka is up:
+Stop the stack after inspection:
 
 ```bash
-sudo docker compose up -d dashboard-backend dashboard-frontend
+./scripts/e2e_autoscale_down.sh
 ```
 
-URLs:
+## Evidence And Submission Artifacts
 
-- Kafka UI: `http://VM_IP:8080`
-- Flink UI: `http://VM_IP:8081`
-- Dashboard backend: `http://VM_IP:8000`
-- Dashboard frontend: `http://VM_IP:3000`
+The E2E script writes run logs to:
 
-If running locally on the VM itself, replace `VM_IP` with `localhost`.
+```text
+docs/autoscale_results/
+```
 
-## Docker Resource Requirements
+For submission, upload the best autoscaling evidence log to GitLab, for example:
 
-Docker Desktop's VM defaults to roughly 7.75GB of memory shared across *all* containers, not
-just the one you're watching. This is tight enough to matter at real scale:
+```text
+docs/autoscale_results/e2e_autoscale_demo_<timestamp>.log
+```
 
-- During a 20-25M comment run, `ml-inference`'s Flink keyed-state (per-keyword, per-window
-  running counters) grew to ~2.7GB (35% of the whole VM) as more keyword/window combinations
-  accumulated, and contributed to Kafka being OOM-killed once. It auto-restarted cleanly with
-  **no data loss** thanks to the checkpoint/offset-resume fix below — but if you're planning a
-  large local run, increase Docker Desktop's memory allocation (Settings → Resources) first to
-  avoid this entirely.
-- Separately, Docker's own virtual disk (distinct from the host machine's disk) can fill up
-  from repeated image rebuilds — dangling image layers and build cache accumulate fast during
-  active development. If Kafka starts logging `IOException: No space left on device`, check
-  `docker system df` and clear it with `docker image prune -f && docker builder prune -f` —
-  this only removes unused build artifacts, not your Kafka/Redis data volumes.
+The log should show:
 
-## Useful Checks
+- bootstrap model creation if the registry was empty;
+- retraining progress such as `latest_model=bootstrap-v1`, `v1`, `v2`, etc.;
+- labeled row growth;
+- `SCALE UP` and `SCALE DOWN` events;
+- Kafka topic totals;
+- true Kafka consumer-group lag;
+- final zero-lag drain state.
+
+Generated model artifacts live under:
+
+```text
+models/
+```
+
+The active model is:
+
+```text
+models/latest
+```
+
+For submission, upload the best generated model version and its metadata to
+GitLab if required, for example:
+
+```text
+models/v5/model.pkl
+models/v5/vectorizer.pkl
+models/v5/metadata.json
+models/latest
+```
+
+`metadata.json` is the primary model evidence file. It records the model version,
+training time, train/test sample counts, accuracy, precision, recall, F1, class
+counts, confusion matrix, embedding type, and notes.
+
+## P1-P6 Responsibilities
+
+### P1 - Stream Producer
+
+P1 reads `/data/RC_2019-04.zst`, filters the assignment time window, preserves
+timestamp ordering, and writes comments to:
+
+```text
+reddit.comments.raw
+```
+
+Implementation:
+
+```text
+data-provider/producer.py
+```
+
+The producer supports limited demo runs and large replay runs:
+
+```bash
+DATASET_PATH=/data/RC_2019-04.zst REPLAY_SPEED=5000 \
+  python3 data-provider/producer.py --limit 500000
+```
+
+### P2 - Kafka And Stream Contracts
+
+P2 defines the Kafka backbone and operational contract used by all stages:
+
+```text
+reddit.comments.raw
+reddit.comments.filtered
+reddit.comments.clean
+sentiment.keyword.requests
+sentiment.backfill.requests
+sentiment.results
+```
+
+The E2E script recreates these topics for clean evidence runs. The dashboard and
+inference components use the same topics during normal operation.
+
+### P3 - Two-Stage Preprocessing
+
+P3 transforms raw Reddit comments into schema-compatible clean comments.
+
+Output topics:
+
+```text
+reddit.comments.filtered
+reddit.comments.clean
+```
+
+Implementation:
+
+```text
+preprocessing/flink_job.py
+preprocessing/cleaner.py
+preprocessing/bot_patterns.txt
+preprocessing/contractions_en.txt
+preprocessing/stopwords_en.txt
+```
+
+The preprocessing path handles filtering, language handling, bot/noise removal,
+normalization, tokenization, and schema validation before downstream training
+and inference consume the data.
+
+### P4 - Training, Bootstrap, And Live Retraining
+
+P4 creates the model registry used by inference.
+
+If the registry is empty, the E2E script bootstraps a model from the first clean
+stream rows:
+
+```text
+models/bootstrap-v1
+models/latest -> bootstrap-v1
+```
+
+Then live retraining consumes `reddit.comments.clean`, labels usable comments
+with VADER, skips neutral/invalid rows, appends cumulative training data, and
+writes newer model versions:
+
+```text
+ml/training/data/retrain_e2e_<timestamp>/labeled_cumulative.jsonl
+models/v1
+models/v2
+...
+models/latest
+```
+
+Implementation:
+
+```text
+ml/training/label_data.py
+ml/training/train.py
+ml/training/retrain.py
+```
+
+### P5 - Inference, Hot Reload, And Backfill
+
+P5 loads `models/latest`, scores clean comments against tracked keywords, and
+writes hourly aggregates to:
+
+```text
+sentiment.results
+```
+
+Implementation:
+
+```text
+ml/inference/flink_inference.py
+ml/inference/backfill_job.py
+ml/inference/scoring.py
+ml/inference/embeddings.py
+```
+
+Important behavior:
+
+- inference hot-reloads the latest model version;
+- dynamic keywords are read from `sentiment.keyword.requests`;
+- newly added keywords can trigger a bounded historical scan through
+  `sentiment.backfill.requests`;
+- backfill writes to the same `sentiment.results` topic as the live path.
+
+### P6 - Dashboard, API, And Redis
+
+P6 serves the pipeline through a FastAPI backend, Redis-backed state, and a
+Next.js dashboard.
+
+Implementation:
+
+```text
+dashboard/backend/
+dashboard/frontend/
+```
+
+The dashboard supports overview, comparison, keyword deep-dives, stream/ops
+views, model monitoring, keyword management, and backfill status. The frontend
+must be built against the public backend URL; the E2E script handles this with:
+
+```bash
+--frontend-api-url http://<VM_IP>:8000
+```
+
+## Autoscaling Behavior
+
+The autoscaler monitors Kafka lag and updates Docker Compose worker settings.
+During the E2E run, it records both the apparent topic-difference view and the
+true Kafka consumer-group lag view.
+
+Key evidence lines look like:
+
+```text
+SCALE UP preprocess-stage2: 10 -> 14
+SCALE UP ml-inference: 5 -> 7
+SCALE DOWN ml-inference: 9 -> 7
+kafka_group_lag stage1=0 stage2=0 inference=0 dashboard=0 training=0
+retraining status=running retrain_every=50000 labeled_rows=250000 latest_model=v5
+```
+
+To inspect a completed run:
+
+```bash
+grep -E "SCALE UP|SCALE DOWN|Applying|recreated|kafka_group_lag|retraining status|SUMMARY" \
+  docs/autoscale_results/e2e_autoscale_demo_<timestamp>.log
+```
+
+Current caveat: scaling is implemented by recreating Docker Compose services.
+That is visible and useful for the demo, but it is not a production-grade
+exactly-once scaling mechanism. Recreates can cause repeated processing in some
+topics, so the final evidence should be interpreted as autoscaling and recovery
+behavior rather than a strict exactly-once benchmark.
+
+## Quick Checks
 
 Container status:
 
 ```bash
-sudo docker compose ps
+docker compose ps
 ```
 
-Flink jobs:
+Topic totals:
 
 ```bash
-curl -s http://localhost:8081/jobs | python3 -m json.tool
+for t in reddit.comments.raw reddit.comments.filtered reddit.comments.clean sentiment.results; do
+  c=$(docker exec kafka kafka-run-class.sh kafka.tools.GetOffsetShell \
+    --broker-list localhost:9092 --topic "$t" 2>/dev/null | awk -F: '{s+=$3} END {print s+0}')
+  echo "$t: $c"
+done
 ```
 
-Kafka consumer groups:
+Consumer group lag:
 
 ```bash
-sudo docker exec kafka kafka-consumer-groups.sh \
-  --bootstrap-server localhost:9092 \
-  --list
+for g in group.preprocessing.stage1 group.preprocessing.stage2 group.inference; do
+  echo "== $g =="
+  docker exec kafka kafka-consumer-groups.sh \
+    --bootstrap-server localhost:9092 \
+    --describe \
+    --group "$g"
+done
 ```
 
-Inference logs:
+Model metadata:
 
 ```bash
-sudo docker exec ml-inference bash -lc '
-tail -n 250 /opt/flink/log/*python*.log 2>/dev/null | grep -Ei "Loaded model|Inference error|Traceback|ERROR|RUNNING|kafka" | tail -120
-'
+ls -lah models
+readlink models/latest
+cat models/latest/metadata.json
 ```
 
-Preprocessing logs:
+Dashboard backend:
 
 ```bash
-sudo docker logs --tail=120 preprocessing
+curl http://localhost:8000/docs
+curl http://localhost:8000/api/overview
+```
+
+Redis cleanup:
+
+```bash
+docker exec redis redis-cli FLUSHALL
 ```
 
 ## Common Issues
 
-### `No latest model found in /models`
+### Dashboard says backend unreachable
 
-Inference was started before P4 created `models/latest`, or the symlink is absolute. Wait for P4 retraining to create a model, then fix the symlink:
+The frontend was likely built against the wrong API URL. Rebuild with the public
+backend URL:
 
 ```bash
-latest_target=$(basename "$(readlink models/latest)")
-rm -f models/latest
-ln -s "$latest_target" models/latest
-sudo docker compose up -d --force-recreate ml-inference
+NEXT_PUBLIC_API_URL=http://<VM_IP>:8000 docker compose build dashboard-frontend
+docker compose up -d --force-recreate dashboard-frontend
 ```
+
+The E2E script does this automatically when `--frontend-api-url` is passed.
+
+### `No latest model found in /models`
+
+Inference was started before a model registry existed. The E2E script now handles
+this by bootstrapping a model before starting `ml-inference`.
+
+If running manually, train a model first:
+
+```bash
+python3 -m ml.training.label_data \
+  --input docs/sample_clean_random_10K.jsonl \
+  --output ml/training/data/labeled_10k.jsonl
+
+python3 -m ml.training.train \
+  --input ml/training/data/labeled_10k.jsonl \
+  --registry ./models \
+  --version manual-v1 \
+  --max-features 10000
+```
+
+### Permission denied under `models/`
+
+Docker may create mounted directories as root. Repair ownership:
+
+```bash
+sudo chown -R "$USER:$USER" models ml/training/data docs/autoscale_results
+```
+
+The E2E script also repairs these directories before it writes bootstrap models
+or evidence logs.
 
 ### `sentiment.results` stays at zero
 
-Check:
+Check these in order:
 
 ```bash
-sudo docker exec ml-inference env | grep -E 'KEYWORDS|KEYWORD_MODE|MODEL|KAFKA'
+docker logs ml-inference --tail=120
+docker exec ml-inference env | grep -E 'KEYWORDS|KEYWORD_MODE|MODEL|KAFKA'
+docker exec kafka kafka-console-consumer.sh \
+  --bootstrap-server localhost:9092 \
+  --topic sentiment.keyword.requests \
+  --from-beginning \
+  --timeout-ms 5000
 ```
 
-If `KEYWORD_MODE=DYNAMIC`, publish keyword requests after `ml-inference` starts. For a simple demo, use `KEYWORD_MODE=STATIC`.
+If `KEYWORD_MODE=DYNAMIC`, inference needs a keyword broadcast before it can
+score comments. The E2E script publishes default keywords automatically.
 
-Also remember that inference matches keywords in `original_body`, not only in `subreddit`.
+### Dashboard looks frozen
 
-### Preprocessing cannot find Kafka connector JAR
-
-The preprocessing job expects:
-
-```text
-file:///opt/flink/lib/flink-sql-connector-kafka-1.17.0.jar
-```
-
-If logs mention `/jars/flink-sql-connector-kafka-1.17.0.jar`, update `preprocessing/flink_job.py` and rebuild preprocessing.
-
-### Duplicate results
-
-If you reset consumer offsets and rerun inference, `sentiment.results` may contain duplicate aggregate updates. For a clean demo, start with:
+First check if new results are actually arriving:
 
 ```bash
-sudo docker compose down -v
+docker exec kafka kafka-run-class.sh kafka.tools.GetOffsetShell \
+  --broker-list localhost:9092 \
+  --topic sentiment.results
 ```
 
-### Restarted mid-run — did I lose data or get duplicates?
-
-Both `preprocessing` and `ml-inference` now resume from Kafka's own committed consumer-group
-offset (`KafkaOffsetsInitializer.committed_offsets(...)`) rather than always replaying from the
-beginning. Preprocessing checkpoints every 30 seconds by default, while inference checkpoints
-every 10 seconds. A restart of either container — or of `kafka` itself
-(e.g. an OOM-kill under heavy load, auto-recovered by Docker's restart policy) — resumes from
-where it left off instead of reprocessing the whole topic. Verify with:
+If offsets do not change and consumer lags are zero, the stream has finished and
+the dashboard is showing the final stored state. If Redis contains stale state
+from a previous run, clear it:
 
 ```bash
-sudo docker exec kafka kafka-consumer-groups.sh --bootstrap-server localhost:9092 \
-  --describe --group group.preprocessing.stage1
+docker exec redis redis-cli FLUSHALL
+docker compose restart dashboard-backend dashboard-frontend
 ```
-
-`CURRENT-OFFSET` should already be close to `LOG-END-OFFSET` right after a restart, not reset to 0.
-`docker compose down -v` (a full wipe) is now only needed for a genuinely fresh demo run, not for
-routine restart recovery.
-
-### ml-inference shows "unknown" on the Ops page
-
-Fixed — `ml-inference` now serves a real health check on port 8091 (previously the handler class
-existed but was never bound to an `HTTPServer`, so nothing was listening). If it still shows
-"unknown", the container itself likely hasn't finished starting up yet (model load + JVM startup
-takes a little time).
 
 ## Local Tests
 
-Run focused P4/P5 tests:
+Run focused Python tests:
 
 ```bash
-python -m pytest ml/training/tests ml/inference/tests
+python3 -m pytest preprocessing/test_cleaner.py ml/training/tests ml/inference/tests
 ```
 
-Validate compose:
+Validate Docker Compose:
 
 ```bash
 docker compose config
 ```
+
+## Submission Checklist
+
+- `main` branch is pulled on the VM.
+- `/data/RC_2019-04.zst` exists.
+- `scripts/e2e_autoscale_demo.sh` completes without crashing.
+- Dashboard is reachable at `http://<VM_IP>:3000`.
+- `sentiment.results` is non-zero.
+- `models/latest/metadata.json` exists.
+- The best model version is uploaded if required.
+- The best autoscaling evidence log is uploaded under `docs/autoscale_results/`.
+- Final log shows scale-up/scale-down behavior and zero consumer-group lag after drain.
