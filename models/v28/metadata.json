@@ -1,0 +1,44 @@
+{
+  "version": "v28",
+  "trained_at_utc": 1783853837,
+  "input_schema": "reddit.comments.clean/v1",
+  "output_schema": "sentiment.results/v1",
+  "result_required_fields": [
+    "keyword",
+    "window_start_utc",
+    "window_end_utc",
+    "positive_count",
+    "negative_count",
+    "total_count",
+    "positive_pct",
+    "negative_pct",
+    "model_version"
+  ],
+  "result_context_fields": [
+    "subreddit",
+    "original_body",
+    "created_utc"
+  ],
+  "training_samples": 280000,
+  "test_samples": 70000,
+  "accuracy": 0.8763,
+  "precision": 0.8812,
+  "recall": 0.8763,
+  "f1": 0.8775,
+  "confusion_matrix": [
+    [
+      21454,
+      3069
+    ],
+    [
+      5591,
+      39886
+    ]
+  ],
+  "positive_samples": 227387,
+  "negative_samples": 122613,
+  "embedding": "tfidf",
+  "embedding_version": "v1",
+  "max_features": 10000,
+  "notes": "Retrained after 350000 new labeled comments."
+}
