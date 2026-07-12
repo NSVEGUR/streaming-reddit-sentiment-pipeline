@@ -146,8 +146,8 @@ Browser → TanStack Query (polling) → NEXT_PUBLIC_API_URL/api/* → FastAPI b
 ```
 
 All API calls are client-side (browser fetches). Polling intervals: overview / keywords /
-sentiment / compare / Flink jobs / alerts 30s, pipeline status / Kafka topics 15s, models /
-drift 60s, live stream 5s.
+sentiment / compare / Flink jobs / alerts / live stream 5s, pipeline status / Kafka topics
+15s, models / drift 60s.
 
 ## Linting
 

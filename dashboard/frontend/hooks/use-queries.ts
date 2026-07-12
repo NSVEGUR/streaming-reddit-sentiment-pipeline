@@ -17,7 +17,7 @@ export function useOverview() {
   return useQuery({
     queryKey: ["overview"],
     queryFn: fetchOverview,
-    refetchInterval: 30_000,
+    refetchInterval: 5_000,
   });
 }
 
@@ -25,7 +25,7 @@ export function useKeywords() {
   return useQuery({
     queryKey: ["keywords"],
     queryFn: fetchKeywords,
-    refetchInterval: 30_000,
+    refetchInterval: 5_000,
   });
 }
 
@@ -34,7 +34,7 @@ export function useSentiment(keyword: string, range?: string) {
     queryKey: ["sentiment", keyword, range],
     queryFn: () => fetchSentiment(keyword, 720, range),
     enabled: !!keyword,
-    refetchInterval: 30_000,
+    refetchInterval: 5_000,
   });
 }
 
@@ -43,7 +43,7 @@ export function useSentimentCompare(keywords: string[], range?: string) {
     queryKey: ["compare", keywords, range],
     queryFn: () => fetchSentimentCompare(keywords, range),
     enabled: keywords.length > 0,
-    refetchInterval: 30_000,
+    refetchInterval: 5_000,
   });
 }
 
@@ -125,7 +125,7 @@ export function useFlinkJobs() {
   return useQuery({
     queryKey: ["flink-jobs"],
     queryFn: fetchFlinkJobs,
-    refetchInterval: 30_000,
+    refetchInterval: 5_000,
   });
 }
 
@@ -133,7 +133,7 @@ export function useAlerts() {
   return useQuery({
     queryKey: ["alerts"],
     queryFn: fetchAlerts,
-    refetchInterval: 30_000,
+    refetchInterval: 5_000,
   });
 }
 
