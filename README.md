@@ -6,6 +6,10 @@ scripted: one command starts the stack, bootstraps a model if needed, streams th
 real Reddit corpus, retrains models live, serves dashboard results, and records
 autoscaling evidence.
 
+# Architecture Diagram 
+![Error](image.png)
+The following architecture diagram illustrates the overall system design and data flow of the project. It shows how data is ingested, processed, and communicated between Kafka, Flink, and the microservices. Everything is managed using Google Cloud Account.
+
 ## Executive Summary
 
 The system replays compressed Reddit comments into Kafka, cleans them with Flink,
