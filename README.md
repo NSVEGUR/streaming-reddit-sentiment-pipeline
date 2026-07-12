@@ -32,7 +32,7 @@ The main reproducible demo command is:
 DATASET_PATH=/data/RC_2019-04.zst ./scripts/e2e_autoscale_demo.sh \
   --limit 500000 \
   --speed 5000 \
-  --frontend-api-url http://<VM_IP>:8000
+  --frontend-api-url http://34.32.55.238:8000
 ```
 
 Use a larger limit for the final evidence run:
@@ -41,7 +41,7 @@ Use a larger limit for the final evidence run:
 DATASET_PATH=/data/RC_2019-04.zst ./scripts/e2e_autoscale_demo.sh \
   --limit 10000000 \
   --speed 5000 \
-  --frontend-api-url http://<VM_IP>:8000
+  --frontend-api-url http://34.32.55.238:8000
 ```
 
 ## What The Demo Proves
@@ -135,6 +135,34 @@ throughput counts. It is useful for checking producer and preprocessing speed,
 but it is not the final E2E demo because it does not cover model bootstrap,
 retraining, inference, dashboard behavior, or autoscaling evidence.
 
+## Docker Images
+
+Prebuilt custom service images are available on Docker Hub. These images were
+built from commit `60a1602`.
+
+Recommended submission tags:
+
+```bash
+docker pull reaper2403/bd26-preprocessing:submission
+docker pull reaper2403/bd26-ml-inference:submission
+docker pull reaper2403/bd26-dashboard-backend:submission
+docker pull reaper2403/bd26-dashboard-frontend:submission
+```
+
+Commit-pinned tags:
+
+```bash
+docker pull reaper2403/bd26-preprocessing:60a1602
+docker pull reaper2403/bd26-ml-inference:60a1602
+docker pull reaper2403/bd26-dashboard-backend:60a1602
+docker pull reaper2403/bd26-dashboard-frontend:60a1602
+```
+
+Infrastructure services such as Kafka, Zookeeper, Flink, Redis, Redis Insight,
+and Kafka UI use public upstream images referenced directly in
+`docker-compose.yml`. The Docker Hub images do not include the Reddit dataset;
+the VM still needs `/data/RC_2019-04.zst` for the full demo.
+
 ## Reproducible Demo Run
 
 From the VM repository:
@@ -158,7 +186,7 @@ Run the full demo:
 DATASET_PATH=/data/RC_2019-04.zst ./scripts/e2e_autoscale_demo.sh \
   --limit 500000 \
   --speed 5000 \
-  --frontend-api-url http://<VM_IP>:8000
+  --frontend-api-url http://34.32.55.238:8000
 ```
 
 For the final evidence run, use a larger limit:
@@ -167,18 +195,23 @@ For the final evidence run, use a larger limit:
 DATASET_PATH=/data/RC_2019-04.zst ./scripts/e2e_autoscale_demo.sh \
   --limit 10000000 \
   --speed 5000 \
-  --frontend-api-url http://<VM_IP>:8000
+  --frontend-api-url http://34.32.55.238:8000
 ```
 
 Dashboard and supporting UIs:
 
 ```text
-Dashboard frontend: http://<VM_IP>:3000
-Dashboard API docs: http://<VM_IP>:8000/docs
-Kafka UI:           http://<VM_IP>:8080
-Flink UI:           http://<VM_IP>:8081
-Redis Insight:      http://<VM_IP>:5540
+Current VM static IP: 34.32.55.238
+
+Dashboard frontend: http://34.32.55.238:3000
+Dashboard API docs: http://34.32.55.238:8000/docs
+Kafka UI:           http://34.32.55.238:8080
+Flink UI:           http://34.32.55.238:8081
+Redis Insight:      http://34.32.55.238:5540
 ```
+
+These URLs are reachable only while the GCP VM is running and the Docker Compose
+stack is up.
 
 Stop the stack after inspection:
 
@@ -376,7 +409,7 @@ views, model monitoring, keyword management, and backfill status. The frontend
 must be built against the public backend URL; the E2E script handles this with:
 
 ```bash
---frontend-api-url http://<VM_IP>:8000
+--frontend-api-url http://34.32.55.238:8000
 ```
 
 ## Autoscaling Behavior
@@ -467,7 +500,7 @@ The frontend was likely built against the wrong API URL. Rebuild with the public
 backend URL:
 
 ```bash
-NEXT_PUBLIC_API_URL=http://<VM_IP>:8000 docker compose build dashboard-frontend
+NEXT_PUBLIC_API_URL=http://34.32.55.238:8000 docker compose build dashboard-frontend
 docker compose up -d --force-recreate dashboard-frontend
 ```
 
@@ -558,7 +591,7 @@ docker compose config
 - `main` branch is pulled on the VM.
 - `/data/RC_2019-04.zst` exists.
 - `scripts/e2e_autoscale_demo.sh` completes without crashing.
-- Dashboard is reachable at `http://<VM_IP>:3000`.
+- Dashboard is reachable at `http://34.32.55.238:3000` while the VM is running.
 - `sentiment.results` is non-zero.
 - `models/latest/metadata.json` exists.
 - The best model version is uploaded if required.
