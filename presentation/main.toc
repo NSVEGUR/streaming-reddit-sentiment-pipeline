@@ -1,5 +1,4 @@
-\beamer@sectionintoc {1}{Motivation \& Architecture}{3}{0}{1}
-\beamer@sectionintoc {2}{Data Pipeline}{6}{0}{2}
-\beamer@sectionintoc {3}{Machine Learning}{10}{0}{3}
-\beamer@sectionintoc {4}{Dashboard}{13}{0}{4}
-\beamer@sectionintoc {5}{Results \& Deployment}{16}{0}{5}
+\beamer@sectionintoc {1}{The Problem}{3}{0}{1}
+\beamer@sectionintoc {2}{Architecture \& Big Data (5 Vs)}{5}{0}{2}
+\beamer@sectionintoc {3}{Our Solution}{9}{0}{3}
+\beamer@sectionintoc {4}{Demo}{12}{0}{4}

@@ -3,36 +3,20 @@
 \usepackage[utf8]{inputenc}
 \usepackage[T1]{fontenc}
 \usepackage[backend=bibtex,style=ieee]{biblatex}
-\usepackage{tikz}
-\usepackage{pgfplots}
-\usepackage{pgfplotstable}
-\pgfplotsset{compat=1.18}
-\usetikzlibrary{arrows.meta, positioning, shapes.geometric, fit, backgrounds}
 \autofontdecrement
-
-% ============================================================
-% TEAM MEMBER VARIABLES --- replace each placeholder with the
-% actual full name before the final presentation.
-% Example: \newcommand{\POne}{Max Mustermann}
-% ============================================================
-\newcommand{\POne}{Gauri Amin}        % Data Provider / Kafka Producer
-\newcommand{\PTwo}{Sofiia Budilova}   % Infrastructure \& DevOps
-\newcommand{\PThree}{Ashutosh Chatterjee} % Flink Preprocessing
-\newcommand{\PFour}{Sargun Singh}     % ML Model Training
-\newcommand{\PFive}{Johanna Tissier}  % Flink Inference Operator
-\newcommand{\PSix}{Nagasai Vegur}     % Dashboard (Frontend + Backend)
 
 % ============================================================
 % PRESENTATION METADATA
 % ============================================================
-\title{Real-Time Sentiment Analysis\\on Reddit Comments}
-\date{July 15, 2026}
-\author[\POne\ et al.]{\POne, \PTwo, \PThree, \PFour, \PFive, \PSix}
+\title{Big Data PBL\\Sentiment Analysis}
+\date{15.07.2026}
+\author[Vegur et al.]{Johanna Tissier (52590), Sargun Singh (672041), Gauri Gajanan Amin (670328) \\
+Sofiia Budilova (675972), Ashutosh Chatterjee (672405), Nagasai Vegur (672843)}
 \email{team-w1@tuhh.de}
 \street{Am Schwarzenberg-Campus 1}
 \city{21073 Hamburg}
 \website{www.tuhh.de}
-\closingstatement{Questions? We are happy to discuss!}
+\closingstatement{Thank you!}
 
 \addbibresource{main.bib}
 
@@ -43,594 +27,103 @@
 % ============================================================
 \titlepage
 
-% ============================================================
-% SPEAKER NOTE (All, 0:00--0:30)
-% Welcome everyone. Title: "Real-Time Sentiment Analysis on Reddit Comments".
-% Team W1, Big Data module, Topic A.
-% Briefly say who each person is and what they built.
-% ============================================================
-
 \agenda
 
 % ============================================================
-% SECTION 1 --- MOTIVATION & ARCHITECTURE
+% 1. THE PROBLEM
 % ============================================================
-\section{Motivation \& Architecture}
+\section{The Problem}
 
-% ============================================================
-% SPEAKER NOTE (\POne or \PTwo, 0:30--1:20, target ~50s)
-% Open with the use-case story. Don't read the slide.
-% "Imagine you manage social media for Samsung. 5 million Reddit comments
-%  arrive every month. Which subreddits are angry? Which products are loved?
-%  How did sentiment shift after your last product launch?
-%  Our system answers this --- in real time, as data streams in."
-% Then move to the bullet points naturally.
-% ============================================================
-\begin{frame}{The Challenge}
-    \begin{block}{Use Case}
-        A tech analyst wants to track public sentiment on Reddit for 6 keywords:
-        \textbf{Android, Apple, Google, Linux, Samsung, iPhone} --- in real time.
-    \end{block}
-
-    \vspace{0.3em}
-    \begin{itemize}
-        \item \textbf{Dataset}: Pushshift Reddit Comments, April 2019 \cite{pushshift}
-        \item \textbf{Scale}: 5 million raw comments, filtered to $\sim$28k sentiment aggregates
-        \item \textbf{Goal}: Binary sentiment (positive / negative) per keyword, per hour window
-        \item \textbf{Constraint}: Custom-trained model --- no pre-built sentiment tools \cite{wankhade2022}
-    \end{itemize}
-
-    \vspace{0.3em}
-    \begin{block}{Why this matters}
-        Sentiment can drop 25\% overnight (Samsung, April 2, 2019 --- we caught it).
-    \end{block}
-\end{frame}
-
-% ============================================================
-% SPEAKER NOTE (\PTwo, 1:20--2:20, target ~60s)
-% Walk through the pipeline left to right. Each arrow is a Kafka topic.
-% "Six people, six components, one docker-compose up."
-% Emphasize: all components are decoupled via Kafka contracts.
-% Mention that CONTRACTS.md was the team's shared API spec --- no ad-hoc coordination.
-% ============================================================
-\begin{frame}{System Architecture}
+\begin{frame}[plain]{The Problem}
     \begin{center}
-    \begin{tikzpicture}[
-        node distance=0.5cm and 0.6cm,
-        box/.style={rectangle, rounded corners=4pt, minimum width=1.8cm,
-                    minimum height=0.9cm, align=center, font=\small\bfseries,
-                    fill=tuhhTeal!15, draw=tuhhTeal, text=tuhhText},
-        arrow/.style={-{Stealth[length=5pt]}, thick, color=tuhhTeal},
-        label/.style={font=\tiny, color=tuhhText!70, align=center},
-        owner/.style={font=\tiny\itshape, color=tuhhTeal!80}
-    ]
-        \node[box] (dp)   {Data\\Provider};
-        \node[box, right=of dp] (kf) {Kafka};
-        \node[box, right=of kf] (pp) {Flink\\Preprocess};
-        \node[box, right=of pp] (ml) {ML\\Inference};
-        \node[box, right=of ml] (db) {Dashboard};
-
-        \draw[arrow] (dp) -- (kf)  node[midway, above, label] {raw};
-        \draw[arrow] (kf) -- (pp)  node[midway, above, label] {raw};
-        \draw[arrow] (pp) -- (ml)  node[midway, above, label] {clean};
-        \draw[arrow] (ml) -- (db)  node[midway, above, label] {results};
-
-        \node[owner, below=0.15cm of dp] {\POne};
-        \node[owner, below=0.15cm of kf] {\PTwo};
-        \node[owner, below=0.15cm of pp] {\PThree};
-        \node[owner, below=0.15cm of ml] {\PFour+\PFive};
-        \node[owner, below=0.15cm of db] {\PSix};
-    \end{tikzpicture}
-    \end{center}
-
-    \vspace{0.4em}
-    \begin{columns}[T]
-        \begin{column}{0.48\textwidth}
-            \begin{itemize}
-                \item All services in Docker --- \texttt{docker compose up}
-                \item 6 Kafka topics, 5 consumer groups
-                \item Shared \texttt{CONTRACTS.md} as team API spec
-            \end{itemize}
-        \end{column}
-        \begin{column}{0.48\textwidth}
-            \begin{itemize}
-                \item Flink parallelism for preprocessing
-                \item Dynamic keyword updates at runtime
-                \item Cloud-ready (Stage 2 complete)
-            \end{itemize}
-        \end{column}
-    \end{columns}
-\end{frame}
-
-% ============================================================
-% SECTION 2 --- DATA PIPELINE
-% ============================================================
-\section{Data Pipeline}
-
-% ============================================================
-% SPEAKER NOTE (\POne, 2:20--3:20, target ~60s)
-% "My job was to turn 205 GB of compressed Reddit history into a live Kafka stream."
-% Emphasize the timestamp-ordered replay --- it makes the stream realistic.
-% Mention configurable replay speed (REPLAY_SPEED env var) --- crucial for testing.
-% The UTC filter cuts the dataset to a manageable subset without losing diversity.
-% ============================================================
-\begin{frame}{Stage 1 --- Data Ingestion (\POne)}
-    \begin{columns}[T]
-        \begin{column}{0.55\textwidth}
-            \textbf{Source}: \texttt{RC\_2019-04.zst} (Pushshift)
-            \begin{itemize}
-                \item Filtered to UTC 1554076800 -- 1555472130\\
-                      (April 1 -- May 17, 2019)
-                \item 7 fields per comment:\\
-                      \texttt{id, author, created\_utc, body,}\\
-                      \texttt{score, subreddit, controversiality}
-                \item Emojis preserved throughout
-            \end{itemize}
-
-            \vspace{0.5em}
-            \textbf{Key design}: Timestamp-ordered replay
-            \begin{itemize}
-                \item Comments with same \texttt{created\_utc} batched together
-                \item \texttt{REPLAY\_SPEED} env var (e.g.\ 100$\times$) for testing
-                \item Simulates a live infinite stream
-            \end{itemize}
-        \end{column}
-        \begin{column}{0.42\textwidth}
-            \begin{block}{Kafka Topic}
-                \texttt{reddit.comments.raw}\\
-                5 partitions\\
-                $\sim$5M messages (full run)
-            \end{block}
-            \vspace{0.4em}
-            \begin{block}{Why replay-by-timestamp?}
-                Real-world streams don't arrive in bulk.
-                This makes Flink windowing behave
-                exactly as in production.
-            \end{block}
-        \end{column}
-    \end{columns}
-\end{frame}
-
-% ============================================================
-% SPEAKER NOTE (\PTwo, 3:20--4:20, target ~60s)
-% "All seven services come up with one command."
-% Show the Kafka topics table --- this is the team's shared contract.
-% Mention Flink cluster: 1 job manager + 1 task manager, enough for our scale.
-% Note: two legacy topics (filtered, tokenised) exist from earlier design iterations
-%       but the live pipeline uses raw $\to$ clean $\to$ results.
-% ============================================================
-\begin{frame}{Stage 1 --- Infrastructure (\PTwo)}
-    \begin{columns}[T]
-        \begin{column}{0.48\textwidth}
-            \textbf{7 Docker services}:
-            \begin{itemize}
-                \item \texttt{kafka} (KRaft mode, no ZooKeeper)
-                \item \texttt{flink-jobmanager} + \texttt{flink-taskmanager}
-                \item \texttt{preprocessing}, \texttt{ml-inference}
-                \item \texttt{dashboard-backend}, \texttt{dashboard-frontend}
-            \end{itemize}
-            \vspace{0.3em}
-            Start everything: \texttt{docker compose up}
-        \end{column}
-        \begin{column}{0.50\textwidth}
-            \vspace{-0.2em}
-            \begin{tuhhtabular}{p{3.4cm}p{1.8cm}}
-                \tuhhHead{Kafka Topic} & \tuhhHead{Direction} \\
-                \texttt{reddit.comments.raw}     & P1 $\to$ P3 \\
-                \texttt{reddit.comments.clean}   & P3 $\to$ P5 \\
-                \texttt{sentiment.results}        & P5 $\to$ P6 \\
-                \texttt{sentiment.keyword.requests} & P6 $\to$ P5 \\
-            \end{tuhhtabular}
-        \end{column}
-    \end{columns}
-\end{frame}
-
-% ============================================================
-% SPEAKER NOTE (\PThree, 4:20--5:20, target ~60s)
-% "Raw Reddit text is noisy --- slang, emojis, mixed languages, deleted posts."
-% Walk through the pipeline steps on the slide.
-% Highlight the emoji handling --- the spec explicitly required preserving them.
-% Language detection: langdetect library, outputs ISO 639-1 code per comment.
-% "[removed]"/"[deleted]" posts pass through with empty tokens --- ML skips them.
-% Output token count varies: a short comment might tokenize to 3 tokens,
-% a long one to 40. TF-IDF handles this naturally.
-% ============================================================
-\begin{frame}{Stage 1 --- Preprocessing Pipeline (\PThree)}
-    \begin{columns}[T]
-        \begin{column}{0.55\textwidth}
-            \textbf{Flink streaming job} on \texttt{reddit.comments.raw}:
-            \begin{enumerate}
-                \item \textbf{Filter} malformed / deleted posts
-                \item \textbf{Lowercase} + basic punctuation handling
-                \item \textbf{Tokenize} (Reddit-aware --- keep emojis, \texttt{/r/} refs)
-                \item \textbf{Stop-word removal} (English dictionary)
-                \item \textbf{Language detection} (ISO 639-1 code per comment)
-            \end{enumerate}
-            \vspace{0.5em}
-            Output: \texttt{reddit.comments.clean}\\
-            Adds \texttt{tokens[]} and \texttt{language} fields
-        \end{column}
-        \begin{column}{0.42\textwidth}
-            \begin{block}{Reddit-specific rules}
-                \textbf{Keep}: emojis (preserved), \texttt{>} quotes,\\
-                \texttt{/r/subreddit} refs\\[0.3em]
-                \textbf{Remove}: standard stop words,\\
-                punctuation noise
-            \end{block}
-            \vspace{0.4em}
-            \begin{block}{Example}
-                \textbf{In}: \texttt{"I love my Android! :heart:"}\\
-                \textbf{Out}: \texttt{["love", "android", ":heart:"]}
-            \end{block}
-        \end{column}
-    \end{columns}
-\end{frame}
-
-% ============================================================
-% SECTION 3 --- MACHINE LEARNING
-% ============================================================
-\section{Machine Learning}
-
-% ============================================================
-% SPEAKER NOTE (\PFour, 5:20--6:40, target ~80s)
-% "We had to train our own model --- no VADER, no TextBlob, nothing pre-built."
-% The spec is strict about this. Explain the labeling approach first.
-% TF-IDF: converts token lists to weighted term-frequency vectors.
-% Model: binary classifier (positive=1, negative=0).
-% The jump from v1 to v2: 5$\times$ more training data $\to$ +6.4% accuracy.
-% v2 is now in production. Weekly retraining is scheduled.
-% Mention the model registry --- P6's dashboard shows version history.
-% ============================================================
-\begin{frame}{Stage 2 --- Model Training (\PFour)}
-    \begin{columns}[T]
-        \begin{column}{0.52\textwidth}
-            \textbf{Training pipeline}:
-            \begin{enumerate}
-                \item Label comments with lexicon (for training data only)
-                \item \textbf{TF-IDF} vectorization over token lists
-                \item Train binary classifier (positive / negative)
-                \item Register model artifacts in model registry
-            \end{enumerate}
-
-            \vspace{0.4em}
-            \textbf{Retraining}: weekly trigger\\
-            \textbf{Embedding}: TF-IDF (no external APIs)
-        \end{column}
-        \begin{column}{0.46\textwidth}
-            \begin{tuhhtabular}{p{0.9cm}p{1.2cm}p{1.2cm}p{1.2cm}}
-                \tuhhHead{Ver.} & \tuhhHead{Samples} & \tuhhHead{Accuracy} & \tuhhHead{Status} \\
-                v1 & 4,633 & 77.6\% & --- \\
-                v2 & 23,136 & \textbf{84.0\%} & prod \\
-            \end{tuhhtabular}
-
-            \vspace{0.4em}
-            \begin{block}{\textbf{+6.4\%} v1 $\to$ v2}
-                5$\times$ more data, same architecture.\\
-                More data beats algorithm tuning.
-            \end{block}
-        \end{column}
-    \end{columns}
-\end{frame}
-
-% ============================================================
-% SPEAKER NOTE (\PFive, 6:40--7:40, target ~60s)
-% "My Flink operator is where the trained model becomes live."
-% Key points:
-% 1. Reads reddit.comments.clean continuously from Kafka
-% 2. Hourly tumbling windows: bucket by floor(created_utc / 3600) * 3600
-% 3. For each clean comment matching a tracked keyword (case-insensitive):
-%    - Load model from registry
-%    - Predict sentiment (positive/negative)
-%    - Update in-memory window aggregate
-%    - Emit updated aggregate to sentiment.results
-% 4. Dynamic keywords: dashboard sends new keywords via sentiment.keyword.requests,
-%    inference picks them up without restart
-% 5. Note: parallelism=1 for correctness (shared in-memory state)
-% ============================================================
-\begin{frame}{Stage 2 --- Live Inference Operator (\PFive)}
-    \begin{columns}[T]
-        \begin{column}{0.55\textwidth}
-            \textbf{Flink operator} on \texttt{reddit.comments.clean}:
-            \begin{itemize}
-                \item Load model from registry at startup
-                \item \textbf{1-hour tumbling windows} per keyword
-                \item Each matching comment scores and updates aggregate
-                \item Emits incremental result to \texttt{sentiment.results}
-            \end{itemize}
-
-            \vspace{0.4em}
-            \textbf{Dynamic keywords via Kafka}:
-            \begin{itemize}
-                \item Dashboard pushes keyword changes to\\
-                      \texttt{sentiment.keyword.requests}
-                \item Operator picks up new keywords \emph{without restart}
-            \end{itemize}
-        \end{column}
-        \begin{column}{0.43\textwidth}
-            \begin{block}{Result message}
-                \texttt{keyword}: Android\\
-                \texttt{window\_start}: Apr 2, 04:00\\
-                \texttt{positive\_count}: 16\\
-                \texttt{negative\_count}: 10\\
-                \texttt{positive\_pct}: \textbf{61.5\%}\\
-                \texttt{model\_version}: v2
-            \end{block}
-            \vspace{0.3em}
-            One message per comment ---\\
-            upsert semantics on the dashboard.
-        \end{column}
-    \end{columns}
-\end{frame}
-
-% ============================================================
-% SECTION 4 --- DASHBOARD
-% ============================================================
-\section{Dashboard}
-
-% ============================================================
-% SPEAKER NOTE (\PSix, 7:40--9:10, target ~90s)
-% "The dashboard is the user-facing output of everything the team built."
-% Walk through the overview screen briefly.
-% Highlight the numbers: 27,757 comments, 6 keywords, 62.1% avg positive.
-% The dynamic keyword manager (top right) lets you add/remove keywords
-% without redeploying anything --- it sends a Kafka message.
-% The watchlist table is sortable and clicking a row deep-dives.
-% Stack: FastAPI backend (Python), Next.js 15 frontend (TypeScript).
-% All API calls are server-side with 5-second polling for live data.
-% ============================================================
-\begin{frame}{Dashboard --- Overview (\PSix)}
-    \begin{center}
-        \includegraphics[width=0.96\textwidth, trim=0 55 0 0, clip]%
-            {imgs/screenshots/01_overview.png}
-    \end{center}
-
-    % ---- caption row ----
-    \vspace{0.2em}
-    \begin{columns}[c]
-        \begin{column}{0.32\textwidth}
-            \small \textbf{27,757} comments tracked\\
-            6 keywords $\cdot$ 62.1\% avg positive
-        \end{column}
-        \begin{column}{0.32\textwidth}
-            \small \textbf{Top gainer}: Google +12.5\%\\
-            \textbf{Top loser}: Samsung $-$25.2\%
-        \end{column}
-        \begin{column}{0.32\textwidth}
-            \small Stack: Next.js 15 + FastAPI\\
-            5-second live polling
-        \end{column}
-    \end{columns}
-\end{frame}
-
-% ============================================================
-% SPEAKER NOTE (\PSix, 9:10--10:10, target ~60s)
-% Quick tour of the remaining 5 screens --- 10-12 seconds each.
-% Compare: side-by-side sentiment over time for any two keywords.
-% Deep-dive: per-keyword analytics --- language breakdown, subreddit pie,
-%            spike detection, confusion matrix reference.
-% Stream: real-time rolling windows with throughput sparkline.
-% Ops: Kafka topic lag, service health, alert rules (live).
-% Models: model version registry, confusion matrix, drift index.
-% ============================================================
-\begin{frame}{Dashboard --- 5 Screens at a Glance (\PSix)}
-    \begin{columns}[T]
-        \begin{column}{0.49\textwidth}
-            \includegraphics[width=\textwidth, trim=0 55 0 0, clip]%
-                {imgs/screenshots/02_compare.png}
-            \vspace{0.15em}
-            \begin{center}\small\textbf{Compare} --- multi-keyword timeline\end{center}
-
-            \vspace{0.3em}
-            \includegraphics[width=\textwidth, trim=0 55 0 0, clip]%
-                {imgs/screenshots/04_stream.png}
-            \vspace{0.15em}
-            \begin{center}\small\textbf{Stream} --- live rolling windows\end{center}
-        \end{column}
-        \begin{column}{0.49\textwidth}
-            \includegraphics[width=\textwidth, trim=0 55 0 0, clip]%
-                {imgs/screenshots/03_deepdive.png}
-            \vspace{0.15em}
-            \begin{center}\small\textbf{Deep-dive} --- per-keyword analytics\end{center}
-
-            \vspace{0.3em}
-            \includegraphics[width=\textwidth, trim=0 55 0 0, clip]%
-                {imgs/screenshots/06_models.png}
-            \vspace{0.15em}
-            \begin{center}\small\textbf{Models} --- registry \& confusion matrix\end{center}
-        \end{column}
-    \end{columns}
-\end{frame}
-
-% ============================================================
-% SECTION 5 --- RESULTS & DEPLOYMENT
-% ============================================================
-\section{Results \& Deployment}
-
-% ============================================================
-% SPEAKER NOTE (\PSix, 10:10--11:10, target ~60s)
-% Lead with the most striking result: Samsung at 33.3% positive triggered a
-% critical alert automatically --- the system detected a problem before anyone
-% had to look at a dashboard manually.
-% Linux is surprisingly the most positive: tech enthusiasts are enthusiastic.
-% Language breakdown shows our system detected 3 languages automatically.
-% The model accuracy metric (84%) shows the pipeline produces quality results.
-% ============================================================
-\begin{frame}{Key Findings}
-    \begin{columns}[T]
-        \begin{column}{0.52\textwidth}
-
-            \begin{tikzpicture}
-            \begin{axis}[
-                xbar,
-                width=0.98\linewidth,
-                height=5.2cm,
-                bar width=0.38cm,
-                xmin=0, xmax=105,
-                xlabel={\small Positive Sentiment \%},
-                symbolic y coords={Samsung, iPhone, Android, Apple, Google, Linux},
-                ytick=data,
-                tick label style={font=\small},
-                nodes near coords,
-                nodes near coords style={font=\tiny, xshift=2pt},
-                axis lines*=left,
-                tick align=outside,
-                enlarge y limits=0.12,
-                bar shift=0pt,
-                every axis plot/.append style={fill=tuhhTeal!70, draw=none}
-            ]
-            \addplot coordinates {
-                (88.9,Linux)
-                (74.3,Google)
-                (64.3,Apple)
-                (57.9,Android)
-                (53.8,iPhone)
-                (33.3,Samsung)
-            };
-            \end{axis}
-            \end{tikzpicture}
-
-        \end{column}
-        \begin{column}{0.46\textwidth}
-            \begin{block}{System stats}
-                \begin{itemize}
-                    \item 28k+ sentiment aggregates
-                    \item 28 hourly windows tracked
-                    \item 3 languages detected (EN, HR, Unknown)
-                    \item Model accuracy: \textbf{84.0\%} (v2)
-                \end{itemize}
-            \end{block}
-
-            \vspace{0.4em}
-            \begin{alertblock}{Auto-alert fired}
-                Samsung: 33.3\% positive\\
-                $\Rightarrow$ \textbf{critically low} alert\\
-                iPhone: 53.8\% $\to$ threshold warning
-            \end{alertblock}
-        \end{column}
-    \end{columns}
-\end{frame}
-
-% ============================================================
-% SPEAKER NOTE (\PTwo, 11:10--11:40, target ~30s)
-% Brief. "All 7 services are containerized and pushed to DockerHub."
-% Mention the cloud URL placeholder --- fill this before the final presentation.
-% The cloud solution needs to be accessible via public URL for grading.
-% ============================================================
-\begin{frame}{Cloud Deployment (\PTwo)}
-    \begin{columns}[T]
-        \begin{column}{0.52\textwidth}
-            \textbf{Docker images on DockerHub}:
-            \begin{itemize}
-                \item \texttt{team-w1/data-provider}
-                \item \texttt{team-w1/preprocessing}
-                \item \texttt{team-w1/ml-inference}
-                \item \texttt{team-w1/dashboard-backend}
-                \item \texttt{team-w1/dashboard-frontend}
-            \end{itemize}
-            \vspace{0.3em}
-            Deploy anywhere: \texttt{docker compose up}
-        \end{column}
-        \begin{column}{0.46\textwidth}
-            \begin{block}{Live Dashboard URL}
-                \texttt{TODO: add cloud URL here}\\[0.4em]
-                (GCP / AWS / Azure --- TBD)
-            \end{block}
-            \vspace{0.4em}
-            \begin{itemize}
-                \item Pipeline runs end-to-end in cloud
-                \item Public URL for grading access
-                \item All service health visible in Ops screen
-            \end{itemize}
-        \end{column}
-    \end{columns}
-\end{frame}
-
-% ============================================================
-% LIVE DEMO
-% ============================================================
-
-% ============================================================
-% SPEAKER NOTE (All, 11:40--14:40, target ~5 min)
-% DEMO SCRIPT --- follow this order, skip if short on time:
-%
-% 1. [Overview] Show live comment count ticking up. Point to Top Gainer/Loser.
-% 2. [Keyword Manager] Add a new keyword "Tesla" live. Show it appearing in watchlist.
-% 3. [Compare] Select Android vs Apple. Walk through the sentiment timeline chart.
-%    Point to the divergence in positive sentiment over 28h.
-% 4. [Deep-dive Android] Show: 28 windows, language breakdown (EN/HR/Unknown),
-%    subreddit pie chart (androiddev 29%, Brawlstars 21% --- surprising!),
-%    sample comments with decoded text.
-% 5. [Stream] Switch to Android tab. Show rolling 1-hr windows with comment counts.
-%    Point to the throughput sparkline --- shows replay speed.
-% 6. [Ops] Show Kafka topic lags live. All 7 services green.
-%    Point to the 2 firing alerts (Samsung + iPhone).
-% 7. [Models] Show v1 vs v2 accuracy bars. Explain confusion matrix briefly.
-%    Mention drift index.
-%
-% Timing: aim for 5 min. If the system is slow, skip step 2 and 7.
-% ============================================================
-\begin{frame}[c]
-    \begin{center}
-        {\huge\bfseries\color{tuhhTeal} Live Demo}
-
-        \vspace{1.2em}
-        \begin{tuhhtabular}{p{2.2cm}p{6.5cm}}
-            \tuhhHead{Screen} & \tuhhHead{What to show} \\
-            Overview   & Live comment counter, Top Gainer/Loser \\
-            Compare    & Android vs.\ Apple sentiment timeline \\
-            Deep-dive  & Language split, subreddit breakdown \\
-            Stream     & Rolling 1-hr windows, throughput chart \\
-            Ops        & Kafka lags, 2 firing alerts \\
-            Models     & v1 vs.\ v2 accuracy, confusion matrix \\
-        \end{tuhhtabular}
-
-        \vspace{0.8em}
-        {\small\color{tuhhText!60} \texttt{localhost:3000} (or cloud URL)}
+        \includegraphics[width=0.95\textwidth]{imgs/final/the_problem.png}
     \end{center}
 \end{frame}
 
 % ============================================================
-% CONCLUSION
+% 2. ARCHITECTURE & BIG DATA (5 Vs)
 % ============================================================
+\section{Architecture \& Big Data (5 Vs)}
+
+\begin{frame}[plain]{Architecture \& Big Data (5 Vs)}
+    \begin{center}
+        \includegraphics[width=0.95\textwidth]{imgs/final/architecture_5vs.png}
+    \end{center}
+\end{frame}
+
+\begin{frame}[plain]{The five Vs}
+    \begin{center}
+        \includegraphics[width=0.95\textwidth]{imgs/final/five_vs_table.png}
+    \end{center}
+\end{frame}
+
+\begin{frame}[plain]{Preprocessing}
+    \begin{center}
+        \includegraphics[width=0.92\textwidth]{imgs/final/preprocessing.png}
+    \end{center}
+\end{frame}
 
 % ============================================================
-% SPEAKER NOTE (Any, 14:40--15:00, target ~20s)
-% Three quick bullets --- don't over-explain, just land the message.
-% "We built a full federated pipeline, a custom ML model, and a rich dashboard.
-% Everything from raw compressed Reddit data to live sentiment in one docker-compose up."
-% Then hand over to Q&A.
+% 3. OUR SOLUTION
 % ============================================================
-\begin{frame}{Conclusion}
-    \begin{itemize}
-        \item \textbf{Federated pipeline}: 6 independent services,\\
-              one \texttt{docker compose up} --- end-to-end in $<$5 minutes
-        \item \textbf{Custom ML model}: 84.0\% accuracy (v2),\\
-              trained from scratch on Reddit stream data
-        \item \textbf{Rich real-time dashboard}: 6 screens, dynamic keywords,\\
-              auto-alerts, model registry, language analytics
-    \end{itemize}
+\section{Our Solution}
 
-    \vspace{0.6em}
-    \begin{columns}[c]
-        \begin{column}{0.48\textwidth}
-            \begin{block}{Lessons learned}
-                Contracts-first development (CONTRACTS.md)
-                made parallel work across 6 people possible.
-            \end{block}
-        \end{column}
-        \begin{column}{0.48\textwidth}
-            \begin{block}{What's next}
-                Cloud deployment URL\\
-                Additional model retraining runs\\
-                More keywords, longer window analysis
-            \end{block}
-        \end{column}
-    \end{columns}
+\begin{frame}[plain]{Model Training and Improvement Trend}
+    \begin{center}
+        \includegraphics[width=0.92\textwidth]{imgs/final/model_training.png}
+    \end{center}
+\end{frame}
 
-    \vspace{0.5em}
+\begin{frame}[plain]{Redis + Backfill --- When a Keyword Arrives Late}
+    \begin{center}
+        \includegraphics[width=0.98\textwidth]{imgs/final/redis_backfill.png}
+    \end{center}
+\end{frame}
+
+% ============================================================
+% 4. DEMO
+% ============================================================
+\section{Demo}
+
+\begin{frame}{Thank you for your attention!}
+    \begin{center}
+        {\huge\bfseries\color{tuhhTeal} Any Questions?}
+    \end{center}
+
+    \vspace{1cm}
     \small\cite{pushshift}\quad\cite{wankhade2022}
 \end{frame}
 
 \finalpage
+
+% ============================================================
+% ADDITIONAL SLIDES
+% ============================================================
+\begin{frame}[plain]{Additional Slides}
+\end{frame}
+
+\begin{frame}[plain]{Architecture --- Producer \& Kafka}
+    \begin{center}
+        \includegraphics[width=0.95\textwidth]{imgs/final/arch_producer_kafka.png}
+    \end{center}
+\end{frame}
+
+\begin{frame}[plain]{Architecture --- Flink}
+    \begin{center}
+        \includegraphics[width=0.95\textwidth]{imgs/final/arch_flink.png}
+    \end{center}
+\end{frame}
+
+\begin{frame}[plain]{Architecture}
+    \begin{center}
+        \includegraphics[width=0.95\textwidth]{imgs/final/arch_full.png}
+    \end{center}
+\end{frame}
+
+\begin{frame}[plain]{Architecture and the five Vs}
+    \begin{center}
+        \includegraphics[width=0.95\textwidth]{imgs/final/arch_five_vs.png}
+    \end{center}
+\end{frame}
 
 \end{document}
